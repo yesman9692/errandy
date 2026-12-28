@@ -2,64 +2,48 @@
 
 **English** · [한국어](connect.ko.md) · [Install guide](install.md) · [Back to README](../README.md)
 
-This is how to let Claude reach your phone after installing Errandy. The app shows the same steps with pictures. You only need to do this once.
+You only need to do this once. The app walks you through the same steps.
 
-## Good to know first
+1. <a id="1-sign-up-for-ngrok"></a>**On Errandy's "How would you like to connect Claude?" screen, choose `ngrok` and tap `Continue with ngrok`.** If you already have an ngrok account, go to step 5.
 
-- **I already have the Claude app. Why connect again?** Claude runs on computers across the internet, not on your phone. Even with the Claude app on the same phone, those computers need a separate way to reach Errandy before Claude can use your phone.
-- **What is ngrok?** A company that provides that route. It also gives you the internet address Claude uses to find your phone. It's separate from Errandy and Claude.
-- **Does it cost anything?** There's a free plan, and it doesn't need a credit card. [The free limit](https://ngrok.com/docs/pricing-limits/free-plan-limits/) is 20,000 requests and 1 GB of data a month. If you go over, it stops until next month.
-- **ngrok is in a position to see what passes through.** Content such as screens and notifications is [decrypted once on ngrok's servers](https://ngrok.com/docs/universal-gateway/tls-termination/), then encrypted again. See [Known limitations](limitations.md#privacy-and-connection) for what passes through. **If you're not comfortable with that, don't connect.**
-- **Don't want to sign up?** You can choose **Cloudflare** in the app. There's no sign-up, but the address changes when you turn it off and on, so you have to connect again. Cloudflare is also in a position to see the content.
+2. **Tap `Open the ngrok sign-up page`.** Check that the address in your browser starts with `login.ngrok.com`.
 
-## 1. Sign up for ngrok
+3. **Choose one way to sign up.**
+   - `Sign up with GitHub`: use your GitHub account
+   - `Sign up with Google`: use your Google account
+   - `Name`, `Email`, `Password`: sign up with a name, email and new password
 
-**If you already have an ngrok account,** do only step 1 below, then tap **I have an account · Show my key**. If a login page appears, log in. If you don't see your key after that, come back to Errandy and tap the button again. Once you see your key, continue with step 2 of [part 2](#2-copy-your-key).
+4. **If you use an email and password, check `I accept the terms of service and privacy policy` and tap `Sign up`.** Verify your email from the message ngrok sends to go on.
 
-1. On Errandy's **"How would you like to connect Claude?"** screen, choose **ngrok** and tap **Continue with ngrok**.
-2. Tap **Open the ngrok sign-up page**. Check that the address in your browser starts with `login.ngrok.com`.
-3. Sign up with GitHub, Google, or your name, email and a password. If you use an email and password, you have to verify your email from the message ngrok sends before you can go on.
-4. If you use an email and password, accept the terms and tap **Sign up**.
+5. <a id="2-copy-your-key"></a>**Come back to Errandy and tap `I have an account · Show my key`.** If a login page appears, log in. If you don't see your key after that, come back to Errandy and tap the button again.
 
-## 2. Copy your key
+6. **Copy all of the long text labeled `Authtoken`.** This is your key. Treat it like a password, and don't send it to anyone, including Claude. If you can't see the whole key, create a new one in your [authtoken list](https://dashboard.ngrok.com/authtokens) and copy that ([notes](#authtoken-notes)).
 
-**The key is a long piece of text that tells ngrok this phone belongs to your account.** ngrok calls it an **Authtoken**. Treat it like a password. Don't send it to anyone, including Claude, and don't post screenshots of it.
+7. <a id="3-paste-it-into-errandy"></a>**Back in Errandy, paste it into the box under `2. Paste your key`.**
 
-1. After signing up, come back to Errandy and tap **I have an account · Show my key**. This opens ngrok's [authtoken page](https://dashboard.ngrok.com/get-started/your-authtoken).
-2. Copy all of the long text labeled **Authtoken**.
+8. **Tap `Turn on with this method` at the bottom.** Your phone gets its address.
 
-**Signed up before, and can't see the whole key?** ngrok says it shows the full token [only once, when it's created](https://ngrok.com/docs/gateway/agent/authtokens). Create a new one in your [authtoken list](https://dashboard.ngrok.com/authtokens) and copy that. It's best not to press **Reset Authtoken**. It removes the old key, so anything still using that key [can no longer connect, and this can't be undone](https://ngrok.com/docs/errors/err_ngrok_601).
+9. <a id="4-add-the-address-to-claude"></a>**Tap `Open claude.ai in browser` and log in, then come back and tap `I'm logged in`.**
 
-## 3. Paste it into Errandy
+10. **Tap `Copy address and open Claude`.** From then on, Errandy accepts a new connection for 5 minutes only. If the 5 minutes run out, [open it again](#if-you-get-stuck).
 
-1. Back in Errandy, paste the key into the box under **2. Paste your key**. It's encrypted and stored only on this phone.
-2. Tap **Turn on with this method** at the bottom. Your phone now gets its address.
+11. **On Claude's Connectors screen, tap `+ Add` → `Add custom connector`.** On Claude Team or Enterprise, only an owner can add it.
 
-## 4. Add the address to Claude
+12. **Paste the address and tap `Continue`.**
 
-> On Claude Team or Enterprise, only an owner can add it. Free Claude accounts can have one custom connector.
+13. **Check the name and sign-in method, then tap `Add`.** If you're asked to choose a sign-in method, choose `OAuth`.
 
-1. In Errandy, tap **Open claude.ai in browser** and log in. Then come back and tap **I'm logged in**. If you skip the login, you may have to start the approval in part 5 over again.
-2. Tap **Copy address and open Claude**. From then on, Errandy accepts a new connection for **5 minutes only**, so that not just anyone can connect. You can open it again if time runs out.
-3. In Claude's **Connectors** screen, where you plug other tools into Claude, tap these in order:
-   1. **+ Add**, then **Add custom connector**
-   2. Paste the address, then **Continue**
-   3. Check the name and sign-in method, then **Add**. If you're asked to choose a sign-in method, choose **OAuth**. It means you approve the connection yourself instead of handing over a password
-   4. **Connect**
+14. **Tap `Connect`.**
 
-Claude's button names may change or look slightly different.
+15. <a id="5-approve-it-on-your-phone"></a>**If you see "You are about to visit:", check that the address below it matches `My phone's address` in Errandy, then tap `Visit Site`.** If the address is different, don't tap it. Close the page.
 
-## 5. Approve it on your phone
+16. **Remember the 4 digits on the "Connect to Errandy" page and tap `Show approval window on phone`.**
 
-1. If you see a page saying **You are about to visit:**, check that the address below it matches **My phone's address** in Errandy. If it's long, compare the name before the first dot, then the rest. If they match, tap **Visit Site**. **If they don't match, don't tap it. Close the page.** This page comes with free ngrok. After you tap, it stays away for 7 days.
-2. The **Connect to Errandy** page in your browser shows **4 digits**. They confirm that you are the one connecting. Remember them and tap **Show approval window on phone**.
-3. When **New connection request** appears on your phone, enter the digits and tap **Approve with fingerprint**. If you don't see it or it disappeared, go back to your browser, check the digits and tap **Show approval window again**. You can also get back to it from the notification with the same name or from recent apps, or by opening Errandy and tapping **A connection request is waiting**.
-4. You're done when Errandy says **You're connected**. In a new Claude chat, try "Check my phone status".
+17. **When you see "New connection request" on your phone, enter the digits and tap `Approve with fingerprint`.**
+    - **Don't approve a request you didn't start.** Approving lets that person control your phone.
+    - If you don't see the window or it disappeared, go back to your browser, check the digits and tap `Show approval window again`. You can also get back to it from the notification with the same name or from recent apps, or by opening Errandy and tapping `A connection request is waiting`.
 
-When you ask from your phone, it's best to use the Claude app. If you use Claude in your phone's browser and that browser isn't turned on under 'Apps Claude can use', the browser may close during an errand.
-
-> [!WARNING]
-> **If a "New connection request" appears and you didn't start it, don't approve it**, even if someone on the phone reads you the digits. Approving lets that person control your phone.
+18. **When Errandy says "You're connected", start a new Claude chat and try "Check my phone status".**
 
 ## If you get stuck
 
@@ -87,3 +71,16 @@ You can also tap **I'm stuck** in the app.
 **Making a key stop working:** the default key from sign-up can't be deleted, [only replaced](https://ngrok.com/docs/errors/err_ngrok_601). On the [authtoken page](https://dashboard.ngrok.com/get-started/your-authtoken), press **Reset Authtoken**. The old key can then no longer connect. This can't be undone, and anything else that used the same key needs the new one. Delete extra keys you created yourself in your [authtoken list](https://dashboard.ngrok.com/authtokens).
 
 To turn off permissions such as accessibility and notification access, see the [install guide](install.md#turning-off-errandys-permissions).
+
+<a id="good-to-know-first"></a>
+
+## Notes
+
+- **ngrok is in a position to see what passes through.** Content such as screens and notifications is [decrypted once on ngrok's servers](https://ngrok.com/docs/universal-gateway/tls-termination/), then encrypted again. See [Known limitations](limitations.md#privacy-and-connection) for what passes through.
+- **ngrok is a company that provides the address and route Claude uses to reach your phone.** Claude runs on computers across the internet, not on your phone, so you need this route even with the Claude app on the same phone. It's separate from Errandy and Claude.
+- **There's a free plan, and it doesn't need a credit card.** [The free limit](https://ngrok.com/docs/pricing-limits/free-plan-limits/) is 20,000 requests and 1 GB of data a month. If you go over, it stops until next month.
+- **To connect without signing up,** choose **Cloudflare** in step 1. The address changes when you turn it off and on, so you have to connect again. Cloudflare is also in a position to see the content.
+- <a id="authtoken-notes"></a>**Your key is encrypted and stored only on this phone.** ngrok says it shows the full token [only once, when it's created](https://ngrok.com/docs/gateway/agent/authtokens). **Reset Authtoken** removes the old key, so anything still using that key [can no longer connect, and this can't be undone](https://ngrok.com/docs/errors/err_ngrok_601).
+- **Free Claude accounts can have one custom connector.** Claude's button names may change or look slightly different.
+- **The page in step 15 comes with free ngrok.** After you tap, it stays away for 7 days.
+- **When you ask from your phone, it's best to use the Claude app.** If you use Claude in your phone's browser and that browser isn't turned on under 'Apps Claude can use', the browser may close during an errand.

@@ -9,12 +9,13 @@ Claude looks at your Android phone's screen, and Errandy does the tapping.
 
 <img src="docs/media/errandy-en.gif" width="400" alt="Errandy splits a bill in a group chat, does English homework, and compares prices in two delivery apps">
 
+**[Install](docs/install.md)** · **[Connect](docs/connect.md)**
+
 </div>
 
 <sub>Recorded on a real phone, with waits and some steps cut.</sub>
 
-> [!NOTE]
-> **This is the first public release.** We haven't tested it on many phones, so you may run into problems on yours. It works with Claude only for now. Errandy is an independent project. It is not made or endorsed by Anthropic.
+It works with Claude only for now. Errandy is an independent project. It is not made or endorsed by Anthropic.
 
 ## Try asking
 
@@ -29,12 +30,12 @@ Errandy reads the screen, taps and types in the apps you allow. It can also read
 Errands need your own apps, chats and calendar. Errandy is **made for the phone you use every day**, and that's why it has these controls:
 
 - **You choose how much to hand over:** View only, Together or Hand over.
-- **Claude sees only the apps you pick.** Banking, payment and authentication apps start out blocked.
+- **Claude opens and sees only the apps you pick.** Banking, payment and authentication apps start out blocked.
 - **You see the plan before anything is sent or paid for.** By default, it starts only after you approve with your fingerprint.
 - **Payments and transfers go through your fingerprint.** By default, even in "Hand over", Errandy checks your fingerprint once more before it presses the final button that spends money.
 - **You can stop it at any time.** Once you press stop, only you can resume.
 
-See [Choose how much to hand over](#choose-how-much-to-hand-over) for details, and [Before you use it](#before-you-use-it) for what these controls can't prevent.
+See [Before you use it](#before-you-use-it) for what these controls can't prevent.
 
 ## Install
 
@@ -42,13 +43,11 @@ You need Android 11 or later on an arm64 phone, which covers most recent phones.
 
 <a href="https://github.com/yesman9692/errandy/releases"><img src="docs/media/download-qr.png" width="160" alt="QR code to the release page"></a>
 
-> [!IMPORTANT]
-> **Google Play Protect may block the install.** It has a feature that blocks apps from outside the store when they use permissions such as accessibility. If that happens, pause app scanning for a moment, install Errandy, and turn scanning back on right away. Before you pause it, see [what to know and the steps to follow](docs/install.md#play-protect-blocks-the-install).
-
 1. Scan the QR code with your phone, or open the [release page](https://github.com/yesman9692/errandy/releases), and download `errandy.apk`. **This page is the only place to get it.** If the file came from anywhere else or someone sent it to you, don't install it. Delete it.
 2. Open the file to install it.
-3. If you changed any security settings to install it, change them back.
-4. Open Errandy and follow the app.
+3. If Google Play Protect shows a message such as "App blocked to protect your device", pause app scanning and install Errandy. You can turn scanning back on right after installing. [Steps to follow](docs/install.md#play-protect-blocks-the-install)
+4. If you changed any other security settings to install it, change them back.
+5. Open Errandy and follow the app.
 
 **New to this, or stuck? See the [step-by-step install guide](docs/install.md).** You can look up the message on your screen. It also covers updating and uninstalling.
 
@@ -94,10 +93,8 @@ Treat the token like a password, and disconnect devices you no longer use.
 | **Together** (recommended) | Taps, types, sends, and goes up to the payment step | You press it |
 | **Hand over** | Payments and transfers too | Errandy presses it after your fingerprint |
 
-- **One fingerprint at the start.** If an errand sends or pays for something, Errandy first shows you the plan and asks for your fingerprint. Messages within the plan you approved are not asked about again.
+- Messages within the plan you approved are not asked about again.
 - **You can reduce or turn off fingerprints in settings.** With all of them off, money may leave without asking, so Errandy warns you first.
-- **You pick the apps.** Claude can't open or see apps you haven't allowed. Banking, payment and authentication apps start out blocked.
-- **Stop at any time.** Press stop in the floating window or in the app, and everything halts. Only you can resume.
 
 ## Before you use it
 
@@ -107,6 +104,7 @@ Treat the token like a password, and disconnect devices you no longer use.
 - **Your content leaves the phone.** Screen text, screenshots and notifications from apps you allow go to Claude, along with phone status. If you turn on those permissions, so do calendar events and contacts ([full list](docs/limitations.md#privacy-and-connection)). If you connect through ngrok or Cloudflare, they pass through that company, which is in a position to see them.
 - **Verification codes in screenshots are not masked.** In screen text and notifications, digits that look like codes are.
 - **There has been no outside security audit**, only code review and testing.
+- **This is the first public release.** We haven't tested it on many phones, so you may run into problems on yours.
 
 The rest is in [Known limitations](docs/limitations.md).
 
