@@ -1,0 +1,16 @@
+{
+  "command": "finish",
+  "case": "ok_split_closed_not_returned",
+  "description": "옆 칸을 닫았지만 사용자가 다른 앱으로 옮겨 복귀하지 않음(reason 닫힌 값: disabled·no_active_task·user_switched·stopped·claude_app_not_found·start_blocked_notified)",
+  "source": "tools/screen/ScreenTools.kt FinishTool.run / overlay/WorkSession.kt finish",
+  "args": {},
+  "result": {
+    "kind": "ok",
+    "json": {
+      "overlay_closed": true,
+      "side_closed": true,
+      "returned": false,
+      "reason": "user_switched"
+    }
+  }
+}

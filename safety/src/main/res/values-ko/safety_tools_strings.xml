@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- tools — 한국어. 영어(기본)는 values/safety_tools_strings.xml과 같은 키. 문구는 옮기기 전(da7d0ab) 그대로. -->
+<resources>
+    <string name="safety_app_unknown">알 수 없는 앱</string>
+    <string name="safety_preview_partial">(마지막에 넣은 부분만) %1$s</string>
+    <string name="safety_sum_in_app">\'%1$s\' 앱에서 %2$s</string>
+    <string name="safety_sum_read_screen">화면 읽기</string>
+    <string name="safety_sum_screenshot">스크린샷</string>
+    <string name="safety_sum_tap">\'%1$s\' 누르기</string>
+    <string name="safety_sum_long_press">\'%1$s\' 길게 누르기</string>
+    <string name="safety_label_unlabeled">글자 없는 요소</string>
+    <string name="safety_label_unknown_element">알 수 없는 요소</string>
+    <string name="safety_label_input_field">입력칸</string>
+    <plurals name="safety_sum_type_chars">
+        <item quantity="other">\'%1$s\'에 %2$d자 입력</item>
+    </plurals>
+    <string name="safety_sum_type_submit">\'%1$s\' 입력 완료(엔터)</string>
+    <string name="safety_sum_scroll_plain">스크롤</string>
+    <string name="safety_sum_scroll">화면 %1$s 스크롤</string>
+    <string name="safety_sum_scroll_swipe">화면 %1$s 스크롤(밀기)</string>
+    <string name="safety_dir_up">위로</string>
+    <string name="safety_dir_down">아래로</string>
+    <string name="safety_dir_left">왼쪽으로</string>
+    <string name="safety_dir_right">오른쪽으로</string>
+    <string name="safety_sum_gesture_tap_at">\'%1$s\' 위치 (%2$d,%3$d) 누르기</string>
+    <string name="safety_sum_gesture_tap_focus">\'%1$s\' 위치 (%2$d,%3$d) 누르기(입력 칸 초점)</string>
+    <string name="safety_sum_gesture_swipe">(%1$d,%2$d)→(%3$d,%4$d) 밀기</string>
+    <string name="safety_sum_coord_gesture">좌표 제스처</string>
+    <string name="safety_sum_global_back">뒤로 동작</string>
+    <string name="safety_sum_global_home">홈 동작</string>
+    <string name="safety_sum_global_recents">최근 앱 동작</string>
+    <string name="safety_sum_global_notifications">알림창 동작</string>
+    <string name="safety_sum_open_app">\'%1$s\' 앱 열기</string>
+    <string name="safety_sum_wait_text">화면 글자 기다리기</string>
+</resources>

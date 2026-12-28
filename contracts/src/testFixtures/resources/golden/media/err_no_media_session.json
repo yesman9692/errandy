@@ -1,0 +1,14 @@
+{
+  "command": "media",
+  "case": "err_no_media_session",
+  "description": "제어할 재생 세션 없음 [옛 앱: error 한 문자열 'no_media_session: 재생 중인 것 없음', detail 필드 없음]",
+  "source": "tools/direct/MediaTool.kt MediaTool.run",
+  "args": {
+    "action": "play"
+  },
+  "result": {
+    "kind": "err",
+    "code": "no_media_session",
+    "detail": "Nothing is playing"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "command": "tap",
+  "case": "ok_by_index",
+  "description": "요소 번호로 누르기, 화면이 바뀜",
+  "source": "tools/screen/ScreenTools.kt TapTool(long=false).exec",
+  "args": {
+    "index": 3
+  },
+  "result": {
+    "kind": "ok",
+    "json": {
+      "done": true,
+      "changed": true
+    }
+  }
+}

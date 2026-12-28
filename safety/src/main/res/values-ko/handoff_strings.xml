@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 넘겨주기(핑퐁) 화면 문구 — 한국어. 영어(기본)는 values/handoff_strings.xml과 같은 키. 호칭은 앱 이름 Errandy(2026-12-22). -->
+<resources>
+    <string name="h_title">사람 차례예요</string>
+    <string name="h_reason_blocked_app">이 앱은 Errandy가 만질 수 없어요</string>
+    <string name="h_todo_blocked_app">직접 하신 뒤 [다 했어요]를 눌러 주세요</string>
+    <string name="h_reason_protected_screen">Errandy가 누를 수 없는 화면이에요</string>
+    <string name="h_todo_protected_screen">직접 누르신 뒤 [다 했어요]를 눌러 주세요</string>
+    <string name="h_reason_auth">본인 확인이 필요해요</string>
+    <string name="h_todo_auth">직접 인증해 주세요 · 다음 화면이 뜨면 저절로 이어서 해요</string>
+    <string name="h_reason_login">로그인이 필요해요</string>
+    <string name="h_todo_login">로그인해 주세요 · 다음 화면이 뜨면 저절로 이어서 해요</string>
+    <string name="h_reason_locked">폰이 잠겨 있어요</string>
+    <string name="h_todo_locked">잠금을 풀면 Errandy가 이어서 해요</string>
+    <string name="h_reason_other">직접 해 주실 일이 있어요</string>
+    <string name="h_todo_other">끝나면 [다 했어요]를 눌러 주세요</string>
+    <string name="h_btn_done">다 했어요</string>
+    <string name="h_btn_cancel">그만할래요</string>
+    <string name="h_btn_stop">정지</string>
+    <string name="h_note_label">Claude가 남긴 말</string>
+    <string name="h_footer">[다 했어요]는 승인이 아니에요</string>
+    <string name="h_collapsed">사람 차례 · %1$d분</string>
+    <string name="h_left">남은 %1$d분</string>
+    <string name="h_end_done">이어서 할게요</string>
+    <string name="h_end_cancel">그만할게요</string>
+    <string name="h_end_timeout">기다리다 그만뒀어요 · Claude에게 다시 말해 주세요</string>
+    <string name="h_end_tell_claude">Claude에게 \'계속\'이라고 말해 주세요</string>
+    <string name="h_channel_name">사람 차례 알림</string>
+    <string name="h_notice_title">사람 차례예요</string>
+
+    <string name="h_guide_locked_why">폰이 잠겨 있어요</string>
+    <string name="h_guide_locked_todo">잠금을 풀어 주세요</string>
+    <string name="h_guide_protected_why">Errandy가 못 누르는 화면</string>
+    <string name="h_guide_protected_todo">직접 눌러 주세요</string>
+    <string name="h_guide_systemui_why">시스템 창이 가리고 있어요</string>
+    <string name="h_guide_systemui_todo">닫거나 직접 해 주세요</string>
+    <string name="h_guide_blocked_why">허용하지 않은 앱이에요</string>
+    <string name="h_guide_blocked_todo">여기는 직접 해 주세요</string>
+    <string name="h_guide_notfound_why">그 앱은 열 수 없어요</string>
+    <string name="h_guide_notfound_todo">직접 열어서 해 주세요</string>
+    <string name="h_guide_permission_why">권한이 없어요</string>
+    <string name="h_guide_permission_todo">Errandy 앱에서 허용해 주세요</string>
+    <string name="h_guide_blocklist_why">앱 목록을 저장하지 않았어요</string>
+    <string name="h_guide_blocklist_todo">Errandy 앱에서 저장해 주세요</string>
+    <string name="h_guide_readonly_why">지금은 보기만이에요</string>
+    <string name="h_guide_readonly_todo">맡길 정도를 올리면 돼요</string>
+    <string name="h_reason_final_step">마지막 단추는 직접 눌러 주세요</string>
+    <string name="h_todo_final_step">내용을 확인하고 누른 뒤 [다 했어요]</string>
+    <string name="h_guide_notice_why">알림창이 열려 있어요</string>
+    <string name="h_guide_notice_todo">닫으면 이어서 해요</string>
+
+    <!-- 폰에서 묻기(reason=confirm, alpha.6) -->
+    <string name="h_title_confirm">Claude가 물어봐요</string>
+    <string name="h_reason_confirm">골라 주시면 이어서 할게요</string>
+    <string name="h_todo_confirm">화면을 보고 답을 골라 주세요</string>
+    <string name="h_question_label">Claude의 질문</string>
+    <string name="h_choices_label">Claude가 준 답</string>
+    <string name="h_btn_yes">맞아요</string>
+    <string name="h_btn_no">아니에요</string>
+    <string name="h_btn_self">직접 할게요</string>
+    <string name="h_footer_confirm">고른 답은 승인이 아니에요. 결제·보내기는 따로 물어요</string>
+    <string name="h_collapsed_confirm">Claude가 물어봐요 · 눌러서 답하기</string>
+    <string name="h_notice_title_confirm">Claude가 물어봐요</string>
+    <string name="h_notice_text_confirm">작은 창에서 답을 골라 주세요</string>
+    <string name="h_end_answered">알겠어요, 이어서 할게요</string>
+    <string name="h_why_money_by_user">결제·송금은 직접 누르기로 정하셨어요</string>
+    <string name="h_do_money_by_user">내용을 확인하고 누른 뒤 [다 했어요]</string>
+    <string name="h_why_protected">폰이 Errandy의 누르기를 막는 화면이에요</string>
+    <string name="h_do_protected">직접 누르신 뒤 [다 했어요]</string>
+    <string name="h_why_blocked">허용하지 않은 앱이라 Errandy가 볼 수 없어요</string>
+    <string name="h_do_blocked">직접 하신 뒤 [다 했어요]</string>
+    <string name="h_why_financial_hidden">금융 앱은 가려 두어서 Errandy가 볼 수 없어요</string>
+    <string name="h_do_financial_hidden">직접 하신 뒤 [다 했어요]. 맡기시려면 \'Claude가 다룰 앱\'에서 여세요</string>
+    <string name="h_why_other">Errandy가 할 수 없는 일이 있어요</string>
+    <string name="h_do_other">끝나면 [다 했어요]</string>
+</resources>

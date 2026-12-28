@@ -1,0 +1,14 @@
+{
+  "command": "flashlight",
+  "case": "err_tool_failed_no_flash",
+  "description": "플래시 장치 없음 [옛 앱: error 한 문자열 'tool_failed: no flash unit', detail 필드 없음]",
+  "source": "tools/direct/DeviceTools.kt FlashlightTool.run",
+  "args": {
+    "state": "on"
+  },
+  "result": {
+    "kind": "err",
+    "code": "tool_failed",
+    "detail": "no flash unit"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "command": "type",
+  "case": "err_ime_unavailable",
+  "description": "안드로이드 13 미만이라 입력기 경로 불가",
+  "source": "tools/screen/ScreenTools.kt FocusedInput.viaIme",
+  "args": {
+    "text": "예시",
+    "target": "focused"
+  },
+  "result": {
+    "kind": "err",
+    "code": "ime_unavailable",
+    "detail": "Typing into the focused field works only on Android 13 or later"
+  }
+}

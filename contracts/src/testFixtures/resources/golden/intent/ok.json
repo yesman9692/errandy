@@ -1,0 +1,18 @@
+{
+  "command": "intent",
+  "case": "ok",
+  "description": "허용 목록 항목 실행(해석된 컴포넌트로 고정). app은 앱 이름",
+  "source": "direct/IntentFlow.kt intentFlow",
+  "args": {
+    "name": "settings_wifi"
+  },
+  "result": {
+    "kind": "ok",
+    "json": {
+      "requested": true,
+      "name": "settings_wifi",
+      "app": "설정",
+      "note": "The request was sent. The phone cannot confirm that the screen opened or that the app handled it."
+    }
+  }
+}

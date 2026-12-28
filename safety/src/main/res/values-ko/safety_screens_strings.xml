@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- screens — 한국어. 영어(기본)는 values/safety_screens_strings.xml과 같은 키. 문구는 옮기기 전(da7d0ab) 그대로. -->
+<resources>
+    <string name="safety_common_save">저장</string>
+    <string name="safety_common_cancel">취소</string>
+    <string name="safety_common_auth_failed">인증하지 못했어요</string>
+    <string name="safety_common_auth_needed">인증이 필요합니다</string>
+    <string name="safety_common_check_confirms">경고 확인 칸을 모두 체크해야 적용돼요</string>
+    <string name="safety_bl_title">Claude가 다룰 앱</string>
+    <string name="safety_bl_title_pick">Claude가 다룰 앱 고르기</string>
+    <string name="safety_bl_intro">체크한 앱만 Claude가 보고 다뤄요. 고르지 않은 앱은 화면도 알림도 가지 않아요.</string>
+    <string name="safety_bl_search_hint">앱 이름 찾기</string>
+    <string name="safety_bl_group_apps">앱</string>
+    <string name="safety_bl_footer_note">새로 설치한 앱은 허용하기 전까지 막혀 있어요</string>
+    <string name="safety_bl_hidden_label">Claude 눈에 안 보여요</string>
+    <string name="safety_bl_status_fin">금융·결제·인증 앱 — 열려 있어요</string>
+    <string name="safety_bl_status_susp">금융 앱으로 보여요 · 막혀 있어요</string>
+    <string name="safety_bl_status_new">새로 넣음</string>
+    <string name="safety_bl_chip_all">전체 %1$d</string>
+    <string name="safety_bl_chip_allowed">허용 %1$d</string>
+    <string name="safety_bl_save_add">지문으로 저장 · %1$d개 더하기</string>
+    <string name="safety_bl_fin_body">잔액·거래 내역·인증 화면이 Claude 대화(와 원격 통로)로 갈 수 있어요. 돈이 나가는 단추인지는 Claude가 판단해요. 잘못 보면 여쭙지 않고 누를 수 있어요.</string>
+    <string name="safety_bl_confirm_needed">확인 칸을 체크해야 해요</string>
+    <string name="safety_bl_saved">저장했어요</string>
+    <string name="safety_bl_more_apps">외 %1$d개</string>
+    <string name="safety_bl_bio_save">Claude가 다룰 앱 저장</string>
+    <string name="safety_blocklist_temp_task">이번 작업 동안 허용</string>
+    <string name="safety_blocklist_temp_today">%1$s까지 허용</string>
+    <string name="safety_blocklist_make_permanent">계속 허용하기</string>
+    <string name="safety_bl_group_fin">금융·결제·인증 앱</string>
+    <string name="safety_bl_group_fin_note">\'모두 고르기\'에 들어가지 않아요. 하나씩 골라 주세요.</string>
+    <string name="safety_bl_chip_risk">위험</string>
+    <string name="safety_bl_chip_fin">금융 %1$d</string>
+    <string name="safety_bl_select_all">모두 고르기</string>
+    <string name="safety_bl_deselect_all">모두 빼기</string>
+    <string name="safety_bl_select_shown">보이는 앱 모두 고르기</string>
+    <string name="safety_bl_deselect_shown">보이는 앱 모두 빼기</string>
+    <string name="safety_bl_count_picked">%1$d개 중 %2$d개 고름</string>
+    <string name="safety_bl_count_note">금융 앱은 빼고 센 수예요</string>
+    <string name="safety_bl_count_shown">보이는 %1$d개 중 %2$d개 고름</string>
+    <string name="safety_bl_status_susp_open">금융 앱으로 보여요</string>
+    <string name="safety_bl_status_will">저장하면 Claude가 보고 다뤄요</string>
+    <string name="safety_bl_status_will_permanent">저장하면 계속 허용돼요</string>
+    <string name="safety_bl_undo">되돌리기</string>
+    <string name="safety_bl_save_removed">저장 · %1$d개 빼기</string>
+    <string name="safety_bl_save_fp_changed">지문으로 저장 · %1$d개 바뀜</string>
+    <string name="safety_bl_save_changed">저장 · %1$d개 바뀜</string>
+    <string name="safety_bl_save_failed">저장하지 못했어요. 다시 해 주세요</string>
+    <string name="safety_bl_sheet_once">지문 한 번</string>
+    <plurals name="safety_bl_sheet_title_both">
+        <item quantity="other">앱 %1$d개를 새로 허용하고, %2$d개를 계속으로 바꿔요</item>
+    </plurals>
+    <plurals name="safety_bl_sheet_title_add">
+        <item quantity="other">앱 %1$d개를 새로 허용해요</item>
+    </plurals>
+    <plurals name="safety_bl_sheet_title_perm">
+        <item quantity="other">앱 %1$d개를 계속으로 바꿔요</item>
+    </plurals>
+    <string name="safety_bl_sheet_title_blocks">". %1$d개는 막아요"</string>
+    <plurals name="safety_bl_sheet_fin_title">
+        <item quantity="other">금융·결제·인증 앱 %1$d개를 Claude가 보고 다루게 돼요</item>
+    </plurals>
+    <string name="safety_bl_sheet_note_susp">금융 앱으로 보임</string>
+    <string name="safety_bl_sheet_note_perm">계속으로 바뀜</string>
+    <plurals name="safety_bl_sheet_others">
+        <item quantity="other">그 밖의 앱 %1$d개</item>
+    </plurals>
+    <plurals name="safety_bl_sheet_blocked">
+        <item quantity="other">막는 앱 %1$d개</item>
+    </plurals>
+    <string name="safety_bl_sheet_period">새로 넣는 금융 앱은 얼마 동안 허용할까요?</string>
+    <string name="safety_bl_sheet_note_temp">끝나면 저절로 다시 막혀요. 그 밖의 앱은 계속 허용돼요.</string>
+    <string name="safety_bl_sheet_note_perm_apps">계속으로 바꾼 앱은 이 기간과 무관해요.</string>
+    <string name="safety_bl_sheet_note_always">바꾸실 때까지 허용돼요.</string>
+    <plurals name="safety_bl_sheet_confirm">
+        <item quantity="other">금융 앱 %1$d개를 Claude가 보고 다루게 하는 것을 이해했어요</item>
+    </plurals>
+    <string name="safety_bl_sheet_ok">지문으로 저장</string>
+    <string name="safety_bl_first">길 찾기, 일정, 알람, 폰 설정에 쓰는 앱을 골라 뒀어요. 다른 앱은 필요할 때 여쭤볼게요.</string>
+    <string name="safety_bl_first_none">골라 둔 앱이 없어요. Claude가 볼 앱을 골라 주세요.</string>
+    <string name="safety_bl_web_note">로그인해 둔 사이트도 볼 수 있어요</string>
+    <string name="safety_bl_own_state">늘 켜짐</string>
+    <string name="safety_bl_own_note">앱을 더하거나 맡길 정도를 바꿔 달라고 말할 수 있어요. 바꿀 때는 지문을 찍어요.</string>
+    <string name="safety_bl_set_n">이 %1$d개로 정하기</string>
+    <string name="safety_bl_set_mixed">앱 %1$d개와 시스템 항목 %2$d개로 정하기</string>
+    <string name="safety_bl_set_sys">시스템 항목 %1$d개로 정하기</string>
+    <string name="safety_bl_set_zero">아무 앱도 고르지 않고 정하기</string>
+    <string name="safety_bl_sys_head">시스템 항목 %1$d개</string>
+    <string name="safety_bl_sys_picked">%1$d개 고름</string>
+    <string name="safety_bl_sys_none">고른 것 없음</string>
+    <string name="safety_bl_sys_item">시스템 항목</string>
+    <string name="safety_bl_save_none">바뀐 것이 없어요</string>
+    <string name="safety_bl_save_both">지문으로 저장 · %1$d개 더하고 %2$d개 빼기</string>
+</resources>

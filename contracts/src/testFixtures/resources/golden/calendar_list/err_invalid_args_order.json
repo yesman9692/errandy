@@ -1,0 +1,15 @@
+{
+  "command": "calendar_list",
+  "case": "err_invalid_args_order",
+  "description": "end가 start보다 앞 [옛 앱: error 한 문자열 'invalid_args: end must be after start', detail 필드 없음]",
+  "source": "direct/DirectArgs.kt parseCalendarRange",
+  "args": {
+    "start": "2026-12-20",
+    "end": "2026-12-10"
+  },
+  "result": {
+    "kind": "err",
+    "code": "invalid_args",
+    "detail": "end must be after start"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "command": "flashlight",
+  "case": "ok_on",
+  "description": "켬",
+  "source": "tools/direct/DeviceTools.kt FlashlightTool.run",
+  "args": {
+    "state": "on"
+  },
+  "result": {
+    "kind": "ok",
+    "json": {
+      "state": "on"
+    }
+  }
+}

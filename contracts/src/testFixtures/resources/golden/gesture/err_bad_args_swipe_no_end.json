@@ -1,0 +1,16 @@
+{
+  "command": "gesture",
+  "case": "err_bad_args_swipe_no_end",
+  "description": "swipe인데 x2·y2 없음",
+  "source": "tools/screen/ScreenTools.kt GestureTool.exec / guardedStroke",
+  "args": {
+    "kind": "swipe",
+    "x": 720,
+    "y": 2400
+  },
+  "result": {
+    "kind": "err",
+    "code": "bad_args",
+    "detail": "x2 and y2 are required"
+  }
+}

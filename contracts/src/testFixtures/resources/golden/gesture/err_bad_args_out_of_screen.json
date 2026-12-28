@@ -1,0 +1,16 @@
+{
+  "command": "gesture",
+  "case": "err_bad_args_out_of_screen",
+  "description": "화면 밖 좌표",
+  "source": "tools/screen/ScreenTools.kt GestureTool.exec / guardedStroke",
+  "args": {
+    "kind": "tap",
+    "x": 5000,
+    "y": 1560
+  },
+  "result": {
+    "kind": "err",
+    "code": "bad_args",
+    "detail": "The coordinates are outside the screen"
+  }
+}

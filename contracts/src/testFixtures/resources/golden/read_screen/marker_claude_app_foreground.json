@@ -1,0 +1,15 @@
+{
+  "command": "read_screen",
+  "case": "marker_claude_app_foreground",
+  "description": "Claude 앱만 앞에 있음(직전 조작 앱 없음) — 오류가 아니라 안내",
+  "source": "tools/screen/ScreenTools.kt ReadScreenTool.exec",
+  "args": {},
+  "result": {
+    "kind": "ok",
+    "json": {
+      "claude_app_foreground": true,
+      "message": "The Claude app screen is not read. Bring the app you want to read to the front or open it with phone_navigate action=open_app"
+    },
+    "marker": "claude_app_foreground"
+  }
+}

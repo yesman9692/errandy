@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 안 고른 앱을 열지 여쭤보는 창(docs/spec-first-use.md 6.3) -->
+    <string name="safety_ask_app_title">Let Claude use \'%1$s\'?</string>
+    <string name="safety_ask_app_title_n">Let Claude use these %1$d apps?</string>
+    <string name="safety_ask_app_who">Who</string>
+    <string name="safety_ask_app_who_v">Every Claude connected to this phone (asked by: %1$s)</string>
+    <string name="safety_ask_app_what">What</string>
+    <string name="safety_ask_app_what_v">See this app\'s **screen and notifications**, and tap and type within the level you chose.</string>
+    <string name="safety_ask_app_what_view">See this app\'s **screen and notifications**.</string>
+    <string name="safety_ask_app_what_v_n">See these apps\' **screens and notifications**, and tap and type within the level you chose.</string>
+    <string name="safety_ask_app_what_view_n">See these apps\' **screens and notifications**.</string>
+    <string name="safety_ask_app_when">How long</string>
+    <string name="safety_ask_app_until_task">**Blocked again** when this errand ends.</string>
+    <string name="safety_ask_app_until_today">**Blocked again** at midnight tonight.</string>
+    <string name="safety_ask_app_until_always">**Stays open until you turn it off** in \'Apps Claude can use\'.</string>
+    <string name="safety_ask_app_more">What changes</string>
+    <string name="safety_ask_app_open">Details</string>
+    <string name="safety_ask_app_close">Hide</string>
+    <string name="safety_ask_app_more_plan">If you approved a to-do list at the start, it ends. You may need your fingerprint once more to continue.</string>
+    <string name="safety_ask_app_more_no">If you tap No, it stays blocked and you won\'t be asked again for 10 minutes.</string>
+    <string name="safety_ask_app_yes">Yes, use fingerprint</string>
+    <string name="safety_ask_app_no">No</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="safety_tut_tip">%1$d번째 연습 끝</string>
+    <string name="safety_tut_next">다음 해 보기</string>
+    <string name="safety_tut_end">마치기</string>
+    <string name="safety_tut_close">닫기</string>
+</resources>

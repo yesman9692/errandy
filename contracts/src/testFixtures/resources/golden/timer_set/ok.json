@@ -1,0 +1,17 @@
+{
+  "command": "timer_set",
+  "case": "ok",
+  "description": "타이머 요청",
+  "source": "tools/direct/ClockTools.kt TimerSetTool.run",
+  "args": {
+    "seconds": 300,
+    "label": "예시 타이머"
+  },
+  "result": {
+    "kind": "ok",
+    "json": {
+      "requested": true,
+      "note": "The request was sent to the clock app. The phone cannot confirm that it was created."
+    }
+  }
+}

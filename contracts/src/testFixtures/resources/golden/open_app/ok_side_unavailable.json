@@ -1,0 +1,21 @@
+{
+  "command": "open_app",
+  "case": "ok_side_unavailable",
+  "description": "옆 칸으로 열었지만 두 창이 나란히 화면을 나누는지 확인되지 않아 전면으로 넘어감 — note=side_unavailable + reason(오류 아님)",
+  "source": "tools/screen/ScreenTools.kt OpenAppTool.exec / tools/screen/AppLauncher.kt open",
+  "args": {
+    "app": "예시 메모",
+    "place": "auto"
+  },
+  "result": {
+    "kind": "ok",
+    "json": {
+      "app": "예시 메모",
+      "requested": "auto",
+      "placement": "front",
+      "side_verified": false,
+      "note": "side_unavailable",
+      "reason": "split_not_verified"
+    }
+  }
+}

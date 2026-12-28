@@ -1,0 +1,14 @@
+{
+  "command": "alarm_dismiss",
+  "case": "err_approval_timeout",
+  "description": "승인 시간 초과",
+  "source": "direct/DirectFlow.kt guarded",
+  "args": {
+    "label": "예시 알람"
+  },
+  "result": {
+    "kind": "err",
+    "code": "approval_timeout",
+    "detail": null
+  }
+}

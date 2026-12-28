@@ -1,0 +1,14 @@
+{
+  "command": "tap",
+  "case": "err_stale_after_approval",
+  "description": "승인을 기다린 사이 보이는 앱이 바뀜",
+  "source": "tools/screen/ScreenRuntime.kt authorizeWithHook",
+  "args": {
+    "index": 3
+  },
+  "result": {
+    "kind": "err",
+    "code": "stale_screen",
+    "detail": "The screen changed during approval"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "command": "scroll",
+  "case": "ok_list_end",
+  "description": "목록 끝이라 안 움직임(moved=false, 오류 아님)",
+  "source": "tools/screen/ScreenTools.kt ScrollTool.exec",
+  "args": {
+    "direction": "down",
+    "index": 4
+  },
+  "result": {
+    "kind": "ok",
+    "json": {
+      "done": true,
+      "moved": false
+    }
+  }
+}

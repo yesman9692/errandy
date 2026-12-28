@@ -1,0 +1,15 @@
+{
+  "command": "open_app",
+  "case": "err_app_blocked",
+  "description": "설치돼 있으나 허용하지 않은 앱·보호 앱(이름이 정확히 맞을 때)",
+  "source": "tools/screen/ScreenTools.kt OpenAppTool.exec / tools/screen/AppLauncher.kt open",
+  "args": {
+    "app": "예시 은행",
+    "place": "auto"
+  },
+  "result": {
+    "kind": "err",
+    "code": "app_blocked",
+    "detail": "Installed, but the user has not allowed it"
+  }
+}

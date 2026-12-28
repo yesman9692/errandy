@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- :app 화면 글(한국어). 작업 전 한국어 문구 그대로. 키는 values/app_strings.xml과 같다. -->
+<resources>
+    <string name="app_language_tag">ko</string>
+
+    <!-- 서버 상태 알림(ServerService)·알림 채널 -->
+    <string name="app_notice_server_channel">서버 상태</string>
+    <string name="app_server_title_stopped">긴급 정지됨 — Claude 조작이 막혀 있어요</string>
+    <string name="app_server_title_up">Errandy 서버 켜짐</string>
+    <string name="app_server_title_starting">Errandy 서버 여는 중…</string>
+    <string name="app_server_title_failed">Errandy 서버를 열지 못했습니다</string>
+    <string name="app_server_title_preparing">Errandy 서버 준비 중</string>
+    <string name="app_server_text_quick_wait">새 주소가 퍼지는 중이에요. 몇 분, 길면 15분 넘게 걸릴 수 있어요</string>
+    <string name="app_server_text_wait">잠시만 기다려 주세요</string>
+    <string name="app_server_action_stop">긴급 정지</string>
+    <string name="app_server_action_off">서버 끄기</string>
+
+    <!-- 오류 기록 -->
+    <string name="app_crash_title">오류 기록</string>
+    <string name="app_crash_shortcut">오류 기록</string>
+    <string name="app_crash_channel">오류 기록</string>
+    <string name="app_crash_notice_title">Errandy가 멈췄었어요</string>
+    <string name="app_crash_notice_text">눌러서 오류 기록을 볼 수 있어요.</string>
+    <string name="app_crash_back">‹ 뒤</string>
+    <string name="app_crash_hint">토큰·키처럼 보이는 값은 가렸어요. 보낼 때는 내용을 한 번 확인해 주세요.</string>
+    <string name="app_crash_copy">복사</string>
+    <string name="app_crash_clear">지우기</string>
+    <string name="app_crash_empty">기록이 없어요.</string>
+    <string name="app_crash_clip_label">Errandy 오류 기록</string>
+    <string name="app_crash_copied">복사했어요</string>
+</resources>

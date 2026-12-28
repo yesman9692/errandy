@@ -1,0 +1,31 @@
+{
+  "command": "settings_request",
+  "case": "ok_allow_app_approved",
+  "description": "[M0 제안 꼴] 허용 목록에 앱 추가(값은 앱 이름 배열, 1~3개) — 생체 통과",
+  "source": "spec v1 3.11·3.12 (새 명령 — 옛 코드엔 없음, 꼴은 M0 제안)",
+  "args": {
+    "changes": [
+      {
+        "key": "allow_apps",
+        "value": [
+          "예시 쇼핑"
+        ]
+      }
+    ],
+    "reason": "사용자가 이 앱도 쓰게 해 달라고 함"
+  },
+  "result": {
+    "kind": "ok",
+    "json": {
+      "approval": "biometric",
+      "applied": [
+        {
+          "key": "allow_apps",
+          "added": 1
+        }
+      ],
+      "plan_ended": false,
+      "loosen_requests_left_1h": 2
+    }
+  }
+}

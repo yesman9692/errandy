@@ -1,0 +1,12 @@
+{
+  "command": "read_screen",
+  "case": "err_denied_by_policy_protected",
+  "description": "보호 화면(설정 일부·최근 앱 등) — 읽기도 거부 (원문 문장의 사람 이름을 '사용자'로 바꿈)",
+  "source": "policy/PolicyEngine.kt preflight / tools/screen/ScreenRuntime.kt authorizeWithHook",
+  "args": {},
+  "result": {
+    "kind": "err",
+    "code": "denied_by_policy",
+    "detail": "reason=protected_screen"
+  }
+}

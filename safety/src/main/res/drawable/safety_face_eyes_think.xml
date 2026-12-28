@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 로봇 얼굴 눈: 생각 중(시선 위로·오른쪽 위). 캐릭터 고정색 — 밝은·어두운 화면 공통. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="30dp" android:height="21dp" android:viewportWidth="116" android:viewportHeight="81.2">
+    <group android:translateX="-12" android:translateY="-19.4">
+        <path android:pathData="M56.5,50A5.5,8.5 0 1 1 67.5,50A5.5,8.5 0 1 1 56.5,50Z" android:fillColor="#FFD9A8" />
+        <path android:pathData="M84.5,50A5.5,8.5 0 1 1 95.5,50A5.5,8.5 0 1 1 84.5,50Z" android:fillColor="#FFD9A8" />
+    </group>
+</vector>

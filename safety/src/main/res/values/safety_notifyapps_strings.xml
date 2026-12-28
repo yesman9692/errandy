@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "알림 보기 → 고른 앱만"(spec-claude-judge 22.2, 시안 40) -->
+<resources>
+    <string name="safety_na_title">Apps to show</string>
+    <string name="safety_na_row">Apps to show · %d</string>
+    <string name="safety_na_picked_only">Only notifications from the apps you pick are passed on</string>
+    <string name="safety_na_none">No apps picked, so no notifications are passed on</string>
+    <string name="safety_na_default">Only notifications from the apps picked in \'Apps Claude can use\' and from the Android system are passed on</string>
+    <string name="safety_na_blocked">Blocked, so not passed on</string>
+    <string name="safety_na_group_apps">Apps</string>
+    <string name="safety_na_group_blocked">Blocked apps</string>
+    <string name="safety_na_will">Passed on after you save</string>
+    <string name="safety_na_wont">Not passed on after you save</string>
+    <string name="safety_na_chip_all">All %d</string>
+    <string name="safety_na_chip_picked">Picked %d</string>
+    <string name="safety_na_empty_title">No app called \"%s\"</string>
+    <string name="safety_na_empty_sub">Check the name and try again</string>
+    <string name="safety_na_footer_new">Newly installed apps aren\'t passed on until you pick them</string>
+    <string name="safety_na_footer_add">Adding apps takes one fingerprint</string>
+    <string name="safety_na_footer_remove">Removing only saves without a fingerprint</string>
+    <string name="safety_na_save_add">Save with fingerprint · %d added</string>
+    <string name="safety_na_save_remove">Save · %d removed</string>
+    <string name="safety_na_save_both">Save with fingerprint · %d changed</string>
+    <string name="safety_na_bio">Save apps to show</string>
+    <string name="safety_na_bio_sub">Pass notifications from %s to Claude</string>
+    <string name="safety_audit_notify_add">Added to apps whose notifications are shown: %s</string>
+</resources>

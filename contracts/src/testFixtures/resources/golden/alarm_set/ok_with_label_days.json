@@ -1,0 +1,23 @@
+{
+  "command": "alarm_set",
+  "case": "ok_with_label_days",
+  "description": "이름·요일 포함",
+  "source": "tools/direct/ClockTools.kt AlarmSetTool.run",
+  "args": {
+    "hour": 6,
+    "minute": 0,
+    "label": "예시 알람",
+    "days": [
+      "mon",
+      "wed",
+      "fri"
+    ]
+  },
+  "result": {
+    "kind": "ok",
+    "json": {
+      "requested": true,
+      "note": "The request was sent to the clock app. The phone cannot confirm that it was created."
+    }
+  }
+}

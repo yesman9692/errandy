@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Ui.Errandy" parent="android:Theme.DeviceDefault.NoActionBar">
+        <item name="android:windowBackground">@color/ui_bg</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:colorAccent">@color/ui_acc</item>
+        <item name="android:colorControlActivated">@color/ui_acc</item>
+        <item name="android:textColorPrimary">@color/ui_ink</item>
+        <item name="android:textColorHint">@color/ui_sub</item>
+    </style>
+</resources>

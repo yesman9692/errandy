@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- :app 화면 글(영어, 기본). 한국어는 values-ko/app_strings.xml과 같은 키. 말투·용어는 docs/spec-i18n.md 부록 C. -->
+<resources>
+    <string name="app_name" translatable="false">Errandy</string>
+    <!-- 리소스가 실제로 고른 언어의 태그(연결 웹 페이지 <html lang>). 번역이 아니라 언어 표시이므로 값만 언어별로 다르다. -->
+    <string name="app_language_tag">en</string>
+
+    <!-- 서버 상태 알림(ServerService)·알림 채널 -->
+    <string name="app_notice_server_channel">Server status</string>
+    <string name="app_server_title_stopped">Emergency stop is on — Claude is blocked</string>
+    <string name="app_server_title_up">Errandy server is on</string>
+    <string name="app_server_title_starting">Errandy server is starting…</string>
+    <string name="app_server_title_failed">Couldn\'t start the Errandy server</string>
+    <string name="app_server_title_preparing">Errandy server is getting ready</string>
+    <string name="app_server_text_quick_wait">The new address is spreading. It can take a few minutes, sometimes over 15.</string>
+    <string name="app_server_text_wait">Please wait a moment.</string>
+    <string name="app_server_action_stop">Emergency stop</string>
+    <string name="app_server_action_off">Turn server off</string>
+
+    <!-- 오류 기록 -->
+    <string name="app_crash_title">Error log</string>
+    <string name="app_crash_shortcut">Error log</string>
+    <string name="app_crash_channel">Error log</string>
+    <string name="app_crash_notice_title">Errandy stopped unexpectedly</string>
+    <string name="app_crash_notice_text">Tap to see the error log.</string>
+    <string name="app_crash_back">‹ Back</string>
+    <string name="app_crash_hint">Values that look like tokens or keys are hidden. Please check the contents once before you share them.</string>
+    <string name="app_crash_copy">Copy</string>
+    <string name="app_crash_clear">Clear</string>
+    <string name="app_crash_empty">No log yet.</string>
+    <string name="app_crash_clip_label">Errandy error log</string>
+    <string name="app_crash_copied">Copied</string>
+</resources>

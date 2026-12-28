@@ -1,0 +1,15 @@
+{
+  "command": "dnd",
+  "case": "ok_status",
+  "description": "상태 조회(권한 없이도 됨). 값: off·priority·alarms·none·unknown",
+  "source": "tools/direct/DeviceTools.kt DndTool.run",
+  "args": {
+    "state": "status"
+  },
+  "result": {
+    "kind": "ok",
+    "json": {
+      "dnd": "off"
+    }
+  }
+}

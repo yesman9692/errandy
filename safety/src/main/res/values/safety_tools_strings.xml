@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- tools — 영어(기본). 한국어는 values-ko/safety_tools_strings.xml과 같은 키. -->
+<resources>
+    <string name="safety_app_unknown">Unknown app</string>
+    <string name="safety_preview_partial">(only the part typed last) %1$s</string>
+    <string name="safety_sum_in_app">In the \'%1$s\' app: %2$s</string>
+    <string name="safety_sum_read_screen">Read the screen</string>
+    <string name="safety_sum_screenshot">Take a screenshot</string>
+    <string name="safety_sum_tap">Tap \'%1$s\'</string>
+    <string name="safety_sum_long_press">Long-press \'%1$s\'</string>
+    <string name="safety_label_unlabeled">unlabeled element</string>
+    <string name="safety_label_unknown_element">unknown element</string>
+    <string name="safety_label_input_field">input field</string>
+    <plurals name="safety_sum_type_chars">
+        <item quantity="one">Type %2$d character into \'%1$s\'</item>
+        <item quantity="other">Type %2$d characters into \'%1$s\'</item>
+    </plurals>
+    <string name="safety_sum_type_submit">Finish typing in \'%1$s\' (Enter)</string>
+    <string name="safety_sum_scroll_plain">Scroll</string>
+    <string name="safety_sum_scroll">Scroll the screen %1$s</string>
+    <string name="safety_sum_scroll_swipe">Scroll the screen %1$s (swipe)</string>
+    <string name="safety_dir_up">up</string>
+    <string name="safety_dir_down">down</string>
+    <string name="safety_dir_left">left</string>
+    <string name="safety_dir_right">right</string>
+    <string name="safety_sum_gesture_tap_at">Tap \'%1$s\' at (%2$d,%3$d)</string>
+    <string name="safety_sum_gesture_tap_focus">Tap \'%1$s\' at (%2$d,%3$d) (focus the input field)</string>
+    <string name="safety_sum_gesture_swipe">Swipe (%1$d,%2$d) → (%3$d,%4$d)</string>
+    <string name="safety_sum_coord_gesture">Coordinate gesture</string>
+    <string name="safety_sum_global_back">Go back</string>
+    <string name="safety_sum_global_home">Go Home</string>
+    <string name="safety_sum_global_recents">Open recent apps</string>
+    <string name="safety_sum_global_notifications">Open the notification shade</string>
+    <string name="safety_sum_open_app">Open the \'%1$s\' app</string>
+    <string name="safety_sum_wait_text">Wait for text on the screen</string>
+</resources>

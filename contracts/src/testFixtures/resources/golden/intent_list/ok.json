@@ -1,0 +1,45 @@
+{
+  "command": "intent_list",
+  "case": "ok",
+  "description": "켜진 항목(기본 4종 예). 스키마 꼴: string{max_length,required,allow_uri}·int{min,max,required}·bool{required}",
+  "source": "direct/IntentFlow.kt intentListFlow / direct/IntentModel.kt publicJson",
+  "args": {},
+  "result": {
+    "kind": "ok",
+    "json": {
+      "entries": [
+        {
+          "name": "settings_wifi",
+          "description": "와이파이 설정 화면 열기",
+          "risk": "READ",
+          "kind": "activity",
+          "extras": {},
+          "data_schemes": []
+        },
+        {
+          "name": "settings_bluetooth",
+          "description": "블루투스 설정 화면 열기",
+          "risk": "READ",
+          "kind": "activity",
+          "extras": {},
+          "data_schemes": []
+        },
+        {
+          "name": "example_note",
+          "description": "예시 메모 쓰기 화면 열기",
+          "risk": "LOW_WRITE",
+          "kind": "activity",
+          "extras": {
+            "android.intent.extra.TEXT": {
+              "type": "string",
+              "max_length": 200,
+              "required": false,
+              "allow_uri": false
+            }
+          },
+          "data_schemes": []
+        }
+      ]
+    }
+  }
+}

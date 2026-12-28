@@ -1,0 +1,16 @@
+{
+  "command": "type",
+  "case": "err_approval_denied_submit",
+  "description": "글자는 들어갔고 입력 완료(엔터)의 승인을 거부 — detail이 '글자는 입력됨'을 알림",
+  "source": "tools/screen/ScreenTools.kt TypeTool.exec",
+  "args": {
+    "text": "예시 메시지",
+    "submit": true,
+    "index": 2
+  },
+  "result": {
+    "kind": "err",
+    "code": "approval_denied",
+    "detail": "The text was entered but the submit action was not performed"
+  }
+}

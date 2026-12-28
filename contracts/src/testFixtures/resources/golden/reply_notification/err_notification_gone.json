@@ -1,0 +1,15 @@
+{
+  "command": "reply_notification",
+  "case": "err_notification_gone",
+  "description": "알림이 없거나 사라짐·차단 앱 알림(구별 안 함)·답장 PendingIntent 취소",
+  "source": "tools/direct/NotificationTools.kt replyFlow",
+  "args": {
+    "id": "n99",
+    "text": "예시 답장"
+  },
+  "result": {
+    "kind": "err",
+    "code": "notification_gone",
+    "detail": null
+  }
+}

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- direct — 영어(기본). 한국어는 values-ko/safety_direct_strings.xml과 같은 키. -->
+<resources>
+    <string name="safety_unknown_paren">(unknown)</string>
+    <string name="safety_prompt_app_line">App: %1$s</string>
+    <string name="safety_reply_title">Notification reply</string>
+    <string name="safety_reply_conv_line">Conversation: %1$s</string>
+    <string name="safety_reply_body_head">Text to send (everything inside the quotes below):</string>
+    <string name="safety_intent_title">Ready-to-run (%1$s)</string>
+    <string name="safety_intent_request_line">Request: %1$s</string>
+    <string name="safety_intent_desc_line">Description: %1$s</string>
+    <string name="safety_intent_values_head">Values to send (everything inside the quotes):</string>
+    <string name="safety_intent_none">none</string>
+    <string name="safety_intent_addr_line">address = %1$s</string>
+    <string name="safety_sum_intent">Ready-to-run %1$s → %2$s</string>
+    <string name="safety_sum_calendar_list">List events %1$s – %2$s</string>
+    <string name="safety_sum_calendar_add">Add event: %1$s</string>
+    <string name="safety_sum_alarm_add">Add alarm %1$02d:%2$02d</string>
+    <string name="safety_sum_alarm_add_labeled">Add alarm %1$02d:%2$02d (%3$s)</string>
+    <string name="safety_sum_timer">Start a %1$d-second timer</string>
+    <string name="safety_day_sun">Sun</string>
+    <string name="safety_day_mon">Mon</string>
+    <string name="safety_day_tue">Tue</string>
+    <string name="safety_day_wed">Wed</string>
+    <string name="safety_day_thu">Thu</string>
+    <string name="safety_day_fri">Fri</string>
+    <string name="safety_day_sat">Sat</string>
+    <string name="safety_sum_alarm_on_date">%1$s, once on %2$s</string>
+    <string name="safety_sum_alarm_weekly">%1$s, every week: %2$s</string>
+    <string name="safety_sum_alarm_dismiss_named">Request to turn off an alarm (name: %1$s)</string>
+    <string name="safety_sum_alarm_dismiss_time">Request to turn off the %1$02d:%2$02d alarm</string>
+    <string name="safety_sum_contacts">Search contacts</string>
+    <string name="safety_sum_volume_set">Adjust volume: %1$s</string>
+    <string name="safety_sum_volume_get">Check volume</string>
+    <string name="safety_sum_flash_on">Turn the flashlight on</string>
+    <string name="safety_sum_flash_off">Turn the flashlight off</string>
+    <string name="safety_sum_dnd">Do Not Disturb %1$s</string>
+    <string name="safety_sum_media">Media %1$s</string>
+    <string name="safety_sum_notifs_list">List notifications</string>
+    <string name="safety_sum_reply">Reply to notification: %1$s</string>
+</resources>

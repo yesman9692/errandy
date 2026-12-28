@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="a_a11y_desc">Claude가 요청한 화면 읽기·누르기·글자 입력을 해요. 허용하지 않은 앱과 시스템 보호 화면은 읽거나 누르지 않아요. Claude가 돈·보내기처럼 나가는 일이라고 판단하면 폰에서 먼저 여쭤요. 이 확인은 설정에서 줄일 수 있어요.</string>
+    <string name="a_overlay_working">Claude가 작업 중</string>
+    <string name="a_overlay_stop">정지</string>
+    <string name="a_overlay_pause">일시정지</string>
+    <string name="a_overlay_resume">재개</string>
+    <string name="a_overlay_paused">일시정지 중 · 재개를 누르거나 10분 뒤 자동으로 풀립니다</string>
+    <string name="cap_saved">갤러리에 저장했어요</string>
+    <string name="cap_saved_fin">갤러리에 저장했어요 · 다 쓰면 지워 주세요</string>
+    <string name="a_overlay_dock_action">작은 창 치우기</string>
+    <string name="a_overlay_undock_action">작은 창 꺼내기</string>
+    <string name="a_overlay_handle_desc">Errandy 작은 창(누르면 나와요)</string>
+    <string name="a_overlay_done">다 했어요</string>
+    <string name="a_overlay_blocked">차단한 앱이라 홈으로 나왔어요</string>
+    <string name="a_overlay_stopped">정지됨 · Errandy 앱에서 다시 켜세요</string>
+    <string name="a_return_channel">Claude로 돌아가기</string>
+    <string name="a_return_title">Claude로 돌아가기</string>
+    <string name="a_return_text">작업이 끝났습니다. 눌러서 Claude 앱으로 돌아가세요.</string>
+    <string name="direct_log_channel_name">Claude 실행 기록</string>
+    <string name="direct_log_title">Claude</string>
+    <string name="notify_listener_label">Errandy 알림 읽기</string>
+</resources>

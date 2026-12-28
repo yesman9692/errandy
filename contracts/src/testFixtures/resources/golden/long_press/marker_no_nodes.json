@@ -1,0 +1,18 @@
+{
+  "command": "long_press",
+  "case": "marker_no_nodes",
+  "description": "글자 노드가 없는 창 — changed를 모름(null) + no_nodes",
+  "source": "tools/screen/ScreenTools.kt putChanged",
+  "args": {
+    "index": 3
+  },
+  "result": {
+    "kind": "ok",
+    "json": {
+      "done": true,
+      "changed": null,
+      "no_nodes": true
+    },
+    "marker": "no_nodes"
+  }
+}

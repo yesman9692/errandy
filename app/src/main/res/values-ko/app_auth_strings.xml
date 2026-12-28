@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 연결(OAuth) 웹 페이지 글(한국어). 작업 전 문구 그대로(자리표시만 추가). 키는 values/app_auth_strings.xml과 같다. -->
+<resources>
+    <string name="app_auth_start_title">Errandy에 연결</string>
+    <string name="app_auth_start_intro">**%1$s**(으)로 돌아가는 연결 요청입니다.</string>
+    <string name="app_auth_start_steps">아래 **숫자 4자리를 기억**한 뒤 단추를 누르면 폰에 승인 창이 뜹니다. 거기에 이 숫자를 입력하세요. 숫자를 잊으면 이 페이지로 돌아와 다시 볼 수 있습니다.</string>
+    <string name="app_auth_start_button">폰에 승인 창 띄우기</string>
+    <string name="app_auth_start_note">지금 직접 연결을 시작하지 않았다면 이 페이지를 닫으세요.</string>
+    <string name="app_auth_wait_title">폰에서 승인해 주세요</string>
+    <string name="app_auth_wait_body">폰의 **%1$s** 창(알림)에 아래 숫자를 입력하고 지문으로 승인하세요. 승인하면 이 페이지가 저절로 넘어갑니다.</string>
+    <string name="app_auth_wait_left">남은 시간 약 %1$d초</string>
+    <string name="app_auth_wait_lost">**승인 창이 사라졌나요?** 숫자를 확인하고 아래 단추를 누르세요. 폰에서 Errandy를 열어도 이어 갈 수 있습니다.</string>
+    <string name="app_auth_wait_lost_nobtn">**승인 창이 사라졌나요?** 숫자를 확인하고, 폰에서 Errandy를 열어 이어 가세요.</string>
+    <string name="app_auth_wait_again">승인 창 다시 띄우기</string>
+    <string name="app_auth_failed_title">연결하지 못했습니다</string>
+    <string name="app_auth_failed_body">승인하지 않았거나, 시간이 지났거나, 숫자가 세 번 틀렸습니다. 1분쯤 뒤에 Claude에서 연결을 처음부터 다시 시작하세요.</string>
+    <string name="app_auth_failed_back">앱으로 돌아가기</string>
+    <string name="app_auth_cannot_connect_title">연결할 수 없습니다</string>
+    <string name="app_auth_refuse_bad_request">요청 모양이 잘못됐습니다(invalid_request).</string>
+    <string name="app_auth_refuse_unknown_client">모르는 앱입니다(invalid_client). 앱에서 연결을 지우고 다시 추가해 보세요. 그래도 같으면 클라이언트 설정에서 동적 등록(DCR)을 고르세요.</string>
+    <string name="app_auth_refuse_redirect">돌아갈 주소가 허용 목록에 없습니다(invalid_request).</string>
+    <string name="app_auth_later_title">잠시 뒤에</string>
+    <string name="app_auth_later_busy_title">앞선 연결 요청이 남아 있습니다</string>
+    <string name="app_auth_later_busy">**직접 시작하셨다면** 폰에서 Errandy를 열고 **연결 요청이 기다리고 있어요**를 누르세요. 숫자는 그 요청을 시작한 브라우저 페이지에 있습니다.</string>
+    <string name="app_auth_later_busy_2">**그 페이지를 닫으셨거나 모르는 요청이라면** 승인 창에서 거절하고, 1분 뒤 Claude에서 연결을 다시 시작하세요.</string>
+    <plurals name="app_auth_later_busy_3">
+        <item quantity="other">그냥 두시면 약 %1$d분 뒤에 다시 하실 수 있습니다.</item>
+    </plurals>
+    <string name="app_auth_later_cooldown">방금 승인되지 않은 요청이 있어 잠시 쉬고 있습니다. 약 %1$d초 뒤에 Claude에서 연결을 다시 시작하세요.</string>
+    <string name="app_auth_later_limited">승인 창을 너무 자주 띄웠습니다. 10분 뒤 다시 해 주세요.</string>
+    <string name="app_auth_later_crowded">연결 요청이 한꺼번에 몰렸습니다. 몇 분 뒤 앱에서 연결을 다시 시작해 주세요.</string>
+    <string name="app_auth_closed_title">폰에서 \"%1$s\"를 켜 주세요</string>
+    <string name="app_auth_closed_body">폰의 Errandy 앱에서 \"%1$s\"를 누른 뒤 5분 안에 이 페이지를 새로 고침하세요.</string>
+    <string name="app_auth_full_title">연결 기기가 가득 찼습니다</string>
+    <string name="app_auth_full_body">폰의 Errandy 앱 \"%1$s\"에서 하나를 끊은 뒤 다시 해 주세요(최대 %2$d개).</string>
+    <string name="app_auth_expired_title">시간이 지났습니다</string>
+    <string name="app_auth_expired_body">앱에서 연결을 처음부터 다시 시작해 주세요.</string>
+    <string name="app_auth_phone_request">새 연결 요청</string>
+    <string name="app_auth_phone_accept">새 기기 연결 받기</string>
+    <string name="app_auth_phone_devices">연결된 기기</string>
+    <string name="app_auth_default_device_name">이름 없는 기기</string>
+</resources>

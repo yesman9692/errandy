@@ -1,0 +1,14 @@
+{
+  "command": "active_notifications",
+  "case": "err_invalid_args_limit",
+  "description": "limit 범위 밖(1~50) [옛 앱: error 한 문자열 'invalid_args: limit must be in 1..50', detail 필드 없음]",
+  "source": "direct/DirectArgs.kt parseActiveList",
+  "args": {
+    "limit": 99
+  },
+  "result": {
+    "kind": "err",
+    "code": "invalid_args",
+    "detail": "limit must be in 1..50"
+  }
+}

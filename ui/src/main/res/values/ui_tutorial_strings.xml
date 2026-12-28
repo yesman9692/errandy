@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui_tut_title">Want to try it out?</string>
+    <string name="ui_tut_sub">A quick try and you\'ll get the hang of it.</string>
+    <string name="ui_tut_top">Tutorial</string>
+    <string name="ui_tut_yes">Let\'s try</string>
+    <string name="ui_tut_no">No thanks</string>
+    <string name="ui_tut_1">Check my phone\'s status</string>
+    <string name="ui_tut_2">Find a cafe near me in Maps</string>
+    <string name="ui_tut_2_view">Open Maps and tell me what you see</string>
+    <string name="ui_tut_2_note">To stop, tap Stop in the small window.</string>
+    <string name="ui_tut_3">Let Errandy use Calculator too</string>
+    <string name="ui_tut_3_note">You can name another app. It opens only after your fingerprint. If you leave it on [Until I change it], it stays open after this tutorial. You can block it again in \'Apps Claude can use\'.</string>
+    <string name="ui_tut_quoted">\"%1$s\"</string>
+    <string name="ui_tut_paste">Paste it into Claude and send it.</string>
+    <string name="ui_tut_back">When it\'s done, come back to Errandy.</string>
+    <string name="ui_tut_unsure">We couldn\'t confirm it yet. If you tried it, you can move on.</string>
+    <string name="ui_tut_go">Copy and open Claude</string>
+    <string name="ui_tut_again">Copy and open Claude again</string>
+    <string name="ui_tut_did">Done</string>
+    <string name="ui_tut_skip">Skip</string>
+    <string name="ui_tut_skipped">Skipped</string>
+    <string name="ui_tut_done_mark">Done</string>
+    <string name="ui_tut_quit">Quit</string>
+    <string name="ui_tut_end">Now ask for anything you like</string>
+    <string name="ui_tut_end_view">Now ask about your screen or notifications</string>
+    <string name="ui_tut_end_opened">You can block the app you opened again in \'Apps Claude can use\'.</string>
+    <string name="ui_st_tutorial">Try the tutorial again</string>
+</resources>

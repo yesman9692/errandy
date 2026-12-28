@@ -1,0 +1,12 @@
+{
+  "command": "capture",
+  "case": "err_capture_blocked",
+  "description": "앱이 스크린샷을 막은 화면(FLAG_SECURE): 저장하지 않는다",
+  "source": "safety/tools/screen/SecureCheck.kt (docs/spec-alpha6.md 5.5)",
+  "args": {},
+  "result": {
+    "kind": "err",
+    "code": "capture_blocked",
+    "detail": null
+  }
+}

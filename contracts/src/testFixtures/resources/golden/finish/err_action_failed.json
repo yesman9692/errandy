@@ -1,0 +1,12 @@
+{
+  "command": "finish",
+  "case": "err_action_failed",
+  "description": "닫기 중 예외 — detail 없음",
+  "source": "tools/screen/ScreenTools.kt FinishTool.run / overlay/WorkSession.kt finish",
+  "args": {},
+  "result": {
+    "kind": "err",
+    "code": "action_failed",
+    "detail": null
+  }
+}

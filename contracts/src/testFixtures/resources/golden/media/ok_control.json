@@ -1,0 +1,16 @@
+{
+  "command": "media",
+  "case": "ok_control",
+  "description": "재생 제어 — app은 패키지 이름(open_app의 app은 앱 이름과 다름)",
+  "source": "tools/direct/MediaTool.kt MediaTool.run",
+  "args": {
+    "action": "pause"
+  },
+  "result": {
+    "kind": "ok",
+    "json": {
+      "app": "com.example.music",
+      "action": "pause"
+    }
+  }
+}

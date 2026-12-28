@@ -1,0 +1,12 @@
+{
+  "command": "read_screen",
+  "case": "err_no_target_window",
+  "description": "읽을 앱 창이 없음(Claude 앱도 아님)",
+  "source": "tools/screen/ScreenTools.kt ReadScreenTool.exec",
+  "args": {},
+  "result": {
+    "kind": "err",
+    "code": "no_target_window",
+    "detail": "There is no app screen to read (the Claude app screen is not read). Open an app with phone_navigate action=open_app"
+  }
+}

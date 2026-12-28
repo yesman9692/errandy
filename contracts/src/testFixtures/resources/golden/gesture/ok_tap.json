@@ -1,0 +1,18 @@
+{
+  "command": "gesture",
+  "case": "ok_tap",
+  "description": "좌표 누르기(화면 픽셀 좌표)",
+  "source": "tools/screen/ScreenTools.kt GestureTool.exec / guardedStroke",
+  "args": {
+    "kind": "tap",
+    "x": 720,
+    "y": 1560
+  },
+  "result": {
+    "kind": "ok",
+    "json": {
+      "done": true,
+      "changed": true
+    }
+  }
+}

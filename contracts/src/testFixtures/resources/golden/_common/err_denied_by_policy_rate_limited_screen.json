@@ -1,0 +1,14 @@
+{
+  "command": "tap",
+  "case": "err_denied_by_policy_rate_limited_screen",
+  "description": "화면 도구가 K19 속도 제한에 걸린 경우: check()는 rate_limited를 주지만 authorize의 denyCode가 denied_by_policy로 바꾼다(paused_by_user·approval_pending·blocklist_unconfirmed도 check 단계에서는 같게 바뀜)",
+  "source": "tools/screen/ScreenRuntime.kt denyCode",
+  "args": {
+    "index": 3
+  },
+  "result": {
+    "kind": "err",
+    "code": "denied_by_policy",
+    "detail": null
+  }
+}

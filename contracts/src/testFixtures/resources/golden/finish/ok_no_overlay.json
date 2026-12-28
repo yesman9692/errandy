@@ -1,0 +1,13 @@
+{
+  "command": "finish",
+  "case": "ok_no_overlay",
+  "description": "접근성 서비스 참조가 없어 닫을 창이 없음",
+  "source": "tools/screen/ScreenTools.kt FinishTool.run / overlay/WorkSession.kt finish",
+  "args": {},
+  "result": {
+    "kind": "ok",
+    "json": {
+      "overlay_closed": false
+    }
+  }
+}

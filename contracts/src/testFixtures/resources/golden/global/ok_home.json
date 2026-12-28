@@ -1,0 +1,15 @@
+{
+  "command": "global",
+  "case": "ok_home",
+  "description": "홈 — 가려진·보호 화면에서도 되는 탈출 동작",
+  "source": "tools/screen/ScreenTools.kt GlobalTool.exec",
+  "args": {
+    "action": "home"
+  },
+  "result": {
+    "kind": "ok",
+    "json": {
+      "done": true
+    }
+  }
+}

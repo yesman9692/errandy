@@ -1,0 +1,14 @@
+{
+  "command": "global",
+  "case": "err_action_failed",
+  "description": "전역 동작 실행 실패 — detail 없음",
+  "source": "tools/screen/ScreenTools.kt GlobalTool.exec",
+  "args": {
+    "action": "recents"
+  },
+  "result": {
+    "kind": "err",
+    "code": "action_failed",
+    "detail": null
+  }
+}

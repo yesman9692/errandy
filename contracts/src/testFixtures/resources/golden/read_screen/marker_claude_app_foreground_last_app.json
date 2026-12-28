@@ -1,0 +1,17 @@
+{
+  "command": "read_screen",
+  "case": "marker_claude_app_foreground_last_app",
+  "description": "Claude 앱만 앞 + 60분 안에 조작한 앱이 있음 — last_app_available·hint가 붙는다",
+  "source": "tools/screen/ScreenTools.kt ReadScreenTool.exec",
+  "args": {},
+  "result": {
+    "kind": "ok",
+    "json": {
+      "claude_app_foreground": true,
+      "message": "The Claude app screen is not read. Bring the app you want to read to the front or open it with phone_navigate action=open_app",
+      "last_app_available": true,
+      "hint": "To return to the app you were just using: phone_navigate action=open_app app=\"last\""
+    },
+    "marker": "claude_app_foreground"
+  }
+}

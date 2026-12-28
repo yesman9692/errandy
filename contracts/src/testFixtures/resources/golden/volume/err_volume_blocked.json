@@ -1,0 +1,16 @@
+{
+  "command": "volume",
+  "case": "err_volume_blocked",
+  "description": "방해금지 중이라 그 볼륨을 못 바꿈 [옛 앱: error 한 문자열 'volume_blocked: 방해금지 중에는 이 볼륨을 바꿀 수 없습니다', detail 필드 없음]",
+  "source": "tools/direct/DeviceTools.kt VolumeTool.run",
+  "args": {
+    "action": "set",
+    "stream": "ring",
+    "level": 3
+  },
+  "result": {
+    "kind": "err",
+    "code": "volume_blocked",
+    "detail": "This volume cannot be changed while Do Not Disturb is on"
+  }
+}

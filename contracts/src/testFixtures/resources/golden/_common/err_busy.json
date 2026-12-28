@@ -1,0 +1,14 @@
+{
+  "command": "tap",
+  "case": "err_busy",
+  "description": "다른 명령을 처리 중(한 번에 한 명령)",
+  "source": "tools/Dispatcher.kt handle",
+  "args": {
+    "index": 3
+  },
+  "result": {
+    "kind": "err",
+    "code": "busy",
+    "detail": null
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "command": "tap",
+  "case": "err_action_failed",
+  "description": "클릭 동작·중심 좌표 누르기 모두 실패",
+  "source": "tools/screen/ScreenTools.kt TapTool.exec",
+  "args": {
+    "index": 3
+  },
+  "result": {
+    "kind": "err",
+    "code": "action_failed",
+    "detail": "Could not tap it"
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "command": "volume",
+  "case": "ok_get_all",
+  "description": "stream 없이 조회 — 세 종류 모두",
+  "source": "tools/direct/DeviceTools.kt VolumeTool.run",
+  "args": {
+    "action": "get"
+  },
+  "result": {
+    "kind": "ok",
+    "json": {
+      "media": {
+        "level": 8,
+        "max": 15
+      },
+      "ring": {
+        "level": 5,
+        "max": 15
+      },
+      "notification": {
+        "level": 5,
+        "max": 15
+      }
+    }
+  }
+}

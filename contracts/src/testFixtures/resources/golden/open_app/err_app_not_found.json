@@ -1,0 +1,15 @@
+{
+  "command": "open_app",
+  "case": "err_app_not_found",
+  "description": "그 이름의 앱 없음·last 없음(이름 일부만 맞은 막힌 앱도 이 코드)",
+  "source": "tools/screen/ScreenTools.kt OpenAppTool.exec / tools/screen/AppLauncher.kt open",
+  "args": {
+    "app": "없는 앱",
+    "place": "auto"
+  },
+  "result": {
+    "kind": "err",
+    "code": "app_not_found",
+    "detail": "App not found"
+  }
+}

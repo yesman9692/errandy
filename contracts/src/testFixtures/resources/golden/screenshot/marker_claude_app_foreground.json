@@ -1,0 +1,15 @@
+{
+  "command": "screenshot",
+  "case": "marker_claude_app_foreground",
+  "description": "Claude 앱만 앞에 있음 — 사진 없이 안내",
+  "source": "tools/screen/ScreenTools.kt ScreenshotTool.exec",
+  "args": {},
+  "result": {
+    "kind": "ok",
+    "json": {
+      "claude_app_foreground": true,
+      "message": "The Claude app screen is not read. Bring the app you want to read to the front or open it with phone_navigate action=open_app"
+    },
+    "marker": "claude_app_foreground"
+  }
+}

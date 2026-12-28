@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 자기 앱 화면 표식(계약 OwnMarkers). 접근성 노드의 뷰 id로 읽어 화면 단위로 허용/보호를 가른다. :ui도 같은 이름을 정의한다(자원 병합). -->
+<resources>
+    <item name="own_screen" type="id" />
+    <item name="own_sensitive" type="id" />
+    <item name="own_sensitive_field" type="id" />
+    <item name="own_masked" type="id" />
+    <!-- 안전 코어 소유 설정 화면(보안 설정·소통 앱·허용 인텐트)의 표식(:safety 전용, 계약 밖). 없으면 Errandy 홈 화면으로 보고 OwnUiCatalog로 판정한다(설계서 3.10). -->
+    <item name="safety_screen" type="id" />
+</resources>

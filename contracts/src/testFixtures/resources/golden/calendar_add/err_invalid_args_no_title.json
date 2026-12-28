@@ -1,0 +1,14 @@
+{
+  "command": "calendar_add",
+  "case": "err_invalid_args_no_title",
+  "description": "title 없음 [옛 앱: error 한 문자열 'invalid_args: title is required', detail 필드 없음]",
+  "source": "direct/DirectArgs.kt parseEvent",
+  "args": {
+    "start": "2026-12-18T10:00"
+  },
+  "result": {
+    "kind": "err",
+    "code": "invalid_args",
+    "detail": "title is required"
+  }
+}

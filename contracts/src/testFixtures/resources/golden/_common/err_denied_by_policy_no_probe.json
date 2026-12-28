@@ -1,0 +1,14 @@
+{
+  "command": "tap",
+  "case": "err_denied_by_policy_no_probe",
+  "description": "화면 상태 제공자(probe)가 없음 — 화면 도구는 detail 없는 denied_by_policy",
+  "source": "policy/PolicyEngine.kt preflight",
+  "args": {
+    "index": 3
+  },
+  "result": {
+    "kind": "err",
+    "code": "denied_by_policy",
+    "detail": null
+  }
+}

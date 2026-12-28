@@ -1,0 +1,16 @@
+{
+  "command": "long_press",
+  "case": "ok_by_index",
+  "description": "요소 번호로 길게 누르기, 화면이 바뀜",
+  "source": "tools/screen/ScreenTools.kt TapTool(long=true).exec",
+  "args": {
+    "index": 3
+  },
+  "result": {
+    "kind": "ok",
+    "json": {
+      "done": true,
+      "changed": true
+    }
+  }
+}

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="safety_tut_tip">Step %1$d done</string>
+    <string name="safety_tut_next">Try the next one</string>
+    <string name="safety_tut_end">Finish</string>
+    <string name="safety_tut_close">Close</string>
+</resources>

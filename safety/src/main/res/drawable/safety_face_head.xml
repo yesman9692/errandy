@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 로봇 얼굴(디자인 정본 3-1절·13차, _src/mascot.js kind 4). 캐릭터 고정색 — 밝은·어두운 화면 공통. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="30dp" android:height="21dp" android:viewportWidth="116" android:viewportHeight="81.2">
+    <group android:translateX="-12" android:translateY="-19.4">
+        <path android:pathData="M19,48H19A7,7 0 0 1 26,55V65A7,7 0 0 1 19,72H19A7,7 0 0 1 12,65V55A7,7 0 0 1 19,48Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="12" android:startY="48" android:endX="16.2" android:endY="72" android:startColor="#FFFFFF" android:endColor="#D9CCFF" />
+            </aapt:attr>
+        </path>
+        <path android:pathData="M121,48H121A7,7 0 0 1 128,55V65A7,7 0 0 1 121,72H121A7,7 0 0 1 114,65V55A7,7 0 0 1 121,48Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="114" android:startY="48" android:endX="118.2" android:endY="72" android:startColor="#FFFFFF" android:endColor="#D9CCFF" />
+            </aapt:attr>
+        </path>
+        <path android:pathData="M19,54H19A3,3 0 0 1 22,57V63A3,3 0 0 1 19,66H19A3,3 0 0 1 16,63V57A3,3 0 0 1 19,54Z" android:fillColor="#8A5CFF" />
+        <path android:pathData="M121,54H121A3,3 0 0 1 124,57V63A3,3 0 0 1 121,66H121A3,3 0 0 1 118,63V57A3,3 0 0 1 121,54Z" android:fillColor="#8A5CFF" />
+        <path android:pathData="M56,20H84A36,36 0 0 1 120,56V62A36,36 0 0 1 84,98H56A36,36 0 0 1 20,62V56A36,36 0 0 1 56,20Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="20" android:startY="20" android:endX="50" android:endY="98" android:startColor="#FFFFFF" android:endColor="#D9CCFF" />
+            </aapt:attr>
+        </path>
+        <path android:pathData="M55,34H85A23,23 0 0 1 108,57V61A23,23 0 0 1 85,84H55A23,23 0 0 1 32,61V57A23,23 0 0 1 55,34Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="32" android:startY="34" android:endX="32" android:endY="84" android:startColor="#22184A" android:endColor="#120C2B" />
+            </aapt:attr>
+        </path>
+        <path android:pathData="M42,41q10,-4 22,-4" android:strokeColor="#2EFFFFFF" android:strokeWidth="3" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    </group>
+</vector>

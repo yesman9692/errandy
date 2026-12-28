@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 맡길 정도 5단계 이름·요약 — 한국어. 영어(기본)는 values/safety_level_strings.xml과 같은 키. 문구는 옮기기 전 그대로. 단계 이름은 :ui(ui_levels_*)와 같아야 한다(T-9, :app 시험). -->
+<resources>
+    <string name="safety_level_name_1">보기만</string>
+    <string name="safety_level_name_2">함께하기</string>
+    <string name="safety_level_name_3">맡기기</string>
+</resources>

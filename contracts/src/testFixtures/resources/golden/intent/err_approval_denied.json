@@ -1,0 +1,14 @@
+{
+  "command": "intent",
+  "case": "err_approval_denied",
+  "description": "HIGH 항목 승인 거부",
+  "source": "direct/DirectFlow.kt guarded",
+  "args": {
+    "name": "example_high"
+  },
+  "result": {
+    "kind": "err",
+    "code": "approval_denied",
+    "detail": null
+  }
+}

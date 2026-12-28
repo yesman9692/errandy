@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- :safety 매니페스트 — 안전 코어의 서비스·액티비티·권한(빌드가 :app과 합친다, 설계서 7.3).
+     옛 폰비서 매니페스트에서 안전 코어 몫만 가져왔다(연결 서비스·부팅 수신기·QR·CAMERA·INTERNET은 :app·버림). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- 앱 이름으로 열기·Claude 앱 찾기·설치 앱 훑기(허용 목록) -->
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+    <!-- 생체인증 승인, 승인 창 대체 경로(전체 화면 알림) -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <!-- 직행 도구(알람·타이머·일정·연락처). 안 주면 그 도구만 permission_missing -->
+    <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <uses-permission android:name="android.permission.WRITE_CALENDAR" />
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+
+    <uses-feature android:name="android.hardware.camera.flash" android:required="false" />
+
+    <queries>
+        <intent><action android:name="android.intent.action.SET_ALARM" /></intent>
+        <intent><action android:name="android.intent.action.SET_TIMER" /></intent>
+        <intent><action android:name="android.intent.action.DISMISS_ALARM" /></intent>
+    </queries>
+
+    <application>
+        <!-- 안전 코어 화면: 승인 창·연결 승인 창·설정 변경 창·허용 목록·보안 설정·맡길 정도. 다른 앱이 부를 수 없게 exported=false -->
+        <activity
+            android:name=".ui.policy.ApprovalActivity"
+            android:exported="false"
+            android:theme="@style/Safety.Sheet"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTop"
+            android:taskAffinity="" />
+        <activity android:name=".ui.policy.BlockListActivity" android:exported="false" android:theme="@style/Safety.Screen" android:label="@string/safety_bl_title" />
+        <activity android:name=".ui.policy.NotifyAppsActivity" android:exported="false" android:theme="@style/Safety.Screen" android:label="@string/safety_na_title" />
+        <activity android:name=".ui.policy.IntentListActivity" android:exported="false" android:theme="@style/Safety.Screen" android:label="@string/safety_il_title" />
+        <activity android:name=".ui.policy.LevelActivity" android:exported="false" android:theme="@style/Safety.Screen" android:label="@string/safety_lv_title" />
+        <!-- 화면을 켜는 보이지 않는 창(spec-claude-judge 22.1): 내보내지 않고 최근 앱에 남지 않는다 -->
+        <activity
+            android:name=".ui.policy.WakeActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTop"
+            android:taskAffinity="" />
+        <!-- 연결 승인 창(V-FR-008): 보호 화면 — 비서가 읽지도 누르지도 못한다. 요청이 살아 있는 동안만 최근 앱에 남는다(10.6의 2) -->
+        <activity
+            android:name=".ui.policy.ConsentActivity"
+            android:exported="false"
+            android:theme="@style/Safety.Screen"
+            android:autoRemoveFromRecents="true"
+            android:launchMode="singleTop"
+            android:taskAffinity=""
+            android:windowSoftInputMode="stateHidden|adjustResize" />
+
+        <!-- PC 토큰 확인 창(HR-FR-7): 투명한 화면에서 지문 창만 띄운다 — 표식 없음, 비서가 읽지도 누르지도 못한다 -->
+        <activity
+            android:name=".ui.policy.TokenConfirmActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTop"
+            android:taskAffinity="" />
+
+        <!-- 넘겨주기 알림 단추 수신기: 내보내지 않는다(다른 앱이 [다 했어요]를 흉내 내지 못하게, S4) -->
+        <receiver android:name=".overlay.HandoffActionReceiver" android:exported="false" />
+
+        <service
+            android:name=".access.AgentAccessibilityService"
+            android:exported="true"
+            android:label="@string/a_a11y_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/safety_accessibility_config" />
+        </service>
+
+        <service
+            android:name=".notify.PhoneNotificationListener"
+            android:exported="true"
+            android:label="@string/notify_listener_label"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+    </application>
+</manifest>

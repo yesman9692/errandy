@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- :ui 매니페스트 — 이 모듈의 서비스·액티비티·권한은 여기에 선언한다(빌드가 :app과 합친다, 설계서 7.3).
+     홈만 런처(exported)이고 나머지는 이 앱만 연다. 아이콘은 런처 액티비티에 직접 단다. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- 배터리 '제한 없음' 팝업(설계서 1.1 8단계) -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <queries>
+        <!-- 홈의 "Claude 열기" -->
+        <package android:name="com.anthropic.claude" />
+    </queries>
+
+    <application>
+        <!-- 앱 프로세스가 뜰 때 남은 클립보드 지우기를 잇는다(자료를 내놓지 않음) -->
+        <provider
+            android:name=".platform.UiStartup"
+            android:authorities="${applicationId}.ui-startup"
+            android:exported="false" />
+        <activity
+            android:name=".screens.HomeActivity"
+            android:exported="true"
+            android:icon="@mipmap/ui_ic_launcher"
+            android:roundIcon="@mipmap/ui_ic_launcher"
+            android:theme="@style/Ui.Errandy">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity
+            android:name=".screens.OnboardingActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:theme="@style/Ui.Errandy" />
+        <activity android:name=".screens.SettingsActivity" android:exported="false" android:theme="@style/Ui.Errandy" />
+        <activity android:name=".screens.ChecklistActivity" android:exported="false" android:theme="@style/Ui.Errandy" />
+        <activity
+            android:name=".screens.ConnectActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:windowSoftInputMode="adjustResize"
+            android:theme="@style/Ui.Errandy" />
+        <activity
+            android:name=".screens.TutorialActivity"
+            android:exported="false"
+            android:theme="@style/Ui.Errandy" />
+        <activity
+            android:name=".screens.LicensesActivity"
+            android:exported="false" />
+        <activity
+            android:name=".screens.AccessHelpActivity"
+            android:exported="false" />
+        <activity
+            android:name=".screens.ConnectGuideActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:theme="@style/Ui.Errandy" />
+        <activity android:name=".screens.ConnectMethodActivity" android:exported="false" android:theme="@style/Ui.Errandy" />
+        <activity
+            android:name=".screens.ConnectMethodDetailActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:windowSoftInputMode="adjustResize"
+            android:theme="@style/Ui.Errandy" />
+        <activity android:name=".screens.ClientsActivity" android:exported="false" android:theme="@style/Ui.Errandy" />
+        <activity
+            android:name=".screens.TokenActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|fontScale|density|locale"
+            android:windowSoftInputMode="adjustResize"
+            android:theme="@style/Ui.Errandy" />
+        <activity android:name=".screens.ActivityLogActivity" android:exported="false" android:theme="@style/Ui.Errandy" />
+    </application>
+</manifest>

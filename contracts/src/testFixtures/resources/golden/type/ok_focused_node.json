@@ -1,0 +1,20 @@
+{
+  "command": "type",
+  "case": "ok_focused_node",
+  "description": "target=focused — 초점 칸 노드가 읽히면 노드 경로(결과 꼴은 index와 같음)",
+  "source": "tools/screen/ScreenTools.kt TypeTool.exec",
+  "args": {
+    "text": "예시",
+    "submit": false,
+    "append": true,
+    "target": "focused"
+  },
+  "result": {
+    "kind": "ok",
+    "json": {
+      "done": true,
+      "submitted": false,
+      "changed": true
+    }
+  }
+}

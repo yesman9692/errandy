@@ -1,0 +1,13 @@
+{
+  "command": "intent_list",
+  "case": "ok_empty",
+  "description": "켜진 항목 없음(저장값이 깨진 경우 포함)",
+  "source": "direct/IntentFlow.kt intentListFlow / direct/IntentModel.kt publicJson",
+  "args": {},
+  "result": {
+    "kind": "ok",
+    "json": {
+      "entries": []
+    }
+  }
+}

@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 시작 승인 개편(docs/spec-start-approval.md) — 영어(기본). 한국어는 values-ko/safety_startapproval_strings.xml과 같은 키. -->
+<resources>
+    <!-- 중간 창(3.3) -->
+    <string name="safety_sa_chip_check">Quick check</string>
+    <string name="safety_sa_title_unplanned">This wasn\'t in the plan</string>
+    <string name="safety_sa_title_again">Let me check once more</string>
+    <string name="safety_sa_why_plan_ended">Your approval has ended · %1$s</string>
+    <string name="safety_sa_why_no_plan">There is no approval in place right now</string>
+    <string name="safety_sa_why_app">This isn\'t an app you approved</string>
+    <string name="safety_sa_why_kind">This action isn\'t part of what you approved</string>
+    <string name="safety_sa_why_recipient">This isn\'t the recipient you approved</string>
+    <string name="safety_sa_why_recipient_unread">No recipient name was given</string>
+    <string name="safety_sa_why_text">The text differs from what you approved</string>
+    <string name="safety_sa_why_over">%1$s more than the amount you approved</string>
+    <string name="safety_sa_why_over_with_spent">With what was already spent, %1$s more than the amount you approved</string>
+    <string name="safety_sa_why_amount_unread">Claude didn\'t give an amount. If you\'re not sure, stop it</string>
+    <plurals name="safety_sa_why_count_used">
+        <item quantity="one">All %1$d time you approved has been used</item>
+        <item quantity="other">All %1$d times you approved have been used</item>
+    </plurals>
+    <string name="safety_sa_why_planned_money">It\'s within the amount you approved. Confirm with your fingerprint before money leaves</string>
+    <string name="safety_sa_why_always">This is asked every time</string>
+    <string name="safety_sa_ended_screen_off">the screen turned off or locked</string>
+    <string name="safety_sa_ended_idle">nothing happened for 5 minutes</string>
+    <string name="safety_sa_ended_expired">60 minutes passed since you approved</string>
+    <string name="safety_sa_ended_settings">trust level settings changed</string>
+    <string name="safety_sa_ended_window_stopped">you stopped it earlier</string>
+    <string name="safety_sa_ended_window_timeout">it stopped because there was no answer earlier</string>
+    <string name="safety_sa_ended_new_plan_refused">the new plan wasn\'t approved</string>
+    <string name="safety_sa_ended_handoff_cancelled">you dropped the step handed to you</string>
+    <string name="safety_sa_ended_handoff_timeout">the step handed to you didn\'t finish in time</string>
+    <string name="safety_sa_label_approved">What you approved</string>
+    <string name="safety_sa_label_now">What it\'s about to do</string>
+    <string name="safety_sa_approved_none">Nothing</string>
+    <string name="safety_sa_approved_ended">Already ended</string>
+    <string name="safety_sa_stop">Stop</string>
+    <string name="safety_sa_allow_once_fp">Checked — allow just this once with fingerprint</string>
+    <string name="safety_sa_allow_once_tap">Checked — allow just this once</string>
+    <plurals name="safety_sa_auto_stop">
+        <item quantity="one">Stops automatically in %1$d second</item>
+        <item quantity="other">Stops automatically in %1$d seconds</item>
+    </plurals>
+    <string name="safety_sa_now_recipient_unread">No recipient name was given</string>
+    <string name="safety_sa_now_text_unread">No text was given</string>
+    <string name="safety_sa_now_amount_unread">No amount was given</string>
+    <string name="safety_sa_now_payee_unread">The payee couldn\'t be read</string>
+    <string name="safety_sa_now_spent">Already spent %1$s</string>
+    <!-- 시작 창(3.1·3.2·3.10, 시안 09 ①②) -->
+    <string name="safety_sa_start_chip">Start errand</string>
+    <string name="safety_sa_start_title">Hand over this errand?</string>
+    <string name="safety_sa_start_sub">Approve once now and it won\'t ask again for the items below</string>
+    <string name="safety_sa_item_head">%1$s · %2$s</string>
+    <string name="safety_sa_item_room">%1$s</string>
+    <string name="safety_sa_item_up_to">up to %1$s</string>
+    <string name="safety_sa_text_checked">This is the text that will be sent</string>
+    <string name="safety_sa_text_later">The text will be written as it goes</string>
+    <string name="safety_sa_start_footer">If Claude judges something isn\'t listed here, it stops and asks.</string>
+    <string name="safety_sa_start_claude_note">Written by Claude · for reference</string>
+    <string name="safety_sa_start_replacing">You already have an errand approved. Approving replaces it with the scope below</string>
+    <plurals name="safety_sa_auto_deny">
+        <item quantity="one">Declines automatically in %1$d second</item>
+        <item quantity="other">Declines automatically in %1$d seconds</item>
+    </plurals>
+    <string name="safety_sa_start_cancel">Cancel</string>
+    <string name="safety_sa_start_ok">Start with fingerprint</string>
+    <!-- 맡길 정도(3.7, 시안 13·15) -->
+    <!-- 승인 방식(3.11) -->
+    <!-- 결제·송금 창(SA-FR-25~29)과 돈이 나가는 줄이 있는 시작 창(SA-FR-9). 시안 확정 전 글 -->
+    <string name="safety_sa_title_pay">Pay now?</string>
+    <string name="safety_sa_title_transfer">Send the money?</string>
+    <string name="safety_sa_chip_last">Last check</string>
+    <string name="safety_sa_pay_fp">Pay with fingerprint</string>
+    <string name="safety_sa_transfer_fp">Send with fingerprint</string>
+    <string name="safety_sa_see_screen">See the screen</string>
+    <string name="safety_sa_start_sub_money">Approve now and it carries on</string>
+    <string name="safety_sa_start_money_again">If Claude judges that money will go out, you\'ll be asked for your fingerprint again</string>
+    <string name="safety_sa_start_money_in_plan">Pressed without another fingerprint if it fits this plan. Otherwise you are asked</string>
+    <string name="safety_sa_start_again">Asking again because a plan was just started or not approved</string>
+    <string name="safety_sa_start_money_self">Please tap the final money button yourself</string>
+    <string name="safety_kp_note_k36">Banking apps work only if you opened them in Apps Claude can use</string>
+    <string name="safety_sa_lv_one_1">Looks and tells you. Never presses.</string>
+    <string name="safety_sa_lv_one_2">You press only the final money button.</string>
+    <string name="safety_sa_lv_one_3">Errandy presses pay buttons too, after your fingerprint.</string>
+    <string name="safety_sa_now_to">To (as Claude wrote it) · %1$s</string>
+    <string name="safety_sa_now_text_head">Start of the text · %1$s</string>
+    <string name="safety_sa_lv_one_3_in_plan">Presses pay buttons without a fingerprint within the plan.</string>
+</resources>

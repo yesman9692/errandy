@@ -1,0 +1,4 @@
+# 직접 빌드한 터널 프로그램·빌드 작업 폴더(저장소에 넣지 않음)
+jni-built/
+jni-work/
+jni-built-ngrok/

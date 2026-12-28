@@ -1,0 +1,17 @@
+{
+  "command": "reply_notification",
+  "case": "ok",
+  "description": "사용자 승인 뒤 답장 보냄",
+  "source": "tools/direct/NotificationTools.kt replyFlow",
+  "args": {
+    "id": "n12",
+    "text": "예시 답장"
+  },
+  "result": {
+    "kind": "ok",
+    "json": {
+      "sent": true,
+      "approval": "individual"
+    }
+  }
+}

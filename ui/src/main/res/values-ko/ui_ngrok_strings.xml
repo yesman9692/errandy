@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ngrok 통로(기획서 NG-FR-31~34·42·50): 오류 안내·사용량·경고 페이지 안내. -->
+<resources>
+    <string name="ui_ngrok_err_address_in_use">이 ngrok 주소를 다른 곳에서 쓰고 있어요. 그쪽 ngrok을 끄면 저절로 다시 이어요.</string>
+    <string name="ui_ngrok_err_agent_limit">ngrok을 켜 둔 곳이 너무 많아요. 다른 곳의 ngrok을 하나 끄면 저절로 다시 이어요.</string>
+    <string name="ui_ngrok_err_quota_exceeded">이번 달 ngrok 무료 한도를 다 썼어요. 다음 달 1일에 풀려요. 그동안 다른 방법을 골라 주세요.</string>
+    <string name="ui_ngrok_err_with_number">%1$s (ERR_NGROK_%2$s)</string>
+    <string name="ui_ngrok_usage_by_app">이 앱에서 쓴 만큼</string>
+    <string name="ui_ngrok_warning_page">ngrok 영어 안내 화면이 먼저 나오면, 주소가 이 폰의 주소와 같은지 보고 [Visit Site]를 눌러 주세요</string>
+</resources>

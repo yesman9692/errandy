@@ -1,0 +1,28 @@
+{
+  "command": "open_app",
+  "case": "marker_ambiguous",
+  "description": "이름에 맞는 앱이 여럿 — 열지 않고 후보(최대 8개, 열 수 있는 앱만). MCP 층이 app_ambiguous 오류로 바꾼다",
+  "source": "tools/screen/ScreenTools.kt ambiguousApps",
+  "args": {
+    "app": "메모",
+    "place": "auto"
+  },
+  "result": {
+    "kind": "ok",
+    "json": {
+      "ambiguous": true,
+      "candidates": [
+        {
+          "app": "예시 메모",
+          "package": "com.example.memo"
+        },
+        {
+          "app": "예시 메모 플러스",
+          "package": "com.example.memoplus"
+        }
+      ],
+      "message": "Several apps match that name. Specify it again with package"
+    },
+    "marker": "ambiguous"
+  }
+}

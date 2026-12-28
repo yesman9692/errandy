@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui_fin_unknown_src">If you allowed \'Install unknown apps\' to install Errandy, please **turn it off now**. Errandy will stay installed.</string>
+    <string name="ui_fin_unknown_src_btn">Open settings</string>
+</resources>

@@ -1,0 +1,14 @@
+{
+  "command": "tap",
+  "case": "err_approval_pending",
+  "description": "폰에 승인 창이 떠 있는 동안 들어온 명령(Dispatcher가 먼저 거부)",
+  "source": "tools/Dispatcher.kt handle",
+  "args": {
+    "index": 3
+  },
+  "result": {
+    "kind": "err",
+    "code": "approval_pending",
+    "detail": null
+  }
+}

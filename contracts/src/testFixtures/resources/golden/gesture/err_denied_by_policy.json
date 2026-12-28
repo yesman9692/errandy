@@ -1,0 +1,16 @@
+{
+  "command": "gesture",
+  "case": "err_denied_by_policy",
+  "description": "떠 있는 창·위젯·다른 창이 경로에 걸림 — detail 없음",
+  "source": "tools/screen/ScreenTools.kt GestureTool.exec / guardedStroke",
+  "args": {
+    "kind": "tap",
+    "x": 1400,
+    "y": 300
+  },
+  "result": {
+    "kind": "err",
+    "code": "denied_by_policy",
+    "detail": null
+  }
+}

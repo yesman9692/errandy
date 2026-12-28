@@ -1,0 +1,15 @@
+{
+  "command": "type",
+  "case": "err_not_editable",
+  "description": "그 번호가 입력칸이 아님",
+  "source": "tools/screen/ScreenTools.kt TypeTool.exec",
+  "args": {
+    "text": "예시",
+    "index": 1
+  },
+  "result": {
+    "kind": "err",
+    "code": "not_editable",
+    "detail": "It is not an input field"
+  }
+}

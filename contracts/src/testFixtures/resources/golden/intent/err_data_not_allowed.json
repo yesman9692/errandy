@@ -1,0 +1,15 @@
+{
+  "command": "intent",
+  "case": "err_data_not_allowed",
+  "description": "주소를 받지 않는 항목·허용 안 된 스킴 — detail 없음",
+  "source": "direct/IntentFlow.kt IntentArgs.checkData",
+  "args": {
+    "name": "settings_wifi",
+    "data": "https://example.com"
+  },
+  "result": {
+    "kind": "err",
+    "code": "data_not_allowed",
+    "detail": null
+  }
+}

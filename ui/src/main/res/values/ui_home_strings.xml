@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Main screen redesign (G·H, designs 11·13·16): English (default). Korean is values-ko/ui_home_strings.xml with the same keys. -->
+<resources>
+    <string name="ui_hm_head_stopped">Stopped</string>
+    <string name="ui_hm_sub_stopped">Claude can\'t do anything right now. After you resume, ask Claude again</string>
+    <string name="ui_hm_head_starting">Connecting…</string>
+    <string name="ui_hm_sub_starting">Just a moment</string>
+    <string name="ui_hm_head_setup">A few settings left</string>
+    <string name="ui_hm_sub_setup">Finish them and you can connect</string>
+    <string name="ui_hm_sub_off">Turn it on so Claude can reach this phone</string>
+    <string name="ui_hm_head_paused">Taking a short break</string>
+    <string name="ui_hm_sub_running">Ask Claude to run an errand</string>
+    <string name="ui_hm_btn_resume">Resume</string>
+    <string name="ui_hm_btn_finish_setup">Finish remaining setup</string>
+    <string name="ui_hm_row_level">Trust level</string>
+    <string name="ui_hm_row_connect">Connection</string>
+    <string name="ui_hm_row_activity">Activity</string>
+    <string name="ui_hm_row_settings">Settings</string>
+    <string name="ui_hm_val_connect_need">Needs attention</string>
+    <string name="ui_hm_val_connect_opening">Opening</string>
+    <string name="ui_hm_val_connect_waiting">Waiting for a new device</string>
+    <string name="ui_hm_val_connect_on">On · %1$d connected</string>
+    <string name="ui_hm_val_connect_off">Off</string>
+    <string name="ui_hm_val_settings_ok">All permissions on</string>
+    <string name="ui_hm_val_settings_left">%1$d left</string>
+    <string name="ui_hm_self_ui_note">Claude can see this screen</string>
+    <!-- Settings (design 13) -->
+    <string name="ui_st_title">Settings</string>
+    <string name="ui_st_group_claude">What Claude may do</string>
+    <string name="ui_st_group_phone">What the phone allowed</string>
+    <string name="ui_st_group_help">Help</string>
+    <string name="ui_st_apps_title">Apps Claude can use</string>
+    <string name="ui_st_apps_sub">Apps you don\'t pick can\'t even be seen</string>
+    <string name="ui_st_check_title">Permission check</string>
+    <string name="ui_st_check_sub">Accessibility, notifications, battery and more</string>
+    <string name="ui_st_check_ok">All on</string>
+    <string name="ui_st_check_left">%1$d left</string>
+    <string name="ui_st_intro_title">Replay the intro</string>
+    <!-- Permission check (design 13 5) -->
+    <string name="ui_chk_on_value">On</string>
+    <string name="ui_chk_turn_on">Turn on</string>
+    <!-- Connected devices (design 14 2) -->
+    <string name="ui_clients_note">Disconnecting stops it right away. To use it again, connect it anew.</string>
+    <!-- Where back goes (designs show "‹ Main") -->
+    <string name="ui_back_main">Home</string>
+    <string name="ui_back_settings">Settings</string>
+    <string name="ui_back_connect">Connection</string>
+    <string name="ui_back_token">PC connection token</string>
+    <string name="ui_chk_ready_short">All %1$d required settings are on.</string>
+    <string name="ui_hm_val_level_money_off">%1$s · money off</string>
+    <string name="ui_hm_val_level_fp_off">%1$s · fingerprints off</string>
+    <string name="ui_hm_fp_title">Money can leave without a fingerprint</string>
+    <string name="ui_hm_fp_line_first">Not asked within the first plan</string>
+    <string name="ui_hm_fp_line_replan">Claude can also change the plan by itself</string>
+    <string name="ui_hm_fp_restore">Turn back on</string>
+    <string name="ui_hm_fp_restored">All fingerprints are back on</string>
+</resources>

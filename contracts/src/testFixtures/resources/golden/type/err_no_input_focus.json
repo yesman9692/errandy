@@ -1,0 +1,15 @@
+{
+  "command": "type",
+  "case": "err_no_input_focus",
+  "description": "target=focused인데 글자를 받는 칸이 없음",
+  "source": "tools/screen/ScreenTools.kt FocusedInput.viaIme",
+  "args": {
+    "text": "예시",
+    "target": "focused"
+  },
+  "result": {
+    "kind": "err",
+    "code": "no_input_focus",
+    "detail": "No input field is receiving text right now. Redo it in this order: tap the field with phone_tap to give it focus, then phone_type target=focused"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "command": "tap",
+  "case": "err_approval_timeout",
+  "description": "승인 창을 띄웠지만 제한 시간 안에 응답 없음",
+  "source": "tools/screen/ScreenRuntime.kt authorizeWithHook",
+  "args": {
+    "index": 3
+  },
+  "result": {
+    "kind": "err",
+    "code": "approval_timeout",
+    "detail": null
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "command": "handoff",
+  "case": "err_bad_args_ask",
+  "description": "ask가 링크·4자리 이상 숫자열을 담음",
+  "source": "safety/policy/HandoffState.kt · tools/HandoffTool.kt (docs/spec-handoff.md 5.3)",
+  "args": {
+    "action": "start",
+    "reason": "other",
+    "ask": "010-1234-5678로 보내세요"
+  },
+  "result": {
+    "kind": "err",
+    "code": "bad_args",
+    "detail": "ask: long numbers are not allowed"
+  }
+}

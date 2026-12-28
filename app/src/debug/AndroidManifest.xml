@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 개발판 전용(공개판에는 합쳐지지 않는다): 진짜 ngrok 계정 시험용 harness·화면 열기 도구. adb shell만 가진 DUMP 권한으로 막아 다른 앱이 띄우지 못한다. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <activity android:name=".NgrokLiveActivity" android:exported="true" android:permission="android.permission.DUMP" android:excludeFromRecents="true" android:launchMode="singleTask" />
+        <activity android:name=".ScreenOpenActivity" android:exported="true" android:permission="android.permission.DUMP" android:excludeFromRecents="true" android:theme="@android:style/Theme.NoDisplay" />
+    </application>
+</manifest>

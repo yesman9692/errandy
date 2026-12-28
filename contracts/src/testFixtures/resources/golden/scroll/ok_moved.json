@@ -1,0 +1,16 @@
+{
+  "command": "scroll",
+  "case": "ok_moved",
+  "description": "아래로 스크롤, 화면이 움직임",
+  "source": "tools/screen/ScreenTools.kt ScrollTool.exec",
+  "args": {
+    "direction": "down"
+  },
+  "result": {
+    "kind": "ok",
+    "json": {
+      "done": true,
+      "moved": true
+    }
+  }
+}

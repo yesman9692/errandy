@@ -1,0 +1,15 @@
+{
+  "command": "global",
+  "case": "ok_back",
+  "description": "뒤로",
+  "source": "tools/screen/ScreenTools.kt GlobalTool.exec",
+  "args": {
+    "action": "back"
+  },
+  "result": {
+    "kind": "ok",
+    "json": {
+      "done": true
+    }
+  }
+}

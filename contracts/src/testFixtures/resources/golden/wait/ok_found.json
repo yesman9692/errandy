@@ -1,0 +1,20 @@
+{
+  "command": "wait",
+  "case": "ok_found",
+  "description": "글자가 나타남 — 찾은 요소의 index·kind(이때 화면 번호표도 새로 바뀜)",
+  "source": "tools/screen/ScreenTools.kt WaitTool.exec",
+  "args": {
+    "text": "예시",
+    "gone": false,
+    "timeout_s": 10
+  },
+  "result": {
+    "kind": "ok",
+    "json": {
+      "found": true,
+      "waited_ms": 1240,
+      "index": 4,
+      "kind": "button"
+    }
+  }
+}

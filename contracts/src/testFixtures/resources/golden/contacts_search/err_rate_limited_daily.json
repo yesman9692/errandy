@@ -1,0 +1,14 @@
+{
+  "command": "contacts_search",
+  "case": "err_rate_limited_daily",
+  "description": "하루 200번 상한 — K19 속도 제한과 같은 코드(뜻이 다름)",
+  "source": "tools/direct/ContactsTool.kt contactsSearchFlow",
+  "args": {
+    "query": "예시"
+  },
+  "result": {
+    "kind": "err",
+    "code": "rate_limited",
+    "detail": null
+  }
+}

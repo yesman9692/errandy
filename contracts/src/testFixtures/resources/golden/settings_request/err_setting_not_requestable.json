@@ -1,0 +1,20 @@
+{
+  "command": "settings_request",
+  "case": "err_setting_not_requestable",
+  "description": "절대 바닥이나 RequestableSettings 밖 키 — 창을 띄우지 않음(V-FR-052, I-25)",
+  "source": "spec v1 3.11·3.12 (새 명령 — 옛 코드엔 없음, 꼴은 M0 제안)",
+  "args": {
+    "changes": [
+      {
+        "key": "emergency_stop",
+        "value": "off"
+      }
+    ],
+    "reason": "예시"
+  },
+  "result": {
+    "kind": "err",
+    "code": "setting_not_requestable",
+    "detail": null
+  }
+}

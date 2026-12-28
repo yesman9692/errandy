@@ -1,0 +1,29 @@
+{
+  "command": "settings_request",
+  "case": "ok_tighten_applied",
+  "description": "[M0 제안 꼴] 조이는 변경은 창 없이 바로 적용",
+  "source": "spec v1 3.11·3.12 (새 명령 — 옛 코드엔 없음, 꼴은 M0 제안)",
+  "args": {
+    "changes": [
+      {
+        "key": "level",
+        "value": "view"
+      }
+    ],
+    "reason": "사용자가 보기만 하라고 함"
+  },
+  "result": {
+    "kind": "ok",
+    "json": {
+      "approval": "none",
+      "applied": [
+        {
+          "key": "level",
+          "from": "together",
+          "to": "view"
+        }
+      ],
+      "plan_ended": false
+    }
+  }
+}

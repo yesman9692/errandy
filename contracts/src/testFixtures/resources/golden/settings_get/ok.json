@@ -1,0 +1,27 @@
+{
+  "command": "settings_get",
+  "case": "ok",
+  "description": "[M0 제안 꼴] 지금 단계·손잡이 값. 값은 모두 글자. 허용 앱은 이름 없이 수만(차단 앱을 드러내지 않음) — level은 이름(view·together·handle)",
+  "source": "spec v1 3.11·3.12 (새 명령 — 옛 코드엔 없음, 꼴은 M0 제안)",
+  "args": {},
+  "result": {
+    "kind": "ok",
+    "json": {
+      "level": "together",
+      "customized": [],
+      "settings": {
+        "K1": "outbound",
+        "K2": "default",
+        "K7": "on",
+        "K8": "on",
+        "K31": "off",
+        "K33": "off",
+        "K34": "on",
+        "K35": "off","K36":"user","K37":"on","K38":"on",
+        "K22": "default",
+        "K21": "off"
+      },
+      "allowed_app_count": 7
+    }
+  }
+}

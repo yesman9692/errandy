@@ -1,0 +1,14 @@
+{
+  "command": "timer_set",
+  "case": "err_clock_app_missing",
+  "description": "시계 앱 없음",
+  "source": "tools/direct/ClockTools.kt sendClockIntent",
+  "args": {
+    "seconds": 300
+  },
+  "result": {
+    "kind": "err",
+    "code": "clock_app_missing",
+    "detail": null
+  }
+}

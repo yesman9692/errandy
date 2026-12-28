@@ -1,0 +1,14 @@
+{
+  "command": "tap",
+  "case": "err_stale_screen",
+  "description": "번호표가 없거나(읽기 전) 오래됨",
+  "source": "tools/screen/ScreenTools.kt liveHandle",
+  "args": {
+    "index": 3
+  },
+  "result": {
+    "kind": "err",
+    "code": "stale_screen",
+    "detail": "Read the screen again with phone_screen"
+  }
+}

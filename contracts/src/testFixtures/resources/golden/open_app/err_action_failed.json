@@ -1,0 +1,15 @@
+{
+  "command": "open_app",
+  "case": "err_action_failed",
+  "description": "실행 인텐트를 시작하지 못함",
+  "source": "tools/screen/ScreenTools.kt OpenAppTool.exec / tools/screen/AppLauncher.kt open",
+  "args": {
+    "app": "예시 메모",
+    "place": "front"
+  },
+  "result": {
+    "kind": "err",
+    "code": "action_failed",
+    "detail": "Could not open the app"
+  }
+}

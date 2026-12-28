@@ -1,0 +1,15 @@
+{
+  "command": "volume",
+  "case": "err_invalid_args_level_percent",
+  "description": "set에 level·percent 둘 다 또는 둘 다 없음 [옛 앱: error 한 문자열 'invalid_args: give exactly one of level or percent', detail 필드 없음]",
+  "source": "direct/DirectArgs.kt parseVolume",
+  "args": {
+    "action": "set",
+    "stream": "media"
+  },
+  "result": {
+    "kind": "err",
+    "code": "invalid_args",
+    "detail": "give exactly one of level or percent"
+  }
+}

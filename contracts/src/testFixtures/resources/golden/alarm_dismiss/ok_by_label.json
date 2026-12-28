@@ -1,0 +1,17 @@
+{
+  "command": "alarm_dismiss",
+  "case": "ok_by_label",
+  "description": "이름으로 끄기 요청(항상 승인 뒤)",
+  "source": "tools/direct/ClockTools.kt AlarmDismissTool.run",
+  "args": {
+    "label": "예시 알람"
+  },
+  "result": {
+    "kind": "ok",
+    "json": {
+      "requested": true,
+      "approval": "individual",
+      "note": "A dismiss-alarm request was sent to the clock app. The phone cannot confirm that the alarm was dismissed (or that a picker appeared). This does not delete the alarm."
+    }
+  }
+}

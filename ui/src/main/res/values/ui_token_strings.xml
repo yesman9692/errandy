@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PC 토큰 만들기 확인(묶음 T) — 영어(기본). 한국어는 values-ko/ui_token_strings.xml과 같은 키. -->
+<resources>
+    <string name="ui_token_make_fingerprint">Create token with fingerprint</string>
+    <string name="ui_token_make_lock">Confirm lock and create token</string>
+    <string name="ui_token_not_confirmed">Couldn\'t confirm it, so no token was created.</string>
+    <string name="ui_token_confirm_busy">Another confirmation is already open.</string>
+    <!-- 새 기기 연결 알림(HR-FR-9~12): 외부에서 온 기기 이름은 넣지 않는다 -->
+    <string name="ui_newdev_channel">Device connections</string>
+    <string name="ui_newdev_title">New device connected</string>
+    <string name="ui_newdev_kind_login">claude.ai</string>
+    <string name="ui_newdev_scope_read">View only</string>
+    <string name="ui_newdev_scope_all">Everything</string>
+    <string name="ui_newdev_hint">If this wasn\'t you, tap to disconnect it</string>
+    <string name="ui_newdev_badge">Just connected</string>
+    <!-- 화면 잠금이 없는 폰의 안내(S-10, 시안 15): 토큰을 만들지 않고 안내만 -->
+    <string name="ui_token_lock_lead">The secret your PC\'s Claude Code uses to connect to this phone.</string>
+    <string name="ui_token_lock_title">Please turn on a screen lock first</string>
+    <string name="ui_token_lock_body">With a token, a PC can control this phone. So when you create one, we confirm it\'s you with a fingerprint or PIN.</string>
+    <string name="ui_token_lock_open">Open lock settings</string>
+    <string name="ui_token_lock_help">A PIN, pattern or password all work. Turn it on, come back, and you can continue.</string>
+    <string name="ui_token_lock_cant_open">Couldn\'t open settings. Please turn on a screen lock in the Settings app.</string>
+</resources>

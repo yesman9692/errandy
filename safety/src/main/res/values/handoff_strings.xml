@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 넘겨주기(핑퐁) 화면 문구 — 영어(기본). 한국어는 values-ko/handoff_strings.xml과 같은 키. docs/spec-handoff.md 5.7. 코드에 글자를 적지 않고 여기서만 받는다(H-FR-026). -->
+<resources>
+    <string name="h_title">Your turn</string>
+    <string name="h_reason_blocked_app">Errandy can\'t touch this app</string>
+    <string name="h_todo_blocked_app">Do it yourself, then tap Done</string>
+    <string name="h_reason_protected_screen">Errandy can\'t tap this screen</string>
+    <string name="h_todo_protected_screen">Tap it yourself, then tap Done</string>
+    <string name="h_reason_auth">You need to confirm it\'s you</string>
+    <string name="h_todo_auth">Verify yourself · Errandy continues on the next screen</string>
+    <string name="h_reason_login">Sign-in needed</string>
+    <string name="h_todo_login">Sign in · Errandy continues on the next screen</string>
+    <string name="h_reason_locked">Phone is locked</string>
+    <string name="h_todo_locked">Unlock it and Errandy continues</string>
+    <string name="h_reason_other">Something needs you</string>
+    <string name="h_todo_other">Tap Done when you finish</string>
+    <string name="h_btn_done">Done</string>
+    <string name="h_btn_cancel">Cancel</string>
+    <string name="h_btn_stop">Stop</string>
+    <string name="h_note_label">Note from Claude</string>
+    <string name="h_footer">Done is not an approval</string>
+    <string name="h_collapsed">Your turn · %1$d min</string>
+    <string name="h_left">%1$d min left</string>
+    <string name="h_end_done">Continuing</string>
+    <string name="h_end_cancel">Okay, stopping</string>
+    <string name="h_end_timeout">Stopped waiting. Tell Claude to continue</string>
+    <string name="h_end_tell_claude">Tell Claude to continue</string>
+    <string name="h_channel_name">Your turn</string>
+    <string name="h_notice_title">Your turn</string>
+
+    <!-- 막힘 안내(④): 폰이 아는 오류 코드 + block_reason만으로 고른 두 줄(이유 / 할 일). 한 줄 약 15자 -->
+    <string name="h_guide_locked_why">Phone is locked</string>
+    <string name="h_guide_locked_todo">Please unlock it</string>
+    <string name="h_guide_protected_why">Errandy can\'t tap this</string>
+    <string name="h_guide_protected_todo">Please tap it yourself</string>
+    <string name="h_guide_systemui_why">System window in front</string>
+    <string name="h_guide_systemui_todo">Close it or do it</string>
+    <string name="h_guide_blocked_why">This app isn\'t allowed</string>
+    <string name="h_guide_blocked_todo">Please do this part</string>
+    <string name="h_guide_notfound_why">Can\'t open that app</string>
+    <string name="h_guide_notfound_todo">Please open it yourself</string>
+    <string name="h_guide_permission_why">A permission is missing</string>
+    <string name="h_guide_permission_todo">Allow it in Errandy</string>
+    <string name="h_guide_blocklist_why">App list isn\'t saved</string>
+    <string name="h_guide_blocklist_todo">Save it in Errandy</string>
+    <string name="h_guide_readonly_why">Errandy is view-only</string>
+    <string name="h_guide_readonly_todo">Raise the trust level</string>
+    <string name="h_reason_final_step">The last step is yours</string>
+    <string name="h_todo_final_step">Check it, tap it, then tap Done</string>
+    <string name="h_guide_notice_why">Notification shade is open</string>
+    <string name="h_guide_notice_todo">Close it to continue</string>
+
+    <!-- 폰에서 묻기(reason=confirm, alpha.6) -->
+    <string name="h_title_confirm">Claude is asking</string>
+    <string name="h_reason_confirm">Pick an answer and Errandy carries on</string>
+    <string name="h_todo_confirm">Check the screen, then choose</string>
+    <string name="h_question_label">Claude\'s question</string>
+    <string name="h_choices_label">Answers from Claude</string>
+    <string name="h_btn_yes">Yes, right</string>
+    <string name="h_btn_no">No</string>
+    <string name="h_btn_self">I\'ll do it</string>
+    <string name="h_footer_confirm">Your answer is not an approval. Paying or sending is asked separately</string>
+    <string name="h_collapsed_confirm">Claude is asking · tap to answer</string>
+    <string name="h_notice_title_confirm">Claude is asking</string>
+    <string name="h_notice_text_confirm">Choose an answer in the small window</string>
+    <string name="h_end_answered">Got it, carrying on</string>
+    <string name="h_why_money_by_user">You chose to tap payments and transfers yourself</string>
+    <string name="h_do_money_by_user">Check it, tap it, then press [Done]</string>
+    <string name="h_why_protected">The phone blocks Errandy from tapping this screen</string>
+    <string name="h_do_protected">Tap it yourself, then press [Done]</string>
+    <string name="h_why_blocked">This app isn\'t allowed, so Errandy can\'t see it</string>
+    <string name="h_do_blocked">Do it yourself, then press [Done]</string>
+    <string name="h_why_financial_hidden">Banking apps are hidden, so Errandy can\'t see it</string>
+    <string name="h_do_financial_hidden">Do it, then press [Done]. To hand it over, open it in Apps Claude can use</string>
+    <string name="h_why_other">There is something Errandy can\'t do</string>
+    <string name="h_do_other">Press [Done] when you finish</string>
+</resources>

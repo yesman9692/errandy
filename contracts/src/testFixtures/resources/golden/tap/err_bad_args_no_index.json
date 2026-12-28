@@ -1,0 +1,12 @@
+{
+  "command": "tap",
+  "case": "err_bad_args_no_index",
+  "description": "index도 text도 없음(폰 쪽 판정)",
+  "source": "tools/screen/ScreenTools.kt liveHandle",
+  "args": {},
+  "result": {
+    "kind": "err",
+    "code": "bad_args",
+    "detail": "index is required"
+  }
+}

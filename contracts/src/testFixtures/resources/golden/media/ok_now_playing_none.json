@@ -1,0 +1,16 @@
+{
+  "command": "media",
+  "case": "ok_now_playing_none",
+  "description": "재생 세션 없음 — 오류 아님",
+  "source": "tools/direct/MediaTool.kt MediaTool.run nowPlaying",
+  "args": {
+    "action": "now_playing"
+  },
+  "result": {
+    "kind": "ok",
+    "json": {
+      "playing": false,
+      "message": "Nothing is playing"
+    }
+  }
+}

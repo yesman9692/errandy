@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui_st_version">Version %1$s</string>
+    <string name="ui_st_new_version">See the latest version</string>
+    <string name="ui_st_version_sub">Opens in your browser</string>
+    <string name="ui_st_no_browser">Couldn\'t open a browser. Please go to this address.</string>
+</resources>

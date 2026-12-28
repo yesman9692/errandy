@@ -1,0 +1,33 @@
+{
+  "command": "plan",
+  "case": "err_app_not_found",
+  "description": "그 이름의 앱 없음(이름 일부만 맞은 막힌 앱도 이 코드)",
+  "source": "tools/PlanTool.kt PlanTool.run",
+  "args": {
+    "title": "예시 주문",
+    "steps": [
+      "예시 앱 열기",
+      "장바구니 결제",
+      "주문 확인 메시지 보내기"
+    ],
+    "apps": [
+      "없는 앱"
+    ],
+    "pay": {
+      "app": "없는 앱",
+      "max": "1000", "currency": "KRW"
+    },
+    "send": [
+      {
+        "app": "예시 메신저",
+        "to": "예시 대화방",
+        "count": 1
+      }
+    ]
+  },
+  "result": {
+    "kind": "err",
+    "code": "app_not_found",
+    "detail": null
+  }
+}

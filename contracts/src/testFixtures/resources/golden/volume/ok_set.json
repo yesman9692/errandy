@@ -1,0 +1,20 @@
+{
+  "command": "volume",
+  "case": "ok_set",
+  "description": "percent로 설정 — 바꾼 뒤 그 종류만",
+  "source": "tools/direct/DeviceTools.kt VolumeTool.run",
+  "args": {
+    "action": "set",
+    "stream": "media",
+    "percent": 40
+  },
+  "result": {
+    "kind": "ok",
+    "json": {
+      "media": {
+        "level": 6,
+        "max": 15
+      }
+    }
+  }
+}

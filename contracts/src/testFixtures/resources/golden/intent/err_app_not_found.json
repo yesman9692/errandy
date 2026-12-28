@@ -1,0 +1,14 @@
+{
+  "command": "intent",
+  "case": "err_app_not_found",
+  "description": "받을 앱이 없음·차단·보호 앱(구별 안 함)",
+  "source": "direct/IntentFlow.kt intentFlow",
+  "args": {
+    "name": "settings_wifi"
+  },
+  "result": {
+    "kind": "err",
+    "code": "app_not_found",
+    "detail": null
+  }
+}

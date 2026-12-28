@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 돈 승인 창(시안 27 안 A·27b)의 글. 창의 글은 모두 여기에, 모양은 ui/policy/PayStyle.kt에 있다. -->
+<resources>
+    <string name="safety_pay_title_transfer">송금할까요?</string>
+    <string name="safety_pay_title_pay">결제할까요?</string>
+    <string name="safety_pay_line">Claude가 적은 값이에요. 앱 화면과 같나요?</string>
+    <string name="safety_pay_payee">받는 분</string>
+    <string name="safety_pay_store">가게</string>
+    <string name="safety_pay_amount">금액</string>
+    <string name="safety_pay_no_store">화면에 없어요</string>
+    <string name="safety_pay_stop">멈추기</string>
+    <string name="safety_pay_fp_transfer">지문으로 송금</string>
+    <string name="safety_pay_fp_pay">지문으로 결제</string>
+    <string name="safety_pay_strip_transfer">송금</string>
+    <string name="safety_pay_strip_pay">결제</string>
+    <string name="safety_pay_title_novalue">이 단추로 돈이 나갈 수 있어요</string>
+    <string name="safety_pay_line_novalue">화면에 금액이 없다고 Claude가 알려 줬어요</string>
+    <string name="safety_pay_button_label">누를 단추</string>
+    <string name="safety_pay_fp_once">지문으로 누르기</string>
+    <string name="safety_pay_strip_once">누르기</string>
+    <string name="safety_pay_why_over">승인하신 %1$s보다 많아요</string>
+    <string name="safety_pay_why_currency">승인하신 통화(%1$s)와 달라요</string>
+    <string name="safety_pay_why_uncountable">금액 숫자나 통화가 없어서 승인하신 금액과 견줄 수 없어요</string>
+    <string name="safety_pay_why_payee">승인하신 분은 %1$s이에요</string>
+    <string name="safety_pay_why_payee_vowel">승인하신 분은 %1$s예요</string>
+    <string name="safety_pay_bio_transfer">송금 확인</string>
+    <string name="safety_pay_bio_pay">결제 확인</string>
+    <string name="safety_pay_bio_once">누르기 확인</string>
+    <string name="safety_pay_bio_desc">Errandy가 이어서 눌러요</string>
+    <string name="safety_pay_auth_failed">지문 확인이 안 됐어요</string>
+    <string name="safety_pay_secs">%1$d초</string>
+    <string name="safety_pay_not_found">화면에서 못 찾았어요</string>
+    <string name="safety_pay_line_compare">Claude가 적은 값이에요. 직접 비교해 보세요</string>
+    <!-- 자기 지역의 원화. 값이 숫자 그대로(%1$s)면 내장 통화 표시를 쓴다 -->
+    <string name="safety_money_won">%1$s원</string>
+</resources>

@@ -1,0 +1,14 @@
+{
+  "command": "scroll",
+  "case": "err_bad_args_no_horizontal",
+  "description": "가로 스크롤 요소가 없는 화면에 left/right",
+  "source": "tools/screen/ScreenTools.kt ScrollTool.exec",
+  "args": {
+    "direction": "left"
+  },
+  "result": {
+    "kind": "err",
+    "code": "bad_args",
+    "detail": "No horizontal scroll element: nothing on this screen scrolls horizontally"
+  }
+}

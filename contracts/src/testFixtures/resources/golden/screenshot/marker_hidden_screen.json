@@ -1,0 +1,15 @@
+{
+  "command": "screenshot",
+  "case": "marker_hidden_screen",
+  "description": "차단 앱·위젯·모르는 오버레이·최근 10초 차단 앱 알림·알림 리스너 끊김 등으로 가림 — 사진 없음",
+  "source": "tools/screen/ScreenTools.kt ScreenshotTool.exec / tools/Dispatcher.kt handle",
+  "args": {},
+  "result": {
+    "kind": "ok",
+    "json": {
+      "hidden_screen": true,
+      "reason": "blocked_app"
+    },
+    "marker": "hidden_screen"
+  }
+}

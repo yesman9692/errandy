@@ -1,0 +1,14 @@
+{
+  "command": "tap",
+  "case": "err_locked",
+  "description": "화면 잠금·꺼짐(화면 도구만; 직행 도구는 preflight에서 잠금을 보지 않는다. K5=wake면 통과)",
+  "source": "policy/PolicyEngine.kt preflight / tools/screen/ScreenRuntime.kt runTool",
+  "args": {
+    "index": 3
+  },
+  "result": {
+    "kind": "err",
+    "code": "locked",
+    "detail": null
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "command": "intent",
+  "case": "err_extras_rejected",
+  "description": "extras가 스키마에 없음 [옛 앱: error 한 문자열 'extras_rejected: key 'x' is not in the schema', detail 필드 없음] [detail에 입력값·예외 이름이 섞임 — 고정 문장 아님]",
+  "source": "direct/IntentFlow.kt IntentArgs.checkExtras",
+  "args": {
+    "name": "settings_wifi",
+    "extras": {
+      "x": 1
+    }
+  },
+  "result": {
+    "kind": "err",
+    "code": "extras_rejected",
+    "detail": "key 'x' is not in the schema"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "command": "contacts_search",
+  "case": "err_permission_missing",
+  "description": "연락처 권한 없음 [옛 앱: error 한 문자열 'permission_missing: READ_CONTACTS', detail 필드 없음]",
+  "source": "direct/DirectEnv.kt requirePermission",
+  "args": {
+    "query": "예시"
+  },
+  "result": {
+    "kind": "err",
+    "code": "permission_missing",
+    "detail": "READ_CONTACTS"
+  }
+}

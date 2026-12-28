@@ -1,0 +1,14 @@
+{
+  "command": "tap",
+  "case": "err_accessibility_off",
+  "description": "접근성 서비스가 꺼져 있음(화면 도구 공통 — runTool 초입)",
+  "source": "tools/screen/ScreenRuntime.kt ScreenRuntime.runTool",
+  "args": {
+    "index": 3
+  },
+  "result": {
+    "kind": "err",
+    "code": "accessibility_off",
+    "detail": null
+  }
+}

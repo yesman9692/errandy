@@ -1,0 +1,14 @@
+{
+  "command": "media",
+  "case": "err_permission_missing",
+  "description": "알림 접근 권한이 없어 세션 목록을 못 봄 [옛 앱: error 한 문자열 'permission_missing: notification access', detail 필드 없음]",
+  "source": "tools/direct/MediaTool.kt MediaTool.run",
+  "args": {
+    "action": "pause"
+  },
+  "result": {
+    "kind": "err",
+    "code": "permission_missing",
+    "detail": "notification access"
+  }
+}

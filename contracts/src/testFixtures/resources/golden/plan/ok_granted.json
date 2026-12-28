@@ -1,0 +1,50 @@
+{
+  "command": "plan",
+  "case": "ok_granted",
+  "description": "생체인증으로 계획 승인 — 범위는 숫자만(앱 이름·받는 사람 없음)",
+  "source": "tools/PlanTool.kt PlanTool.run / policy/PlanGrant.kt scopeJson",
+  "args": {
+    "title": "예시 주문",
+    "steps": [
+      "예시 앱 열기",
+      "장바구니 결제",
+      "주문 확인 메시지 보내기"
+    ],
+    "apps": [
+      "예시 쇼핑",
+      "예시 메신저"
+    ],
+    "pay": {
+      "app": "예시 쇼핑",
+      "max": "50000", "currency": "KRW",
+      "count": 1
+    },
+    "send": [
+      {
+        "app": "예시 메신저",
+        "to": "예시 대화방",
+        "count": 1
+      }
+    ]
+  },
+  "result": {
+    "kind": "ok",
+    "json": {
+      "granted": true,
+      "expires_in_s": 3600,
+      "scope": {
+        "apps": 2,
+        "pay": {
+          "max": "50000", "currency": "KRW",
+          "count": 1
+        },
+        "send": [
+          {
+            "count": 1,
+            "to_limited": true
+          }
+        ]
+      }
+    }
+  }
+}

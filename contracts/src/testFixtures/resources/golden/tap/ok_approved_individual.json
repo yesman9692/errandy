@@ -1,0 +1,17 @@
+{
+  "command": "tap",
+  "case": "ok_approved_individual",
+  "description": "개별 승인(폰 승인 창)을 거친 보내기 단추 — 결과에 approval 낱말만 덧붙음(받는 사람·글은 없음)",
+  "source": "tools/Dispatcher.kt handle (engine.lastApproval) / policy/PolicyEngine.kt",
+  "args": {
+    "index": 7
+  },
+  "result": {
+    "kind": "ok",
+    "json": {
+      "done": true,
+      "changed": true,
+      "approval": "individual"
+    }
+  }
+}

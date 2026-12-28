@@ -1,0 +1,20 @@
+{
+  "command": "gesture",
+  "case": "marker_no_nodes",
+  "description": "글자 노드가 없는 창 — changed null + no_nodes",
+  "source": "tools/screen/ScreenTools.kt GestureTool.exec / guardedStroke",
+  "args": {
+    "kind": "tap",
+    "x": 720,
+    "y": 1560
+  },
+  "result": {
+    "kind": "ok",
+    "json": {
+      "done": true,
+      "changed": null,
+      "no_nodes": true
+    },
+    "marker": "no_nodes"
+  }
+}

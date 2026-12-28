@@ -1,0 +1,18 @@
+{
+  "command": "alarm_set",
+  "case": "err_invalid_args_weekday",
+  "description": "모르는 요일 [옛 앱: error 한 문자열 'invalid_args: unknown weekday 'xyz'', detail 필드 없음] [detail에 입력값·예외 이름이 섞임 — 고정 문장 아님]",
+  "source": "direct/DirectArgs.kt dayOf",
+  "args": {
+    "hour": 7,
+    "minute": 0,
+    "days": [
+      "xyz"
+    ]
+  },
+  "result": {
+    "kind": "err",
+    "code": "invalid_args",
+    "detail": "unknown weekday 'xyz'"
+  }
+}

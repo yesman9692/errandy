@@ -1,0 +1,14 @@
+{
+  "command": "contacts_search",
+  "case": "err_invalid_args_short",
+  "description": "검색어 2글자 미만 [옛 앱: error 한 문자열 'invalid_args: query must be at least 2 chars', detail 필드 없음]",
+  "source": "direct/DirectArgs.kt parseContactQuery",
+  "args": {
+    "query": "예"
+  },
+  "result": {
+    "kind": "err",
+    "code": "invalid_args",
+    "detail": "query must be at least 2 chars"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "command": "intent",
+  "case": "err_ambiguous_target",
+  "description": "받을 앱이 둘 이상 — 선택 창 안 띄움",
+  "source": "direct/IntentFlow.kt intentFlow",
+  "args": {
+    "name": "settings_wifi"
+  },
+  "result": {
+    "kind": "err",
+    "code": "ambiguous_target",
+    "detail": null
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "command": "plan",
+  "case": "marker_plan_rejected_call_no_to",
+  "description": "[M0 추가] call 줄에 to가 없음 — 통화는 받는 사람 필수(V-FR-054). reason 이름은 M0 제안",
+  "source": "spec v1 3.11 V-FR-054 (새 규칙)",
+  "args": {
+    "title": "예시 송금과 통화",
+    "steps": [
+      "예시 송금 앱에서 보내기",
+      "예시 연락처에 전화"
+    ],
+    "apps": [
+      "예시 송금",
+      "전화"
+    ],
+    "money": {
+      "app": "예시 송금",
+      "max": "30000", "currency": "KRW",
+      "count": 1
+    },
+    "call": [
+      {
+        "count": 1
+      }
+    ]
+  },
+  "result": {
+    "kind": "ok",
+    "json": {
+      "plan_rejected": true,
+      "key": "call",
+      "reason": "to_required"
+    },
+    "marker": "plan_rejected"
+  }
+}

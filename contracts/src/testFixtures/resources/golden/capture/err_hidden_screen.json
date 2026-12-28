@@ -1,0 +1,15 @@
+{
+  "command": "capture",
+  "case": "err_hidden_screen",
+  "description": "차단 앱·보호 화면이 앞: 저장하지 않는다(phone_screen mode=image와 같은 관문)",
+  "source": "safety/tools/screen/CaptureTool.kt (docs/spec-alpha6.md 5.5)",
+  "args": {},
+  "result": {
+    "kind": "ok",
+    "marker": "hidden_screen",
+    "json": {
+      "hidden_screen": true,
+      "reason": "blocked_app"
+    }
+  }
+}

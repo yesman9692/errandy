@@ -1,0 +1,14 @@
+{
+  "command": "open_app",
+  "case": "err_bad_args_no_app",
+  "description": "app 없음",
+  "source": "tools/screen/ScreenTools.kt OpenAppTool.exec / tools/screen/AppLauncher.kt open",
+  "args": {
+    "place": "auto"
+  },
+  "result": {
+    "kind": "err",
+    "code": "bad_args",
+    "detail": "app (an app name or package) is required"
+  }
+}

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="a_a11y_label" translatable="false">Errandy</string>
+    <string name="a_a11y_desc">Does the screen reading, tapping and typing that Claude asks for. It never reads or presses apps you haven\'t allowed or protected system screens. If Claude judges that something goes out, like money or a send, the phone asks you first. You can reduce these checks in settings.</string>
+    <string name="a_overlay_working">Claude is working</string>
+    <string name="a_overlay_stop">Stop</string>
+    <string name="a_overlay_pause">Pause</string>
+    <string name="a_overlay_resume">Resume</string>
+    <string name="a_overlay_paused">Paused · tap Resume, or it resumes in 10 min</string>
+    <string name="cap_saved">Saved to the gallery</string>
+    <string name="cap_saved_fin">Saved to the gallery · delete it when done</string>
+    <string name="a_overlay_dock_action">Tuck the small window away</string>
+    <string name="a_overlay_undock_action">Bring back the small window</string>
+    <string name="a_overlay_handle_desc">Errandy small window (tap to show)</string>
+    <string name="a_overlay_done">All done</string>
+    <string name="a_overlay_blocked">Blocked app, went Home</string>
+    <string name="a_overlay_stopped">Stopped · turn it on again in the Errandy app</string>
+    <string name="a_return_channel">Back to Claude</string>
+    <string name="a_return_title">Back to Claude</string>
+    <string name="a_return_text">The task is done. Tap to go back to the Claude app.</string>
+    <string name="direct_log_channel_name">Claude activity log</string>
+    <string name="direct_log_title">Claude</string>
+    <string name="notify_listener_label">Errandy notification access</string>
+</resources>

@@ -1,0 +1,48 @@
+{
+  "command": "plan",
+  "case": "ok_granted_money_call",
+  "description": "[M0 추가] 돈·통화 범위가 든 계획 승인(V-FR-054). 결과 scope의 money·call 꼴은 M0 제안(옛 pay·send 꼴을 따름)",
+  "source": "spec v1 3.11 V-FR-054 (새 규칙 — 옛 코드엔 없음)",
+  "args": {
+    "title": "예시 송금과 통화",
+    "steps": [
+      "예시 송금 앱에서 보내기",
+      "예시 연락처에 전화"
+    ],
+    "apps": [
+      "예시 송금",
+      "전화"
+    ],
+    "money": {
+      "app": "예시 송금",
+      "max": "30000", "currency": "KRW",
+      "count": 1
+    },
+    "call": [
+      {
+        "to": "예시 연락처",
+        "count": 1
+      }
+    ]
+  },
+  "result": {
+    "kind": "ok",
+    "json": {
+      "granted": true,
+      "expires_in_s": 3600,
+      "scope": {
+        "apps": 2,
+        "money": {
+          "max": "30000", "currency": "KRW",
+          "count": 1
+        },
+        "call": [
+          {
+            "count": 1,
+            "to_limited": true
+          }
+        ]
+      }
+    }
+  }
+}

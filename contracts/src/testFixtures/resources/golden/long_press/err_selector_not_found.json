@@ -1,0 +1,14 @@
+{
+  "command": "long_press",
+  "case": "err_selector_not_found",
+  "description": "마지막 읽기 결과에 그 글자의 요소가 없음",
+  "source": "tools/screen/ScreenTools.kt TapTool(long=true).exec",
+  "args": {
+    "text": "없는 글자"
+  },
+  "result": {
+    "kind": "err",
+    "code": "selector_not_found",
+    "detail": "No element with that text was on the last screen read. Read the screen again with phone_screen"
+  }
+}

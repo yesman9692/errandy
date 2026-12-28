@@ -1,0 +1,15 @@
+{
+  "command": "reply_notification",
+  "case": "err_approval_timeout",
+  "description": "승인 시간 초과",
+  "source": "direct/DirectFlow.kt guarded",
+  "args": {
+    "id": "n12",
+    "text": "예시 답장"
+  },
+  "result": {
+    "kind": "err",
+    "code": "approval_timeout",
+    "detail": null
+  }
+}

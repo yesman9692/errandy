@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui_st_version">버전 %1$s</string>
+    <string name="ui_st_new_version">새 버전 보기</string>
+    <string name="ui_st_version_sub">브라우저로 열어요</string>
+    <string name="ui_st_no_browser">브라우저를 열지 못했어요. 이 주소로 들어가 주세요.</string>
+</resources>

@@ -1,0 +1,19 @@
+{
+  "command": "handoff",
+  "case": "ok_done_answer",
+  "description": "묻기 카드(reason=confirm)에서 사람이 셋째 선택지를 고름: 답은 닫힌 값과 번호뿐(글 없음)",
+  "source": "safety/tools/HandoffTool.kt (docs/spec-alpha6.md 5.4)",
+  "args": {
+    "action": "wait"
+  },
+  "result": {
+    "kind": "ok",
+    "json": {
+      "handoff": "done",
+      "by": "user",
+      "took_s": 9,
+      "answer": "choice",
+      "index": 2
+    }
+  }
+}

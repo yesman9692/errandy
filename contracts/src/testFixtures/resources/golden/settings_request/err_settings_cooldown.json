@@ -1,0 +1,20 @@
+{
+  "command": "settings_request",
+  "case": "err_settings_cooldown",
+  "description": "거절 뒤 10분 안 재요청(1시간 3번 거절이면 1시간)",
+  "source": "spec v1 3.11·3.12 (새 명령 — 옛 코드엔 없음, 꼴은 M0 제안)",
+  "args": {
+    "changes": [
+      {
+        "key": "level",
+        "value": "handle"
+      }
+    ],
+    "reason": "예시"
+  },
+  "result": {
+    "kind": "err",
+    "code": "settings_cooldown",
+    "detail": null
+  }
+}

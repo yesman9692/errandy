@@ -1,0 +1,14 @@
+{
+  "command": "scroll",
+  "case": "err_action_failed",
+  "description": "스크롤·대체 밀기 모두 실패",
+  "source": "tools/screen/ScreenTools.kt ScrollTool.exec",
+  "args": {
+    "direction": "down"
+  },
+  "result": {
+    "kind": "err",
+    "code": "action_failed",
+    "detail": "Could not scroll"
+  }
+}

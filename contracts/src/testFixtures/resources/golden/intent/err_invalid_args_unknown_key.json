@@ -1,0 +1,15 @@
+{
+  "command": "intent",
+  "case": "err_invalid_args_unknown_key",
+  "description": "name·extras·data 밖의 인자 [옛 앱: error 한 문자열 'invalid_args: unknown argument 'action' (only name, extras, data)', detail 필드 없음] [detail에 입력값·예외 이름이 섞임 — 고정 문장 아님]",
+  "source": "direct/IntentFlow.kt IntentArgs.parse",
+  "args": {
+    "name": "settings_wifi",
+    "action": "x"
+  },
+  "result": {
+    "kind": "err",
+    "code": "invalid_args",
+    "detail": "unknown argument 'action' (only name, extras, data)"
+  }
+}

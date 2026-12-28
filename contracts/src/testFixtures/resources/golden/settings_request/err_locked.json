@@ -1,0 +1,20 @@
+{
+  "command": "settings_request",
+  "case": "err_locked",
+  "description": "화면이 잠겨 있음(사람이 없음)",
+  "source": "spec v1 3.11·3.12 (새 명령 — 옛 코드엔 없음, 꼴은 M0 제안)",
+  "args": {
+    "changes": [
+      {
+        "key": "K36",
+        "value": "errandy"
+      }
+    ],
+    "reason": "예시"
+  },
+  "result": {
+    "kind": "err",
+    "code": "locked",
+    "detail": null
+  }
+}

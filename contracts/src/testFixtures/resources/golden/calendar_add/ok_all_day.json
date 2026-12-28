@@ -1,0 +1,17 @@
+{
+  "command": "calendar_add",
+  "case": "ok_all_day",
+  "description": "날짜만 주면 종일 일정",
+  "source": "tools/direct/CalendarTools.kt CalendarAddTool.run",
+  "args": {
+    "title": "예시 휴일",
+    "start": "2026-12-25"
+  },
+  "result": {
+    "kind": "ok",
+    "json": {
+      "event_id": 4212,
+      "calendar_id": 3
+    }
+  }
+}

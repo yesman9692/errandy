@@ -1,0 +1,19 @@
+{
+  "command": "open_app",
+  "case": "ok_last",
+  "description": "app=\"last\" — 60분 안에 조작하던 앱으로 돌아감(결과 꼴은 같음)",
+  "source": "tools/screen/ScreenTools.kt OpenAppTool.exec / tools/screen/AppLauncher.kt open",
+  "args": {
+    "app": "last",
+    "place": "auto"
+  },
+  "result": {
+    "kind": "ok",
+    "json": {
+      "app": "예시 메모",
+      "requested": "auto",
+      "placement": "front",
+      "side_verified": false
+    }
+  }
+}

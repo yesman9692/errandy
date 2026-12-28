@@ -1,0 +1,18 @@
+{
+  "command": "capture",
+  "case": "ok",
+  "description": "화면 저장 정상: 폰이 찍어 갤러리 Pictures/Errandy에 PNG로 저장(사진은 Claude에게 보내지 않는다)",
+  "source": "safety/tools/screen/CaptureTool.kt (docs/spec-alpha6.md 5.5)",
+  "args": {},
+  "result": {
+    "kind": "ok",
+    "json": {
+      "saved": true,
+      "album": "Pictures/Errandy",
+      "file": "Errandy_20261220_153012.png",
+      "width": 1440,
+      "height": 3120,
+      "cropped": false
+    }
+  }
+}

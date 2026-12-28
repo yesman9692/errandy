@@ -1,0 +1,18 @@
+{
+  "command": "wait",
+  "case": "ok_timeout",
+  "description": "시간 안에 조건이 안 됨 — 오류 아님",
+  "source": "tools/screen/ScreenTools.kt WaitTool.exec",
+  "args": {
+    "text": "예시",
+    "gone": false,
+    "timeout_s": 5
+  },
+  "result": {
+    "kind": "ok",
+    "json": {
+      "found": false,
+      "waited_ms": 5012
+    }
+  }
+}

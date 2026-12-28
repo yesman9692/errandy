@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 승인 창·판정 이유·나가는 동작 종류 이름 — 한국어. 영어(기본)는 values/safety_approval_strings.xml과 같은 키. 문구는 옮기기 전(da7d0ab) 그대로. -->
+<resources>
+    <!-- 나가는 동작 종류 이름(OutKind) -->
+    <string name="safety_out_pay">결제·주문</string>
+    <string name="safety_out_money">돈</string>
+    <string name="safety_out_send">보내기</string>
+    <string name="safety_out_post">게시·등록</string>
+    <string name="safety_out_delete">삭제</string>
+    <string name="safety_out_install">설치</string>
+    <string name="safety_out_call">통화</string>
+    <string name="safety_out_account">계정 삭제·초기화</string>
+    <!-- 계획서 범위 종류 이름(PlanItemKind) -->
+    <string name="safety_kind_pay">결제</string>
+    <string name="safety_kind_money">송금</string>
+    <string name="safety_kind_install">설치</string>
+    <string name="safety_kind_call">전화</string>
+    <string name="safety_kind_send">보내기</string>
+    <string name="safety_kind_post">게시</string>
+    <string name="safety_kind_delete">삭제</string>
+
+    <!-- 승인 창 줄 -->
+    <string name="safety_prompt_recipient_label">받는 사람(Claude가 적음)</string>
+    <string name="safety_prompt_content_label">내용</string>
+    <string name="safety_prompt_package_label">패키지</string>
+    <string name="safety_prompt_recipient_unread">받는 사람을 읽지 못했어요 — 화면을 직접 확인하세요</string>
+    <string name="safety_prompt_current_screen">현재 화면</string>
+    <string name="safety_prompt_money_guard">돈이 나갈 수 있는 단추예요</string>
+    <string name="safety_prompt_no_picture">이 화면은 그림을 볼 수 없어요</string>
+    <string name="safety_prompt_kind">[%1$s]</string>
+    <string name="safety_prompt_kind_amount">[%1$s · %2$s]</string>
+    <string name="safety_prompt_out_of_plan">작업 승인 범위 밖: %1$s</string>
+
+    <!-- 왜 여쭙는지(규칙) -->
+    <string name="safety_rule_alarm_dismiss_always">알람 끄기는 항상 승인</string>
+    <string name="safety_rule_intent_high">HIGH 항목은 항상 승인</string>
+    <string name="safety_rule_automation_app">루틴·스마트홈 앱</string>
+    <string name="safety_rule_outbound">나가는 동작(%1$s)</string>
+    <string name="safety_rule_risky">위험 동작</string>
+    <string name="safety_rule_direct_write_mode">직행 도구 승인 모드(K22)</string>
+    <string name="safety_rule_every_click_mode">모든 클릭·입력 승인 모드(K1)</string>
+
+    <!-- 작업 승인 범위 밖 사유 -->
+    <string name="safety_plan_out_not_session">계획을 승인한 세션이 아님</string>
+    <string name="safety_plan_out_app_not_in_plan">계획에 없는 앱</string>
+    <string name="safety_plan_out_kind_not_in_plan">계획에 없는 종류</string>
+    <string name="safety_plan_out_pay_used_up">결제 횟수 소진</string>
+    <string name="safety_plan_out_amount_unread">금액을 셀 수 없음</string>
+    <string name="safety_plan_out_over_cap">계획 상한 %1$s 초과</string>
+    <string name="safety_plan_out_over_total_cap">계획 합계 상한 %1$s 초과</string>
+    <string name="safety_plan_out_currency">계획과 다른 통화(계획은 %1$s)</string>
+    <string name="safety_plan_out_send_used_up">보내기 횟수 소진</string>
+    <string name="safety_plan_out_recipient_unread">받는 사람을 읽지 못함</string>
+    <string name="safety_plan_out_recipient_differs">계획의 받는 사람과 다름</string>
+    <string name="safety_plan_out_post_used_up">게시 횟수 소진</string>
+    <string name="safety_plan_out_delete_used_up">삭제 횟수 소진</string>
+    <string name="safety_plan_out_money_used_up">송금 횟수 소진</string>
+    <string name="safety_plan_out_install_used_up">설치 횟수 소진</string>
+    <string name="safety_plan_out_call_used_up">통화 횟수 소진</string>
+    <string name="safety_plan_out_unplannable">계획에 넣을 수 없는 종류</string>
+</resources>

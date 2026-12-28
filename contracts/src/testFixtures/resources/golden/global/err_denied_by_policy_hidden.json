@@ -1,0 +1,14 @@
+{
+  "command": "global",
+  "case": "err_denied_by_policy_hidden",
+  "description": "차단 앱 화면에서 뒤로(홈만 허용) — detail 없음",
+  "source": "policy/PolicyEngine.kt preflight",
+  "args": {
+    "action": "back"
+  },
+  "result": {
+    "kind": "err",
+    "code": "denied_by_policy",
+    "detail": null
+  }
+}

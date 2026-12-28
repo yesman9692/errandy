@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui_fin_autoblock">If you turned off Auto Blocker to install Errandy, please **turn it back on**. It\'s in Settings › Security and privacy.</string>
+    <string name="ui_fin_undo_title">Undo what you changed to install</string>
+    <string name="ui_fin_play_protect">If you paused Play Protect to install Errandy, please **turn it back on**. It\'s in Play Store › your profile › Play Protect › Settings.</string>
+</resources>

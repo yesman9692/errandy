@@ -1,0 +1,15 @@
+{
+  "command": "calendar_list",
+  "case": "err_range_too_long",
+  "description": "기간 31일 초과 [옛 앱: error 한 문자열 'range_too_long: max 31 days per query', detail 필드 없음]",
+  "source": "direct/DirectArgs.kt parseCalendarRange",
+  "args": {
+    "start": "2026-12-01",
+    "end": "2027-02-01"
+  },
+  "result": {
+    "kind": "err",
+    "code": "range_too_long",
+    "detail": "max 31 days per query"
+  }
+}

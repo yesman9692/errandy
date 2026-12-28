@@ -1,0 +1,9 @@
+# cloudflared 빌드 기록 — tunnel/native/build_cloudflared.py가 쓰고 release 빌드가 대조한다.
+version=2026.12.1
+commit=95a2e917c062e198555acd6c3f541636cbf0010a
+go=1.27.4
+ndk=28.2.13676358
+api=30
+sha256.arm64-v8a=fae69921aac47d09b7250827ae89cdb9622b5ee419bd789d1411cb0a0adb2d32
+sha256.x86_64=b4688835fc5cbc5d6b71afbe4bd1c8b1d299e42d5404d08085f50e34efba7613
+sha256.licenses=06c6747fe0659311d66bd7fd71df0738e38405134b34f3be99286e3f995e256c

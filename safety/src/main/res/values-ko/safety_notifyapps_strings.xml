@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "알림 보기 → 고른 앱만"(spec-claude-judge 22.2, 시안 40) -->
+<resources>
+    <string name="safety_na_title">알림을 보여 줄 앱</string>
+    <string name="safety_na_row">알림을 보여 줄 앱 · %d개</string>
+    <string name="safety_na_picked_only">고른 앱의 알림만 전달돼요</string>
+    <string name="safety_na_none">고른 앱이 없어서 알림이 하나도 전달되지 않아요</string>
+    <string name="safety_na_default">\'Claude가 다룰 앱\'에서 고른 앱과 안드로이드 시스템의 알림만 전달돼요</string>
+    <string name="safety_na_blocked">막은 앱이라 전달되지 않아요</string>
+    <string name="safety_na_group_apps">앱</string>
+    <string name="safety_na_group_blocked">막은 앱</string>
+    <string name="safety_na_will">저장하면 전달돼요</string>
+    <string name="safety_na_wont">저장하면 전달되지 않아요</string>
+    <string name="safety_na_chip_all">전체 %d</string>
+    <string name="safety_na_chip_picked">고름 %d</string>
+    <string name="safety_na_empty_title">\"%s\" 앱이 없어요</string>
+    <string name="safety_na_empty_sub">이름을 다시 확인해 주세요</string>
+    <string name="safety_na_footer_new">새로 설치한 앱은 고르기 전까지 전달되지 않아요</string>
+    <string name="safety_na_footer_add">앱을 더할 때는 지문을 한 번 받아요</string>
+    <string name="safety_na_footer_remove">빼기만 하면 지문 없이 저장돼요</string>
+    <string name="safety_na_save_add">지문으로 저장 · %d개 추가</string>
+    <string name="safety_na_save_remove">저장 · %d개 뺌</string>
+    <string name="safety_na_save_both">지문으로 저장 · %d개 바뀜</string>
+    <string name="safety_na_bio">알림을 보여 줄 앱 저장</string>
+    <string name="safety_na_bio_sub">%s의 알림을 Claude에게 전달</string>
+    <string name="safety_audit_notify_add">알림을 보여 줄 앱에 더함: %s</string>
+</resources>

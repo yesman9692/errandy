@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- :tunnel 매니페스트 — 이 모듈의 서비스·액티비티·권한은 여기에 선언한다(빌드가 :app과 합친다, 설계서 7.3). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
+</manifest>

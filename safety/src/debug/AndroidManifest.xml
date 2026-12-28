@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 개발판 전용(공개판에는 합쳐지지 않는다): 상주 알림 [5초 뒤 화면 구조 저장] 단추의 수신기. 내보내지 않고(exported=false) 명시적 구성요소로만 부른다 - API 30~32에서도 다른 앱이 방송할 수 없다(재심사 2 M-9). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <receiver android:name="io.github.yesman9692.errandy.safety.DumpLaterReceiver" android:exported="false" />
+        <!-- 개발판 전용 그림 미리보기: 가짜 자료로 그리기만 한다. adb shell만 가진 DUMP 권한으로 막아 다른 앱이 띄우지 못한다 -->
+        <activity android:name="io.github.yesman9692.errandy.safety.ui.policy.ApprovalPreviewActivity" android:exported="true" android:permission="android.permission.DUMP" android:theme="@style/Safety.Sheet" android:excludeFromRecents="true" />
+    </application>
+</manifest>

@@ -1,0 +1,14 @@
+{
+  "command": "wait",
+  "case": "err_bad_args_no_text",
+  "description": "text 없음",
+  "source": "tools/screen/ScreenTools.kt WaitTool.exec",
+  "args": {
+    "gone": false
+  },
+  "result": {
+    "kind": "err",
+    "code": "bad_args",
+    "detail": "text (the text to wait for) is required"
+  }
+}

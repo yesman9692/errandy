@@ -1,0 +1,14 @@
+{
+  "command": "media",
+  "case": "err_invalid_args_action",
+  "description": "action 값이 틀림 [옛 앱: error 한 문자열 'invalid_args: action must be play|pause|next|previous|now_playing', detail 필드 없음]",
+  "source": "direct/DirectArgs.kt parseMedia",
+  "args": {
+    "action": "stop"
+  },
+  "result": {
+    "kind": "err",
+    "code": "invalid_args",
+    "detail": "action must be play|pause|next|previous|now_playing"
+  }
+}

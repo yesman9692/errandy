@@ -1,0 +1,14 @@
+{
+  "command": "tap",
+  "case": "err_denied_by_policy_own_sensitive",
+  "description": "폰비서(자기 앱) 화면의 사람 전용 단추 (원문 문장의 사람 이름을 '사용자'로 바꿈)",
+  "source": "tools/screen/OwnGuard.kt requireOperable",
+  "args": {
+    "index": 3
+  },
+  "result": {
+    "kind": "err",
+    "code": "denied_by_policy",
+    "detail": "A person-only button inside Errandy (the user must tap it themselves)"
+  }
+}

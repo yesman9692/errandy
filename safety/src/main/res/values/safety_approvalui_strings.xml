@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- approvalui — 영어(기본). 한국어는 values-ko/safety_approvalui_strings.xml과 같은 키. -->
+<resources>
+    <string name="safety_ui_timer_secs">%1$d s</string>
+    <string name="safety_ui_timer_auto_deny">Auto-declines in %1$s</string>
+    <string name="safety_ui_chip_needs_check">Needs a check</string>
+    <string name="safety_ui_chip_fingerprint">Fingerprint needed</string>
+    <string name="safety_ui_chip_tap_approve">Approve with a tap</string>
+    <string name="safety_ui_chip_looser">Looser</string>
+    <string name="safety_ui_chip_tighter">Tighter</string>
+    <string name="safety_ui_amount_pay">Payment amount</string>
+    <string name="safety_ui_amount_money">Transfer amount</string>
+    <string name="safety_ui_amount_aside">Read from the on-screen button</string>
+    <string name="safety_ui_amount_unread_title">Couldn\'t read the amount</string>
+    <string name="safety_ui_amount_unread_body">Please check the screen yourself</string>
+    <string name="safety_ui_recipient">Recipient</string>
+    <string name="safety_ui_guard_read">What the screen shows</string>
+    <string name="safety_ui_recipient_aside">Name Claude wrote</string>
+    <string name="safety_ui_recipient_unread_title">Couldn\'t read the recipient</string>
+    <string name="safety_ui_recipient_unread_body">Please check the screen yourself</string>
+    <string name="safety_ui_out_of_plan_label">Outside the approved plan</string>
+    <string name="safety_ui_out_of_plan_body">%1$s — so I\'m asking separately</string>
+    <string name="safety_ui_content">Content</string>
+    <string name="safety_ui_deny_why">Reason if you decline</string>
+    <string name="safety_ui_deny_why_aside">optional</string>
+    <plurals name="safety_ui_count_times">
+        <item quantity="one">%1$d time</item>
+        <item quantity="other">%1$d times</item>
+    </plurals>
+    <string name="safety_ui_scope_head_pay">Payment · %1$s</string>
+    <string name="safety_ui_scope_head_money">Transfer · %1$s</string>
+    <string name="safety_ui_scope_head_install">Install · %1$s</string>
+    <string name="safety_ui_scope_head_call">Call · %1$s</string>
+    <string name="safety_ui_scope_head_send">%1$s · %2$s</string>
+    <string name="safety_ui_scope_head_post">Post · %1$s</string>
+    <string name="safety_ui_scope_head_delete">Delete · %1$s</string>
+    <string name="safety_ui_scope_main_pay">Up to %1$s in total · %2$s</string>
+    <string name="safety_ui_scope_main_money">Up to %1$s · %2$s</string>
+    <plurals name="safety_ui_scope_main_install">
+        <item quantity="one">%1$d app</item>
+        <item quantity="other">%1$d apps</item>
+    </plurals>
+    <string name="safety_ui_scope_main_call">To \'%1$s\'</string>
+    <string name="safety_ui_scope_main_send_any">To anyone</string>
+    <string name="safety_ui_scope_main_send_to">To \'%1$s\'</string>
+    <string name="safety_ui_name_chip">This is the name Claude wrote</string>
+    <string name="safety_ui_scope_note_install">I\'ll tell you the name of each installed app in a notification and the log</string>
+    <string name="safety_ui_scope_note_call">I only check that the name or number on screen matches.</string>
+    <string name="safety_ui_settings_chip">Settings change request</string>
+    <string name="safety_ui_settings_headline">Here\'s what will change</string>
+    <string name="safety_ui_settings_fin_rest">Balances, transaction history and sign-in screens could end up in your Claude conversation. Claude decides whether a button sends money. If it misreads, it may press without asking.</string>
+    <string name="safety_ui_settings_source_assistant">Claude\'s request · connected device %1$s</string>
+    <string name="safety_ui_settings_source_self">Changed by you</string>
+    <string name="safety_ui_settings_confirm_label">Confirm separately</string>
+    <plurals name="safety_ui_settings_apply_many">
+        <item quantity="one">Applying with your fingerprint changes %1$d line at once.</item>
+        <item quantity="other">Applying with your fingerprint changes %1$d lines at once.</item>
+    </plurals>
+    <string name="safety_ui_settings_ends_plan">The plan approval that is active now will end.</string>
+    <string name="safety_ui_settings_apply_ends_plan">Applying with your fingerprint ends the plan approval that is active now.</string>
+    <string name="safety_ui_settings_reason_ref">Reason Claude wrote · for reference — it doesn\'t change the scope</string>
+    <string name="safety_ui_scope_payee">To: %1$s</string>
+    <string name="safety_ui_scope_payee_unset">Payee: not set</string>
+    <string name="safety_ui_chip_risk">Risky</string>
+    <string name="safety_fp_warn_all_head">Money can leave without a single fingerprint</string>
+    <string name="safety_fp_warn_all_body">All fingerprints are turned off. **Claude can also change the plan by itself.** You are not asked even if the recipient or the amount changes.\n\nIf Claude misreads the screen or is fooled by text on it, **a different amount can go to a different person without you noticing.** Money that has left is hard to get back.</string>
+    <string name="safety_fp_warn_all_footer">The home screen keeps showing this while it is off. Emergency stop and app blocking stay as they are.</string>
+    <string name="safety_fp_warn_all_confirm">I understand Claude can change the plan and send money without a fingerprint</string>
+    <string name="safety_fp_warn_both_body">No fingerprint at the start or when money leaves. **Nothing is asked within the first plan.**\n\nIf Claude misreads the screen or is fooled by text on it, **the first plan itself can be wrong, and money then leaves as that wrong plan says.** Money that has left is hard to get back.</string>
+    <string name="safety_fp_warn_both_footer">Changing the plan or filing a new one within 60 minutes still asks for a fingerprint. The home screen keeps showing this while it is off. Emergency stop and app blocking stay as they are.</string>
+    <string name="safety_fp_warn_both_confirm">I understand money can leave without a single fingerprint</string>
+    <string name="safety_fp_warn_money_head">You may not see money leave</string>
+    <string name="safety_fp_warn_money_body">If Claude answers that the recipient matches and the amount is within the plan, **it presses right away without asking for a fingerprint.**\n\nIf Claude misreads the screen or is fooled by text on it, **a different amount can go to a different person without you noticing.** Money that has left is hard to get back.</string>
+    <string name="safety_fp_warn_money_footer">A different recipient, a larger amount or no plan still asks for a fingerprint. Emergency stop and app blocking stay as they are.</string>
+    <string name="safety_fp_warn_money_confirm">I understand money can leave without a fingerprint</string>
+    <string name="safety_fp_warn_start_head">You may not see what is started</string>
+    <string name="safety_fp_warn_start_body">Even with payments, messages, posts, deletions, installs or calls, **it starts right away without the plan window.** The plan is kept in the log.\n\nIf Claude misunderstands you or is fooled by text on the screen, **it can do things you did not ask for.**</string>
+    <string name="safety_fp_warn_start_footer">Changing the plan or filing a new one within 60 minutes still asks for a fingerprint. The final pay button stays as you chose. Emergency stop and app blocking stay as they are.</string>
+    <string name="safety_fp_warn_start_confirm">I understand errands start without the plan window</string>
+    <string name="safety_fp_warn_plan_head">You may not notice when the plan changes</string>
+    <string name="safety_fp_warn_plan_body">The start fingerprint is off, so turning this off too means **Claude changes the plan by itself and carries on.** The changed plan is kept in the log.\n\nIf Claude is fooled by text on the screen, **it can send to someone else or do things you did not ask for.**</string>
+    <string name="safety_fp_warn_plan_footer">The final pay button stays as you chose. Emergency stop and app blocking stay as they are.</string>
+    <string name="safety_fp_warn_plan_confirm">I understand Claude can change the plan by itself</string>
+    <string name="safety_fp_warn_not_asked">If you didn\'t ask for this, decline it.</string>
+</resources>

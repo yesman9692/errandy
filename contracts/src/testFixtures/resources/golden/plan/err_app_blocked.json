@@ -1,0 +1,34 @@
+{
+  "command": "plan",
+  "case": "err_app_blocked",
+  "description": "계획의 앱이 설치돼 있으나 허용하지 않음",
+  "source": "tools/PlanTool.kt PlanTool.run",
+  "args": {
+    "title": "예시 주문",
+    "steps": [
+      "예시 앱 열기",
+      "장바구니 결제",
+      "주문 확인 메시지 보내기"
+    ],
+    "apps": [
+      "예시 은행"
+    ],
+    "pay": {
+      "app": "예시 은행",
+      "max": "1000",
+      "currency": "KRW"
+    },
+    "send": [
+      {
+        "app": "예시 메신저",
+        "to": "예시 대화방",
+        "count": 1
+      }
+    ]
+  },
+  "result": {
+    "kind": "err",
+    "code": "app_blocked",
+    "detail": null
+  }
+}

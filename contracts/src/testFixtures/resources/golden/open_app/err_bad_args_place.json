@@ -1,0 +1,15 @@
+{
+  "command": "open_app",
+  "case": "err_bad_args_place",
+  "description": "place 값이 틀림",
+  "source": "tools/screen/ScreenTools.kt OpenAppTool.exec / tools/screen/AppLauncher.kt open",
+  "args": {
+    "app": "예시 메모",
+    "place": "middle"
+  },
+  "result": {
+    "kind": "err",
+    "code": "bad_args",
+    "detail": "place must be auto/side/front"
+  }
+}

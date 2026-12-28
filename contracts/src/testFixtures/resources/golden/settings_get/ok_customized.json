@@ -1,0 +1,29 @@
+{
+  "command": "settings_get",
+  "case": "ok_customized",
+  "description": "[M0 제안 꼴] 함께하기에서 K1만 사람이 everything으로 바꿈 — customized에 그 키",
+  "source": "spec v1 3.11·3.12 (새 명령 — 옛 코드엔 없음, 꼴은 M0 제안)",
+  "args": {},
+  "result": {
+    "kind": "ok",
+    "json": {
+      "level": "together",
+      "customized": [
+        "K1"
+      ],
+      "settings": {
+        "K1": "everything",
+        "K2": "default",
+        "K7": "on",
+        "K8": "on",
+        "K31": "off",
+        "K33": "off",
+        "K34": "on",
+        "K35": "off","K36":"user","K37":"on","K38":"on",
+        "K22": "default",
+        "K21": "off"
+      },
+      "allowed_app_count": 7
+    }
+  }
+}

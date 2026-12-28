@@ -1,0 +1,25 @@
+{
+  "command": "plan",
+  "case": "marker_plan_rejected_scope_empty",
+  "description": "pay·send·post·delete·money·install·call이 모두 없음(범위 없는 계획) — [M0 갱신] V-FR-054 범위 추가 반영",
+  "source": "tools/PlanTool.kt PlanSchema.parse",
+  "args": {
+    "title": "예시",
+    "steps": [
+      "예시"
+    ],
+    "apps": [
+      "예시 쇼핑"
+    ]
+  },
+  "result": {
+    "kind": "ok",
+    "json": {
+      "plan_rejected": true,
+      "key": "scope",
+      "reason": "empty",
+      "message": "Nothing to approve here: start without a plan."
+    },
+    "marker": "plan_rejected"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "command": "alarm_set",
+  "case": "ok",
+  "description": "알람 요청(시계 앱이 만들었는지는 확인 못 함)",
+  "source": "tools/direct/ClockTools.kt AlarmSetTool.run",
+  "args": {
+    "hour": 7,
+    "minute": 30
+  },
+  "result": {
+    "kind": "ok",
+    "json": {
+      "requested": true,
+      "note": "The request was sent to the clock app. The phone cannot confirm that it was created."
+    }
+  }
+}

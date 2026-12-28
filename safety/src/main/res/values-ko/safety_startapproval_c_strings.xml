@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 시작 승인 개편 묶음 C가 시안 21·22에서 더한 글. 앱 글에서 이름은 "Errandy"다. -->
+<resources>
+    <string name="safety_sa_c_label_payee">받는 분</string>
+    <string name="safety_sa_c_cap_chip">승인하신 한도 %1$s</string>
+    <string name="safety_sa_c_see_hold">누르는 동안</string>
+    <string name="safety_sa_c_see_release">손을 떼면 돌아가요</string>
+    <plurals name="safety_sa_c_see_release_tb">
+        <item quantity="other">%1$d초 뒤 돌아가요</item>
+    </plurals>
+    <string name="safety_sa_c_see_desc">누르는 동안 이 창 뒤의 화면을 보여 줘요</string>
+</resources>

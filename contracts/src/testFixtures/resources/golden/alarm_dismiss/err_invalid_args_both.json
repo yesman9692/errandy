@@ -1,0 +1,16 @@
+{
+  "command": "alarm_dismiss",
+  "case": "err_invalid_args_both",
+  "description": "label과 시각을 함께 줌 [옛 앱: error 한 문자열 'invalid_args: give either label or hour+minute, not both', detail 필드 없음]",
+  "source": "direct/DirectArgs.kt parseAlarmDismiss",
+  "args": {
+    "label": "예시 알람",
+    "hour": 7,
+    "minute": 30
+  },
+  "result": {
+    "kind": "err",
+    "code": "invalid_args",
+    "detail": "give either label or hour+minute, not both"
+  }
+}

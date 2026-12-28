@@ -1,0 +1,20 @@
+{
+  "command": "settings_request",
+  "case": "err_busy",
+  "description": "설정 변경 창이 이미 떠 있음(한 번에 하나)",
+  "source": "spec v1 3.11·3.12 (새 명령 — 옛 코드엔 없음, 꼴은 M0 제안)",
+  "args": {
+    "changes": [
+      {
+        "key": "K36",
+        "value": "errandy"
+      }
+    ],
+    "reason": "예시"
+  },
+  "result": {
+    "kind": "err",
+    "code": "busy",
+    "detail": null
+  }
+}

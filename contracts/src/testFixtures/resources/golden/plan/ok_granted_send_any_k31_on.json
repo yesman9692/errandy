@@ -1,0 +1,37 @@
+{
+  "command": "plan",
+  "case": "ok_granted_send_any_k31_on",
+  "description": "[M0 갱신] 받는 사람 제한 없는 보내기 — K31(받는 사람 없는 보내기 범위)을 사람이 켰을 때만 승인(설계서 V-FR-030). 기본(K31 끔)은 marker_plan_rejected_send_no_to",
+  "source": "tools/PlanTool.kt PlanTool.run",
+  "args": {
+    "title": "예시 공지",
+    "steps": [
+      "공지 보내기"
+    ],
+    "apps": [
+      "예시 메신저"
+    ],
+    "send": [
+      {
+        "app": "예시 메신저",
+        "count": 2
+      }
+    ]
+  },
+  "result": {
+    "kind": "ok",
+    "json": {
+      "granted": true,
+      "expires_in_s": 3600,
+      "scope": {
+        "apps": 1,
+        "send": [
+          {
+            "count": 2,
+            "to_limited": false
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- screens — 영어(기본). 한국어는 values-ko/safety_screens_strings.xml과 같은 키. -->
+<resources>
+    <string name="safety_common_save">Save</string>
+    <string name="safety_common_cancel">Cancel</string>
+    <string name="safety_common_auth_failed">Couldn\'t verify you</string>
+    <string name="safety_common_auth_needed">Verification is needed</string>
+    <string name="safety_common_check_confirms">Please tick every warning confirmation box to apply</string>
+    <string name="safety_bl_title">Apps Claude can use</string>
+    <string name="safety_bl_title_pick">Choose the apps Claude can use</string>
+    <string name="safety_bl_intro">Claude can see and use only the apps you check. Unchecked apps send it neither screens nor notifications.</string>
+    <string name="safety_bl_search_hint">Search apps by name</string>
+    <string name="safety_bl_group_apps">Apps</string>
+    <string name="safety_bl_footer_note">Newly installed apps stay blocked until you allow them</string>
+    <string name="safety_bl_hidden_label">Hidden from Claude</string>
+    <string name="safety_bl_status_fin">Finance, payment or authentication app — it\'s open</string>
+    <string name="safety_bl_status_susp">Looks like a finance app · blocked</string>
+    <string name="safety_bl_status_new">Newly added</string>
+    <string name="safety_bl_chip_all">All %1$d</string>
+    <string name="safety_bl_chip_allowed">Allowed %1$d</string>
+    <string name="safety_bl_save_add">Save with fingerprint · add %1$d</string>
+    <string name="safety_bl_fin_body">Balances, transaction history and sign-in screens could end up in your Claude conversation (and the remote connection). Claude decides whether a button sends money. If it misreads, it may press without asking.</string>
+    <string name="safety_bl_confirm_needed">Please tick the confirmation box</string>
+    <string name="safety_bl_saved">Saved</string>
+    <string name="safety_bl_more_apps">and %1$d more</string>
+    <string name="safety_bl_bio_save">Save the apps Claude can use</string>
+    <string name="safety_blocklist_temp_task">Allowed for this task</string>
+    <string name="safety_blocklist_temp_today">Allowed until %1$s</string>
+    <string name="safety_blocklist_make_permanent">Keep allowing</string>
+    <string name="safety_bl_group_fin">Finance, payment and sign-in apps</string>
+    <string name="safety_bl_group_fin_note">Not included in Select all. Pick them one by one.</string>
+    <string name="safety_bl_chip_risk">Risky</string>
+    <string name="safety_bl_chip_fin">Finance %1$d</string>
+    <string name="safety_bl_select_all">Select all</string>
+    <string name="safety_bl_deselect_all">Deselect all</string>
+    <string name="safety_bl_select_shown">Select all shown</string>
+    <string name="safety_bl_deselect_shown">Deselect all shown</string>
+    <string name="safety_bl_count_picked">%2$d of %1$d picked</string>
+    <string name="safety_bl_count_note">Financial apps aren\'t counted</string>
+    <string name="safety_bl_count_shown">%2$d of %1$d shown picked</string>
+    <string name="safety_bl_status_susp_open">Looks like a finance app</string>
+    <string name="safety_bl_status_will">Claude can use it after you save</string>
+    <string name="safety_bl_status_will_permanent">Will stay allowed after you save</string>
+    <string name="safety_bl_undo">Undo</string>
+    <string name="safety_bl_save_removed">Save · remove %1$d</string>
+    <string name="safety_bl_save_fp_changed">Save with fingerprint · %1$d changed</string>
+    <string name="safety_bl_save_changed">Save · %1$d changed</string>
+    <string name="safety_bl_save_failed">Couldn\'t save. Try again</string>
+    <string name="safety_bl_sheet_once">One fingerprint</string>
+    <plurals name="safety_bl_sheet_title_both">
+        <item quantity="one">Allows %1$d new app and keeps %2$d for good</item>
+        <item quantity="other">Allows %1$d new apps and keeps %2$d for good</item>
+    </plurals>
+    <plurals name="safety_bl_sheet_title_add">
+        <item quantity="one">Allows %1$d new app</item>
+        <item quantity="other">Allows %1$d new apps</item>
+    </plurals>
+    <plurals name="safety_bl_sheet_title_perm">
+        <item quantity="one">Keeps %1$d app for good</item>
+        <item quantity="other">Keeps %1$d apps for good</item>
+    </plurals>
+    <string name="safety_bl_sheet_title_blocks">", blocks %1$d"</string>
+    <plurals name="safety_bl_sheet_fin_title">
+        <item quantity="one">Claude will see and use %1$d finance, payment or sign-in app</item>
+        <item quantity="other">Claude will see and use %1$d finance, payment or sign-in apps</item>
+    </plurals>
+    <string name="safety_bl_sheet_note_susp">looks like finance</string>
+    <string name="safety_bl_sheet_note_perm">now always</string>
+    <plurals name="safety_bl_sheet_others">
+        <item quantity="one">%1$d other app</item>
+        <item quantity="other">%1$d other apps</item>
+    </plurals>
+    <plurals name="safety_bl_sheet_blocked">
+        <item quantity="one">%1$d app blocked</item>
+        <item quantity="other">%1$d apps blocked</item>
+    </plurals>
+    <string name="safety_bl_sheet_period">How long should the new finance apps be allowed?</string>
+    <string name="safety_bl_sheet_note_temp">Blocked again on its own when it ends. Other apps stay allowed.</string>
+    <string name="safety_bl_sheet_note_perm_apps">Apps switched to always are not affected.</string>
+    <string name="safety_bl_sheet_note_always">Allowed until you change it.</string>
+    <plurals name="safety_bl_sheet_confirm">
+        <item quantity="one">I understand that Claude will see and use %1$d finance app</item>
+        <item quantity="other">I understand that Claude will see and use %1$d finance apps</item>
+    </plurals>
+    <string name="safety_bl_sheet_ok">Save with fingerprint</string>
+    <string name="safety_bl_first">We picked apps for maps, calendar, alarms and phone settings. We\'ll ask when Claude needs another app.</string>
+    <string name="safety_bl_first_none">No apps picked yet. Choose the apps Claude can see.</string>
+    <string name="safety_bl_web_note">Claude can also see sites you\'re signed in to</string>
+    <string name="safety_bl_own_state">Always on</string>
+    <string name="safety_bl_own_note">You can ask Claude to add apps or change the level. Changes need your fingerprint.</string>
+    <string name="safety_bl_set_n">Use these %1$d</string>
+    <string name="safety_bl_set_mixed">Use apps: %1$d · system items: %2$d</string>
+    <string name="safety_bl_set_sys">Use system items: %1$d</string>
+    <string name="safety_bl_set_zero">Continue with no apps</string>
+    <string name="safety_bl_sys_head">System items: %1$d</string>
+    <string name="safety_bl_sys_picked">%1$d picked</string>
+    <string name="safety_bl_sys_none">None picked</string>
+    <string name="safety_bl_sys_item">System item</string>
+    <string name="safety_bl_save_none">Nothing changed</string>
+    <string name="safety_bl_save_both">Save with fingerprint · add %1$d, remove %2$d</string>
+</resources>

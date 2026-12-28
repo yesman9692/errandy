@@ -1,0 +1,18 @@
+{
+  "command": "wait",
+  "case": "ok_gone",
+  "description": "gone=true: 글자가 사라짐 — index·kind 없음",
+  "source": "tools/screen/ScreenTools.kt WaitTool.exec",
+  "args": {
+    "text": "불러오는 중",
+    "gone": true,
+    "timeout_s": 10
+  },
+  "result": {
+    "kind": "ok",
+    "json": {
+      "found": true,
+      "waited_ms": 2410
+    }
+  }
+}

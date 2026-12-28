@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 연결(OAuth) 웹 페이지 글(영어, 기본). :auth는 리소스를 못 가지므로 :app이 맡는다. 키 = app_auth_<AuthText 이름 소문자>.
+     **굵게**는 페이지가 <b>로 바꾼다. 폰 화면 이름(phone_*)은 폰의 같은 이름과 맞아야 한다(docs/spec-i18n.md T-12). -->
+<resources>
+    <string name="app_auth_start_title">Connect to Errandy</string>
+    <string name="app_auth_start_intro">This is a connection request that will return to **%1$s**.</string>
+    <string name="app_auth_start_steps">Remember the **4 digits** below, then press the button. An approval window will open on your phone. Please enter these digits there. If you forget them, come back to this page to see them again.</string>
+    <string name="app_auth_start_button">Show approval window on phone</string>
+    <string name="app_auth_start_note">If you didn\'t start this connection yourself, please close this page.</string>
+    <string name="app_auth_wait_title">Please approve on your phone</string>
+    <string name="app_auth_wait_body">On your phone, enter the digits below in the **%1$s** window (notification) and approve with your fingerprint. This page continues by itself once you approve.</string>
+    <string name="app_auth_wait_left">About %1$d seconds left</string>
+    <string name="app_auth_wait_lost">**Did the approval window disappear?** Check the digits, then press the button below. You can also open Errandy on your phone to continue.</string>
+    <string name="app_auth_wait_lost_nobtn">**Did the approval window disappear?** Check the digits, then open Errandy on your phone to continue.</string>
+    <string name="app_auth_wait_again">Show approval window again</string>
+    <string name="app_auth_failed_title">Couldn\'t connect</string>
+    <string name="app_auth_failed_body">The request wasn\'t approved, it timed out, or the digits were wrong three times. Wait about a minute, then start the connection again from Claude.</string>
+    <string name="app_auth_failed_back">Back to the app</string>
+    <string name="app_auth_cannot_connect_title">Can\'t connect</string>
+    <string name="app_auth_refuse_bad_request">The request is malformed (invalid_request).</string>
+    <string name="app_auth_refuse_unknown_client">Unknown app (invalid_client). Please remove the connection in the app and add it again. If it still fails, choose dynamic client registration (DCR) in the client settings.</string>
+    <string name="app_auth_refuse_redirect">The return address isn\'t on the allowed list (invalid_request).</string>
+    <string name="app_auth_later_title">Please try again later</string>
+    <string name="app_auth_later_busy_title">An earlier request is still waiting</string>
+    <string name="app_auth_later_busy">**If you started it**, open Errandy on your phone and tap **A connection request is waiting**. The digits are on the browser page where you started that request.</string>
+    <string name="app_auth_later_busy_2">**If you closed that page or don\'t recognize the request**, decline it in the approval window, then start again from Claude after 1 minute.</string>
+    <plurals name="app_auth_later_busy_3">
+        <item quantity="one">If you do nothing, you can try again in about %1$d minute.</item>
+        <item quantity="other">If you do nothing, you can try again in about %1$d minutes.</item>
+    </plurals>
+    <string name="app_auth_later_cooldown">A request just ended without approval, so there\'s a short wait. Start again from Claude in about %1$d seconds.</string>
+    <string name="app_auth_later_limited">The approval window was shown too often. Please try again in 10 minutes.</string>
+    <string name="app_auth_later_crowded">Too many connection requests came in at once. Please start the connection again in the app in a few minutes.</string>
+    <string name="app_auth_closed_title">Please turn on \"%1$s\" on your phone</string>
+    <string name="app_auth_closed_body">In the Errandy app on your phone, press \"%1$s\", then refresh this page within 5 minutes.</string>
+    <string name="app_auth_full_title">No room for more devices</string>
+    <string name="app_auth_full_body">In the Errandy app on your phone, disconnect one under \"%1$s\", then try again (up to %2$d).</string>
+    <string name="app_auth_expired_title">Time ran out</string>
+    <string name="app_auth_expired_body">Please start the connection again from the beginning in the app.</string>
+    <string name="app_auth_phone_request">New connection request</string>
+    <string name="app_auth_phone_accept">Accept a new device</string>
+    <string name="app_auth_phone_devices">Connected devices</string>
+    <string name="app_auth_default_device_name">Unnamed device</string>
+</resources>

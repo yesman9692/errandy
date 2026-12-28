@@ -1,0 +1,14 @@
+{
+  "command": "scroll",
+  "case": "err_bad_args_direction",
+  "description": "direction이 up/down/left/right가 아님",
+  "source": "tools/screen/ScreenTools.kt ScrollTool.exec",
+  "args": {
+    "direction": "sideways"
+  },
+  "result": {
+    "kind": "err",
+    "code": "bad_args",
+    "detail": "direction must be up/down/left/right"
+  }
+}

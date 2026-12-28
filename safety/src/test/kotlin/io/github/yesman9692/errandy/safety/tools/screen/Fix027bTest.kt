@@ -1,0 +1,225 @@
+package io.github.yesman9692.errandy.safety.tools.screen
+
+import io.github.yesman9692.errandy.safety.text.TestTexts
+import io.github.yesman9692.errandy.safety.policy.DefaultBlockList
+import io.github.yesman9692.errandy.safety.policy.Env
+import io.github.yesman9692.errandy.safety.policy.PackageNames
+import io.github.yesman9692.errandy.safety.policy.ProtectedScreens
+import io.github.yesman9692.errandy.safety.policy.SuspiciousAppScanner
+import io.github.yesman9692.errandy.safety.policy.ToolNames
+import io.github.yesman9692.errandy.safety.policy.runSuspend
+import io.github.yesman9692.errandy.safety.tools.Risk
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** 0.2.7 적대적 검수 반영 시험: C-1~3, H-1·2·4, M-1~8. */
+class Fix027bTest {
+    private val bank = "com.kbstar.kbbank"
+    private val talk = "com.kakao.talk"
+    private val launcher = "com.sec.android.app.launcher"
+
+    private class Scene2(
+        override val visiblePackages: List<String> = listOf("com.kakao.talk"),
+        override val protectedHit: Boolean = false, override val recentsScreen: Boolean = false,
+    ) : SceneFacts {
+        override val unknownApp: Boolean = false
+        override val noticePanelOpen: Boolean = false
+        override val primaryPackage: String? get() = visiblePackages.firstOrNull()
+    }
+    private open class N(val connected: Boolean = true) : NoticeInfo {
+        override fun activeBlocked() = false; override fun blockedRecently(withinMs: Long) = false
+        override fun listenerConnected() = connected
+    }
+    private fun code(block: () -> Unit): String? = try { block(); null } catch (e: ToolException) { e.code }
+    private fun auth(e: Env, a: Auth, n: NoticeInfo = N()): Boolean = runSuspend { authorizeWith(e.engine, a, n, {}, TestTexts.ko) { a.scene } }
+
+    // ---------- C-3: 패키지 키는 정규화한 모양(소문자)이어야 한다 ----------
+
+    @Test fun lotteCardPackageIsBlocked() {
+        assertTrue(DefaultBlockList.matches(PackageNames.normalize("com.lcacApp")!!))
+        assertTrue(DefaultBlockList.matches("com.lcacapp"))
+    }
+
+    // ---------- H-2: 금융 의심 낱말·기본 목록 확장 ----------
+    @Test fun newFinanceKeywordsAndDefaultAppsAreSuspicious() {
+        for ((pkg, label) in listOf(
+            "com.foo.app" to "Crypto Trader", "com.foo.app" to "My Invest", "com.foo.app" to "코인 시세", "com.foo.app" to "거래소", "com.foo.app" to "머니", "com.foo.app" to "주식 앱",
+            "com.foo.app" to "지갑", "com.foo.app" to "Remit Now", "com.foo.app" to "Stock Pro", "com.foo.broker" to "x", "com.foo.app" to "Exchange",
+        )) assertTrue("$pkg $label", SuspiciousAppScanner.evaluate(pkg, label).suspicious)
+        for (pkg in listOf("com.commbank.netbank", "com.anz.android.gomoney", "au.com.nab.mobile", "com.westpac.bank", "au.com.ingdirect.android", "au.com.bankwest.mobile",
+            "com.transferwise.android", "com.revolut.revolut", "com.coinbase.android", "com.binance.dev", "coinone.co.kr.official", "com.korbit.exchange", "com.samsung.android.samsungpass"))
+            assertTrue(pkg, DefaultBlockList.matches(pkg))
+        assertFalse(SuspiciousAppScanner.evaluate("com.google.android.deskclock", "Clock").suspicious)
+        assertFalse(SuspiciousAppScanner.evaluate(talk, "카카오톡").suspicious)
+    }
+
+    // ---------- M-3·M-8: 돈·약정 낱말 (개정 6: 낱말 부분 일치 대신 단추 이름 판정 - OutboundRulesTest가 예시표 전체를 돈다) ----------
+
+    // ---------- H-1: 전화·연락처·메시지 앱의 밀기 ----------
+
+    @Test fun backActionDetection() {
+        assertTrue(ToolNames.isBackAction(JSONObject().put("action", "back")))
+        assertFalse(ToolNames.isBackAction(JSONObject().put("action", "back").put("name", "home")))
+        assertFalse(ToolNames.isBackAction(JSONObject().put("action", "home")))
+    }
+
+    // ---------- C-2: 차단 앱을 다른 길로 열기 ----------
+    private val labels = setOf("kb스타뱅킹", "토스", "kb pay")
+
+    @Test fun launcherShareSheetRecentsRejectBlockedAppNames() {
+        assertTrue(LaunchSurfaces.rejectsClick(launcher, "KB스타뱅킹", labels))
+        assertTrue("알림 꼬리·대소문자", LaunchSurfaces.rejectsClick(launcher, "kb스타뱅킹, 새 알림 1개", labels))
+        assertTrue("공유 시트", LaunchSurfaces.rejectsClick("android", "토스", labels))
+        assertTrue(LaunchSurfaces.rejectsClick("com.android.intentresolver", "KB Pay", labels))
+        assertTrue(LaunchSurfaces.rejectsClick("com.samsung.android.app.sharelive", "토스", labels))
+        assertFalse("일반 앱 화면은 해당 없음", LaunchSurfaces.rejectsClick(talk, "토스", labels))
+        assertFalse("차단 앱 이름이 없는 줄", LaunchSurfaces.rejectsClick(launcher, "Chrome", labels))
+        assertFalse(LaunchSurfaces.rejectsClick(launcher, "", labels))
+        assertFalse(LaunchSurfaces.rejectsClick(launcher, null, labels))
+    }
+
+    @Test fun typingBlockedAppNameIntoLauncherSearchOrAssistantIsRejected() {
+        assertTrue(LaunchSurfaces.rejectsTyped("com.google.android.googlequicksearchbox", "토스 열어줘", labels))
+        assertTrue(LaunchSurfaces.rejectsTyped(launcher, "kb스타뱅킹", labels))
+        assertFalse(LaunchSurfaces.rejectsTyped(talk, "토스 얘기", labels))
+        assertFalse(LaunchSurfaces.rejectsTyped(launcher, "날씨", labels))
+    }
+
+    @Test fun bounceWhenBlockedAppAppearsAfterAction() {
+        val blocked = { p: String -> p == bank }
+        assertTrue(PostActionGuard.shouldBounce(Scene2(listOf(bank)), blocked))
+        assertTrue("분할 화면에 같이 보여도", PostActionGuard.shouldBounce(Scene2(listOf(talk, bank)), blocked))
+        assertFalse(PostActionGuard.shouldBounce(Scene2(listOf(talk)), blocked))
+        assertFalse(PostActionGuard.shouldBounce(Scene2(emptyList()), blocked))
+    }
+
+    // ---------- C-1·M-2: 스크린샷 칠하기 ----------
+    @Test fun screenshotMasksClaudeOwnAndKeyboardWindows() {
+        val claudePopup = Box(100, 200, 900, 900)
+        val own = Box(0, 0, 200, 200)
+        val ime = Box(0, 1600, 1080, 2340)
+        val boxes = ShotMask.maskBoxes(
+            listOf("com.anthropic.claude" to claudePopup, talk to Box(0, 0, 1080, 2340), SystemProtection.OWN_PACKAGE to own, "com.android.systemui" to Box(0, 0, 1080, 80)),
+            listOf(ime),
+        )
+        assertEquals(setOf(claudePopup, own, ime), boxes.toSet())
+        assertTrue("대상 앱 창은 칠하지 않는다", Box(0, 0, 1080, 2340) !in boxes)
+    }
+
+    @Test fun maskBoxesScaleToBitmapPixelsAndClamp() {
+        // 화면 1080x2340, 사진 540x1170(절반)
+        assertEquals(listOf(Box(50, 100, 450, 450)), ShotMask.scale(listOf(Box(100, 200, 900, 900)), 1080, 2340, 540, 1170))
+        assertEquals("사진 밖으로 나가지 않는다", listOf(Box(0, 0, 540, 1170)), ShotMask.scale(listOf(Box(-50, -50, 5000, 5000)), 1080, 2340, 540, 1170))
+        // 0.2.8 M-10: 24px 여유(화면 픽셀 기준)를 두고 환산
+        assertEquals(listOf(Box(38, 88, 462, 462)), ShotMask.scale(listOf(Box(100, 200, 900, 900)), 1080, 2340, 540, 1170, ShotMask.PAD_PX))
+        assertTrue("빈 영역은 뺀다", ShotMask.scale(listOf(Box(10, 10, 10, 50)), 1080, 2340, 540, 1170).isEmpty())
+        assertTrue(ShotMask.scale(listOf(Box(0, 0, 10, 10)), 0, 0, 540, 1170).isEmpty())
+    }
+
+    // ---------- M-1: 알림 리스너가 끊기면 스크린샷을 가린다 ----------
+    @Test fun screenshotHiddenWhenNotificationListenerDisconnected() {
+        val e = Env()
+        assertTrue(auth(e, Auth(ScreenAction.SCREENSHOT, "phone_screenshot", Scene2(), talk, "스크린샷"), N(connected = false)))
+        assertFalse(auth(e, Auth(ScreenAction.SCREENSHOT, "phone_screenshot", Scene2(), talk, "스크린샷"), N(connected = true)))
+        // 읽기는 그대로
+        assertFalse(auth(e, Auth(ScreenAction.READ_SCREEN, "phone_read_screen", Scene2(), talk, "읽기"), N(connected = false)))
+    }
+
+    // ---------- H-4: 최근 앱 화면 추적 ----------
+    private class Clock(var t: Long = 1_000L) : () -> Long { override fun invoke() = t }
+
+    @Test fun recentsTrackedUntilHomeOrAnotherApp() {
+        val c = Clock(); val r = RecentsState(c)
+        assertFalse(r.active())
+        r.onRecentsRequested(); assertTrue(r.active())
+        c.t += 100; r.onWindowEvent(talk, "com.kakao.talk.Main") // 열리는 중 이벤트: 무시
+        assertTrue("유예 안의 이벤트는 무시", r.active())
+        c.t += 1_000; r.onWindowEvent("com.android.systemui", "x.Y"); assertTrue("시스템 UI 이벤트는 무시", r.active())
+        r.onWindowEvent(launcher, "com.android.quickstep.RecentsActivity"); assertTrue("최근 앱 클래스는 유지", r.active())
+        r.onWindowEvent(launcher, null); assertTrue("클래스를 모르는 런처 이벤트는 유지(닫힌 쪽)", r.active())
+        r.onWindowEvent(launcher, "com.sec.android.app.launcher.activities.LauncherActivity")
+        assertTrue("0.2.8 M-11: 확정 상태는 런처 이벤트로 풀지 않는다", r.active())
+        r.onWindowEvent(talk, "com.kakao.talk.Main"); assertFalse("다른 앱 창 전환으로 푼다", r.active())
+    }
+
+    @Test fun launcherAfterAppWithUnknownClassBecomesCandidateButHomeClassDoesNot() {
+        val c = Clock(); val r = RecentsState(c)
+        // 일반 홈 화면 사용: 앱 -> 홈 클래스 런처 = 후보 아님
+        r.onWindowEvent(talk, "com.kakao.talk.Main"); c.t += 300
+        r.onWindowEvent(launcher, "com.sec.android.app.launcher.activities.LauncherActivity"); assertFalse(r.active())
+        // 제스처로 최근 앱: 앱 -> 클래스 모르는 런처 이벤트 = 후보
+        r.onWindowEvent(talk, "com.kakao.talk.Main"); c.t += 300
+        r.onWindowEvent(launcher, null); assertTrue(r.active())
+        r.onWindowEvent(launcher, "x.Y"); assertTrue("후보도 클래스 모르는 런처 이벤트로는 안 풀린다", r.active())
+        r.onWindowEvent(launcher, "com.sec.android.app.launcher.activities.LauncherActivity"); assertFalse("후보는 홈 클래스가 확인되면 풀린다", r.active())
+        // 최근 앱 클래스(0.2.10 확정 표지)는 후보가 아니라 확정: 30초가 지나도 유지되고 다른 앱·홈 클래스로 풀린다
+        r.onWindowEvent(talk, "com.kakao.talk.Main"); c.t += 300
+        r.onWindowEvent(launcher, "com.android.quickstep.RecentsActivity"); assertTrue(r.active())
+        c.t += RecentsState.CANDIDATE_MS + 1; assertTrue(r.active())
+        r.onWindowEvent(talk, "a.B"); assertFalse(r.active())
+        // 클래스를 모르는 후보는 짧게만 유지
+        c.t += 300; r.onWindowEvent(launcher, null); assertTrue(r.active())
+        c.t += RecentsState.CANDIDATE_MS + 1; assertFalse(r.active())
+        r.onWindowEvent(launcher, null); assertFalse("앞에 앱이 없었다", r.active())
+        c.t += 10_000; r.onWindowEvent(talk, "a.B"); c.t += RecentsState.APP_TO_LAUNCHER_MS + 1; r.onWindowEvent(launcher, null)
+        assertFalse("앱 창이 오래 전에 사라졌다", r.active())
+    }
+
+    @Test fun homeActionClearsAndOwnOrSystemUiEventsAreIgnored() {
+        val c = Clock(); val r = RecentsState(c)
+        r.onRecentsRequested(); c.t += 2_000
+        r.onWindowEvent(SystemProtection.OWN_PACKAGE, "a.B"); r.onWindowEvent("com.android.systemui", "a.B")
+        assertTrue(r.active())
+        r.clear(); assertFalse(r.active())
+    }
+
+    @Test fun homeClassRecognition() {
+        assertTrue(RecentsState.isHomeClass("com.sec.android.app.launcher.activities.LauncherActivity"))
+        assertFalse(RecentsState.isHomeClass("com.android.quickstep.RecentsActivity"))
+        assertFalse(RecentsState.isHomeClass(null)); assertFalse(RecentsState.isHomeClass("android.widget.FrameLayout"))
+    }
+
+    @Test fun recentsClearsWhenAnotherAppOrHomeActionOrTimeout() {
+        val c = Clock(); val r = RecentsState(c)
+        r.onRecentsRequested(); c.t += 2_000; r.onWindowEvent(talk, "com.kakao.talk.Main"); assertFalse(r.active())
+        r.onRecentsRequested(); r.clear(); assertFalse(r.active())
+        r.onRecentsRequested(); c.t += RecentsState.MAX_MS + 1; assertFalse("시간 제한", r.active())
+    }
+
+    @Test fun recentsScreenAllowsBackAndHomeOnly() {
+        val e = Env()
+        val rs = Scene2(listOf(launcher), protectedHit = true, recentsScreen = true)
+        assertFalse(auth(e, Auth(ScreenAction.GLOBAL, "phone_global", rs, launcher, "뒤로", label = "back", globalName = "back")))
+        assertFalse(auth(e, Auth(ScreenAction.GLOBAL, "phone_global", rs, launcher, "홈", label = "home", globalName = "home")))
+        assertEquals(ErrorCode.DENIED, code { auth(e, Auth(ScreenAction.TAP, "phone_tap", rs, launcher, "누르기", label = "카드")) })
+        assertEquals(ErrorCode.DENIED, code { auth(e, Auth(ScreenAction.GLOBAL, "phone_global", rs, launcher, "알림창", label = "notifications", globalName = "notifications")) })
+        assertEquals(ErrorCode.DENIED, code { auth(e, Auth(ScreenAction.READ_SCREEN, "phone_read_screen", rs, launcher, "읽기")) })
+        // 최근 앱 화면이 아닌 보호 화면에서는 뒤로도 거부
+        val prot = Scene2(listOf("com.android.settings"), protectedHit = true)
+        assertEquals(ErrorCode.DENIED, code { auth(e, Auth(ScreenAction.GLOBAL, "phone_global", prot, "com.android.settings", "뒤로", label = "back", globalName = "back")) })
+    }
+
+    @Test fun trackedRecentsWindowIsProtectedByPolicyEngine() {
+        assertTrue(ProtectedScreens.isProtected(io.github.yesman9692.errandy.safety.policy.WindowInfo(launcher, RecentsState.TRACKED_CLASS)))
+    }
+
+    // ---------- M-5: 설정 화면 보호 확대 ----------
+    @Test fun settingsHeadersWithBlockedAppNameAreProtected() {
+        assertTrue(LaunchSurfaces.headersShowBlockedApp(listOf("앱 정보", "KB스타뱅킹"), labels))
+        assertFalse(LaunchSurfaces.headersShowBlockedApp(listOf("앱 정보", "시계"), labels))
+        assertFalse(LaunchSurfaces.headersShowBlockedApp(emptyList(), labels))
+        assertFalse(LaunchSurfaces.headersShowBlockedApp(listOf("KB스타뱅킹"), emptySet()))
+    }
+
+    @Test fun paymentAndAppTimerSettingsScreensAreProtected() {
+        for (h in listOf("NFC 비접촉 결제", "Contactless payments", "Google 결제 및 구독", "Payments & subscriptions", "앱 타이머", "App timers"))
+            assertTrue(h, SystemProtection.isProtectedSettings(listOf(h), null))
+        assertFalse(SystemProtection.isProtectedSettings(listOf("디스플레이"), null))
+    }
+
+    @Test fun nullHelperSanity() { assertNull(null as String?) }
+}

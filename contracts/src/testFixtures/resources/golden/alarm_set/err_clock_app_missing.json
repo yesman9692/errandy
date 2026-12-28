@@ -1,0 +1,15 @@
+{
+  "command": "alarm_set",
+  "case": "err_clock_app_missing",
+  "description": "시계 앱이 요청을 받지 못함",
+  "source": "tools/direct/ClockTools.kt sendClockIntent",
+  "args": {
+    "hour": 7,
+    "minute": 30
+  },
+  "result": {
+    "kind": "err",
+    "code": "clock_app_missing",
+    "detail": null
+  }
+}

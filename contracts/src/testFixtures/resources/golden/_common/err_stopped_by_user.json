@@ -1,0 +1,14 @@
+{
+  "command": "tap",
+  "case": "err_stopped_by_user",
+  "description": "긴급 정지 중(preflight). 실행 중 정지되면 normalize가 어떤 오류든 이 코드로 바꾸고 detail을 버린다",
+  "source": "policy/PolicyEngine.kt preflight / tools/Dispatcher.kt normalize",
+  "args": {
+    "index": 3
+  },
+  "result": {
+    "kind": "err",
+    "code": "stopped_by_user",
+    "detail": null
+  }
+}

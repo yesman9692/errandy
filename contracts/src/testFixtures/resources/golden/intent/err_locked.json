@@ -1,0 +1,14 @@
+{
+  "command": "intent",
+  "case": "err_locked",
+  "description": "화면 잠김(화면을 여는 요청이라 닫힌 쪽)",
+  "source": "direct/IntentFlow.kt intentFlow",
+  "args": {
+    "name": "settings_wifi"
+  },
+  "result": {
+    "kind": "err",
+    "code": "locked",
+    "detail": null
+  }
+}

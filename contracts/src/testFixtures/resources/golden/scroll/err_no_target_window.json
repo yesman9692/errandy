@@ -1,0 +1,14 @@
+{
+  "command": "scroll",
+  "case": "err_no_target_window",
+  "description": "스크롤할 앱 창이 없음",
+  "source": "tools/screen/ScreenTools.kt ScrollTool.exec",
+  "args": {
+    "direction": "down"
+  },
+  "result": {
+    "kind": "err",
+    "code": "no_target_window",
+    "detail": "There is no app screen to scroll"
+  }
+}

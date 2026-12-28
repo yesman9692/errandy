@@ -1,0 +1,15 @@
+{
+  "command": "handoff",
+  "case": "err_handoff_pending",
+  "description": "넘겨주기 중 이미 진행 중인데 start / 소유자가 아닌 기기의 wait",
+  "source": "safety/policy/HandoffState.kt · tools/HandoffTool.kt (docs/spec-handoff.md 5.3)",
+  "args": {
+    "action": "start",
+    "reason": "login"
+  },
+  "result": {
+    "kind": "err",
+    "code": "handoff_pending",
+    "detail": null
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "command": "calendar_add",
+  "case": "ok",
+  "description": "시각 일정 추가(end 없으면 1시간)",
+  "source": "tools/direct/CalendarTools.kt CalendarAddTool.run",
+  "args": {
+    "title": "예시 회의",
+    "start": "2026-12-18T10:00",
+    "location": "예시 회의실"
+  },
+  "result": {
+    "kind": "ok",
+    "json": {
+      "event_id": 4211,
+      "calendar_id": 3
+    }
+  }
+}

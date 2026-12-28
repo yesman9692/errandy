@@ -1,0 +1,15 @@
+{
+  "command": "finish",
+  "case": "ok_returned",
+  "description": "떠 있는 창 닫고 Claude 앱으로 복귀",
+  "source": "tools/screen/ScreenTools.kt FinishTool.run / overlay/WorkSession.kt finish",
+  "args": {},
+  "result": {
+    "kind": "ok",
+    "json": {
+      "overlay_closed": true,
+      "side_closed": false,
+      "returned": true
+    }
+  }
+}

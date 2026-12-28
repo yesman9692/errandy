@@ -1,0 +1,14 @@
+{
+  "command": "tap",
+  "case": "err_internal_error",
+  "description": "도구가 예상 못 한 예외로 끝남(예외 내용은 보내지 않음)",
+  "source": "tools/Dispatcher.kt handle·handleAsync",
+  "args": {
+    "index": 3
+  },
+  "result": {
+    "kind": "err",
+    "code": "internal_error",
+    "detail": null
+  }
+}

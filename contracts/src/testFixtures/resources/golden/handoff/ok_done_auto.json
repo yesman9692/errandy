@@ -1,0 +1,17 @@
+{
+  "command": "handoff",
+  "case": "ok_done_auto",
+  "description": "auth·login 넘겨주기가 앱 창이 바뀐 것을 보고 저절로 끝남(사람이 단추를 누르지 않음, alpha.6 5.3)",
+  "source": "safety/overlay/AutoResumeWatch.kt (docs/spec-alpha6.md 5.3)",
+  "args": {
+    "action": "wait"
+  },
+  "result": {
+    "kind": "ok",
+    "json": {
+      "handoff": "done",
+      "by": "auto",
+      "took_s": 7
+    }
+  }
+}

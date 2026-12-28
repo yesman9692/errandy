@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Money approval window (design 27 A / 27b). All window copy lives here; looks live in ui/policy/PayStyle.kt. -->
+<resources>
+    <string name="safety_pay_title_transfer">Send money?</string>
+    <string name="safety_pay_title_pay">Pay?</string>
+    <string name="safety_pay_line">Claude wrote these. Do they match the app?</string>
+    <string name="safety_pay_payee">To</string>
+    <string name="safety_pay_store">Store</string>
+    <string name="safety_pay_amount">Amount</string>
+    <string name="safety_pay_no_store">Not on screen</string>
+    <string name="safety_pay_stop">Stop</string>
+    <string name="safety_pay_fp_transfer">Send with fingerprint</string>
+    <string name="safety_pay_fp_pay">Pay with fingerprint</string>
+    <string name="safety_pay_strip_transfer">Send</string>
+    <string name="safety_pay_strip_pay">Pay</string>
+    <string name="safety_pay_title_novalue">This button can move money</string>
+    <string name="safety_pay_line_novalue">Claude says there is no amount on screen</string>
+    <string name="safety_pay_button_label">Button to press</string>
+    <string name="safety_pay_fp_once">Fingerprint to press</string>
+    <string name="safety_pay_strip_once">Press</string>
+    <string name="safety_pay_why_over">More than the %1$s you approved</string>
+    <string name="safety_pay_why_currency">Not the currency you approved (%1$s)</string>
+    <string name="safety_pay_why_uncountable">No usable number or currency, so it can\'t be compared with what you approved</string>
+    <string name="safety_pay_why_payee">You approved %1$s</string>
+    <string name="safety_pay_why_payee_vowel">You approved %1$s</string>
+    <string name="safety_pay_bio_transfer">Confirm transfer</string>
+    <string name="safety_pay_bio_pay">Confirm payment</string>
+    <string name="safety_pay_bio_once">Confirm press</string>
+    <string name="safety_pay_bio_desc">Errandy presses the button next</string>
+    <string name="safety_pay_auth_failed">Fingerprint not confirmed</string>
+    <string name="safety_pay_secs">%1$ds</string>
+    <string name="safety_pay_not_found">Not found on screen</string>
+    <string name="safety_pay_line_compare">These are the values Claude wrote. Compare them yourself</string>
+    <!-- 자기 지역의 원화. 값이 숫자 그대로(%1$s)면 내장 통화 표시를 쓴다 -->
+    <string name="safety_money_won">%1$s</string>
+</resources>

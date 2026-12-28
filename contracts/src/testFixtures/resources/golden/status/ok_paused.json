@@ -1,0 +1,50 @@
+{
+  "command": "status",
+  "case": "ok_paused",
+  "description": "일시정지 중 — paused_by(user|call)·paused_left_s",
+  "source": "net/AgentRuntime.kt statusJson + policy/PolicyEngine.kt statusJson + policy/StatusRules.kt + policy/DevStatus.kt",
+  "args": {},
+  "result": {
+    "kind": "ok",
+    "json": {
+      "stopped": false,
+      "paused": true,
+      "blocklist_confirmed": true,
+      "locked": false,
+      "approval_pending": false,
+      "hidden_screen": false,
+      "foreground": "com.example.memo",
+      "paused_by": "user",
+      "paused_left_s": 540,
+      "knobs": {
+        "K1": "outbound",
+        "K2": "default",
+        "K5": "reject",
+        "K6": "default",
+        "K7": "on",
+        "K8": "default",
+        "K9": "on",
+        "K14": "normal",
+        "K18": "60",
+        "K19": "60",
+        "K21": "on",
+        "K22": "default",
+        "K23": "side_first"
+      },
+      "developer_options_enabled": false,
+      "adb_wifi_enabled": false,
+      "screen_width": 1440,
+      "screen_height": 3120,
+      "app": "errandy",
+      "version": "0.2.21",
+      "model": "SM-X000",
+      "android": "16",
+      "sdk": 36,
+      "key": "StrongBox",
+      "battery_unrestricted": true,
+      "connected_s": 3600,
+      "accessibility": true,
+      "notification_listener": true
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "command": "read_screen",
+  "case": "marker_hidden_screen",
+  "description": "차단 앱·모르는 창·알림창이 보임(preflight HiddenRead 또는 도구 hidden()) — 이 키 하나뿐",
+  "source": "tools/Dispatcher.kt handle (Preflight.HiddenRead) / tools/screen/ScreenTools.kt ReadScreenTool.exec",
+  "args": {},
+  "result": {
+    "kind": "ok",
+    "json": {
+      "hidden_screen": true,
+      "reason": "blocked_app"
+    },
+    "marker": "hidden_screen"
+  }
+}

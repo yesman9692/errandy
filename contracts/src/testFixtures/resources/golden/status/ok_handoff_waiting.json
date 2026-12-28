@@ -1,0 +1,52 @@
+{
+  "command": "status",
+  "case": "ok_handoff_waiting",
+  "description": "넘겨주기 중(소유 기기가 부른 phone_status) — 상태·남은 초만. 끝난 결과는 소비하지 않고 계속 보인다(done|cancelled|timeout)",
+  "source": "net/AgentRuntime.kt statusJson + policy/PolicyEngine.kt statusJson + policy/StatusRules.kt + policy/DevStatus.kt",
+  "args": {},
+  "result": {
+    "kind": "ok",
+    "json": {
+      "stopped": false,
+      "paused": false,
+      "blocklist_confirmed": true,
+      "locked": false,
+      "approval_pending": false,
+      "hidden_screen": false,
+      "foreground": "com.example.memo",
+      "knobs": {
+        "K1": "outbound",
+        "K2": "default",
+        "K5": "reject",
+        "K6": "default",
+        "K7": "on",
+        "K8": "default",
+        "K9": "on",
+        "K14": "normal",
+        "K18": "60",
+        "K19": "60",
+        "K21": "on",
+        "K22": "default",
+        "K23": "side_first"
+      },
+      "developer_options_enabled": false,
+      "adb_wifi_enabled": false,
+      "screen_width": 1440,
+      "screen_height": 3120,
+      "app": "errandy",
+      "version": "0.2.21",
+      "model": "SM-X000",
+      "android": "16",
+      "sdk": 36,
+      "key": "StrongBox",
+      "battery_unrestricted": true,
+      "connected_s": 3600,
+      "accessibility": true,
+      "notification_listener": true,
+      "handoff": {
+        "state": "waiting",
+        "left_s": 870
+      }
+    }
+  }
+}

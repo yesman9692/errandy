@@ -1,0 +1,30 @@
+{
+  "command": "tap",
+  "case": "ok_plan_used",
+  "description": "작업 승인(phone_plan) 범위 안의 결제 단추 — Dispatcher가 plan_used(종류·금액·남은 양)를 덧붙임",
+  "source": "tools/Dispatcher.kt handle (engine.lastPlanUse) / policy/PolicyEngine.kt check",
+  "args": {
+    "index": 12
+  },
+  "result": {
+    "kind": "ok",
+    "json": {
+      "done": true,
+      "changed": true,
+      "approval": "plan",
+      "plan_used": {
+        "kind": "pay",
+        "app_count": 1,
+        "amount": "12000", "currency": "KRW",
+        "remaining": {
+          "expires_in_s": 1620,
+          "pay": {
+            "left": 0,
+            "amount_left": "38000", "currency": "KRW"
+          },
+          "send_left": 1
+        }
+      }
+    }
+  }
+}

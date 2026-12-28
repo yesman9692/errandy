@@ -1,0 +1,35 @@
+# 비밀 — 절대 커밋 금지
+state/
+*.jks
+*.keystore
+keystore.properties
+local.properties
+*.env
+.env*
+
+# 빌드 산출물
+build/
+.gradle/
+.idea/
+*.iml
+captures/
+.externalNativeBuild/
+.cxx/
+dist/
+*.apk
+*.aab
+
+# 기타
+.DS_Store
+Thumbs.db
+
+# Kotlin 컴파일러 캐시
+.kotlin/
+# 스파이크 빌드 때 받는 터널 프로그램(저장소에 넣지 않음)
+spike/jni-download/
+
+# 로컬 에이전트 메모리·설정(공개 금지)
+.claude/
+
+# 디버그 화면 구조 저장 원본(이름·계좌·금액 포함) - 절대 커밋 금지
+fin-dumps/

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 개발판 전용(공개판에는 합쳐지지 않는다): ngrok 라이브러리가 안드로이드에서 뜨고 인증 거절 번호를 돌려주는지 보는 시험 화면. adb shell만 가진 DUMP 권한으로 막아 다른 앱이 띄우지 못한다. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <activity android:name="io.github.yesman9692.errandy.tunnel.NgrokSmokeActivity" android:exported="true" android:permission="android.permission.DUMP" android:excludeFromRecents="true" />
+    </application>
+</manifest>

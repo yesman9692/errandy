@@ -1,0 +1,15 @@
+{
+  "command": "alarm_set",
+  "case": "err_rate_limited",
+  "description": "직행 도구가 K19 속도 제한에 걸림 — 직행 도구는 check()의 이유를 그대로 낸다(화면 도구는 denied_by_policy로 바뀜, _common/err_denied_by_policy_rate_limited_screen)",
+  "source": "direct/DirectFlow.kt guarded / policy/PolicyEngine.kt check",
+  "args": {
+    "hour": 7,
+    "minute": 30
+  },
+  "result": {
+    "kind": "err",
+    "code": "rate_limited",
+    "detail": null
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "command": "plan",
+  "case": "marker_plan_rejected_not_grantable",
+  "description": "전화·설치·자동화 앱을 보내기(send) 범위에 넣음 → 거부. [M0 주] V-FR-054로 통화는 call 범위, 설치는 install 범위로만 넣을 수 있다 — 이 경우(send 줄)의 최종 판정은 P1",
+  "source": "tools/PlanTool.kt PlanTool.run",
+  "args": {
+    "title": "예시",
+    "steps": [
+      "예시"
+    ],
+    "apps": [
+      "예시 전화"
+    ],
+    "send": [
+      {
+        "app": "예시 전화",
+        "to": "예시",
+        "count": 1
+      }
+    ]
+  },
+  "result": {
+    "kind": "ok",
+    "json": {
+      "plan_rejected": true,
+      "key": "apps",
+      "reason": "app_not_grantable"
+    },
+    "marker": "plan_rejected"
+  }
+}

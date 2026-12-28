@@ -1,0 +1,12 @@
+{
+  "command": "screenshot",
+  "case": "err_denied_by_policy_k9_off",
+  "description": "K9(스크린샷 끔) — check()가 거부, detail 없음",
+  "source": "policy/PolicyEngine.kt check / tools/screen/ScreenRuntime.kt authorizeWithHook",
+  "args": {},
+  "result": {
+    "kind": "err",
+    "code": "denied_by_policy",
+    "detail": null
+  }
+}

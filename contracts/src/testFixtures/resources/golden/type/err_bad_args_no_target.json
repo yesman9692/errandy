@@ -1,0 +1,14 @@
+{
+  "command": "type",
+  "case": "err_bad_args_no_target",
+  "description": "index·target·x·y 모두 없음",
+  "source": "tools/screen/ScreenTools.kt TypeTool.exec",
+  "args": {
+    "text": "예시"
+  },
+  "result": {
+    "kind": "err",
+    "code": "bad_args",
+    "detail": "index, target=\"focused\" or x and y is required"
+  }
+}

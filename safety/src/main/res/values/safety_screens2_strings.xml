@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- screens2 — 영어(기본). 한국어는 values-ko/safety_screens2_strings.xml과 같은 키. -->
+<resources>
+    <string name="safety_common_decline">Decline</string>
+    <string name="safety_common_approve">Approve</string>
+    <string name="safety_common_approve_fingerprint">Approve with fingerprint</string>
+    <string name="safety_ui_apply_fingerprint">Apply with fingerprint</string>
+    <string name="safety_ui_bio_settings">Confirm settings change</string>
+    <string name="safety_ui_bio_approve">Approve Claude request</string>
+    <string name="safety_common_selected">Selected</string>
+    <string name="safety_common_not_selected">Not selected</string>
+    <string name="safety_common_back">‹ Back</string>
+    <string name="safety_il_title">Ready-to-run list</string>
+    <string name="safety_il_intro">These are the entries Claude on your PC can run with phone_intent. The list lives only on this phone and the PC can only read it. Adding an entry or making one looser needs your fingerprint; deleting or turning one off happens right away. If you empty the list, phone_intent turns off.</string>
+    <string name="safety_il_new_header">New entry</string>
+    <string name="safety_il_paste_hint">Paste the entry definition (JSON) here</string>
+    <string name="safety_il_check">Check the pasted definition</string>
+    <string name="safety_il_corrupt_title">The saved list is damaged</string>
+    <string name="safety_il_corrupt_body">It\'s being treated as empty (phone_intent is off).</string>
+    <string name="safety_il_clear">Clear the list and start over</string>
+    <string name="safety_il_empty">No entries. phone_intent is off.</string>
+    <string name="safety_il_off_tag">[Off]</string>
+    <string name="safety_il_turn_off">Turn off</string>
+    <string name="safety_il_turn_on">Turn on (fingerprint)</string>
+    <string name="safety_il_delete">Delete</string>
+    <string name="safety_il_bio_on_title">Confirm turning on the entry</string>
+    <string name="safety_il_bio_on_sub">Turning on \'%1$s\' · level %2$s · description: %3$s</string>
+    <string name="safety_il_cancelled">Cancelled</string>
+    <string name="safety_il_delete_title">Delete \'%1$s\'</string>
+    <string name="safety_il_delete_msg">It will be removed from the list.</string>
+    <string name="safety_il_rejected">This definition can\'t be saved: %1$s</string>
+    <string name="safety_il_replaces">This replaces the entry with the same name.</string>
+    <string name="safety_il_is_new">This is a new entry.</string>
+    <string name="safety_il_needs_bio">Saving needs biometric verification.</string>
+    <string name="safety_il_tighter_saves">This change makes things tighter, so it saves without verification.</string>
+    <string name="safety_il_bio_save_title">Confirm saving the entry</string>
+    <string name="safety_il_bio_save_sub">Saving \'%1$s\' · level %2$s · description: %3$s</string>
+    <string name="safety_il_cancelled_not_saved">Cancelled. Nothing was saved</string>
+    <string name="safety_il_save_failed">Couldn\'t save</string>
+    <string name="safety_lv_title">Trust level</string>
+    <plurals name="safety_lv_custom">
+        <item quantity="one">· %1$d custom setting (%2$s)</item>
+        <item quantity="other">· %1$d custom settings (%2$s)</item>
+    </plurals>
+    <string name="safety_lv_already">It\'s already set to that</string>
+    <string name="safety_lv_changed">Settings changed in the meantime, so nothing was applied. Please try again</string>
+    <string name="safety_lv_applied">Applied</string>
+    <string name="safety_ps_stopped_title">Emergency stop is on</string>
+    <string name="safety_ps_stopped_body">Claude\'s control is stopped. To allow it again, please lift the stop yourself.</string>
+    <string name="safety_ps_resume">Lift the stop</string>
+    <string name="safety_ps_resumed">Lifted</string>
+    <plurals name="safety_ps_custom">
+        <item quantity="one">%1$d item changed by you</item>
+        <item quantity="other">%1$d items changed by you</item>
+    </plurals>
+    <plurals name="safety_ps_apps_allowed">
+        <item quantity="one">%1$d allowed</item>
+        <item quantity="other">%1$d allowed</item>
+    </plurals>
+    <plurals name="safety_ps_apps_hidden">
+        <item quantity="one">%1$d finance app hidden</item>
+        <item quantity="other">%1$d finance apps hidden</item>
+    </plurals>
+    <plurals name="safety_ps_comms_plus">
+        <item quantity="one">Default list + %1$d added by you</item>
+        <item quantity="other">Default list + %1$d added by you</item>
+    </plurals>
+    <plurals name="safety_ps_intent_on">
+        <item quantity="one">%1$d on</item>
+        <item quantity="other">%1$d on</item>
+    </plurals>
+    <string name="safety_ps_intent_fallback">Only allowed entries run</string>
+    <string name="safety_kp_tag_default">Default</string>
+    <string name="safety_kp_tag_current">Current</string>
+    <string name="safety_kp_chip_tighter_now">Tighter · immediate</string>
+    <string name="safety_kp_note">Making a setting tighter saves right away. Making it looser shows \'before → after\' and asks for your fingerprint.</string>
+    <string name="safety_kp_changed">The value changed in the meantime. Please open it again and choose.</string>
+    <string name="safety_con_title">New connection request</string>
+    <string name="safety_con_notif_text">Tap to enter the 4 digits shown in your browser</string>
+    <string name="safety_con_return_label">Address to return to when connected</string>
+    <string name="safety_con_deny_hint">If you didn\'t start this connection yourself, please decline</string>
+    <string name="safety_con_ref">For reference · the name the connecting side gave itself</string>
+    <string name="safety_con_digits">The 4 digits shown in your browser</string>
+    <string name="safety_con_digits_help">Forgot the digits? Go back to your browser. The digits and [Show approval window again] are there. You can also return here from recent apps. Going back declines.</string>
+    <string name="safety_con_scope_label">Scope to allow</string>
+    <string name="safety_con_scope_all">Allow everything</string>
+    <string name="safety_con_scope_all_sub">View, tap and type</string>
+    <string name="safety_con_scope_view">Allow viewing only</string>
+    <string name="safety_con_scope_view_sub">No tapping, typing or writing</string>
+    <plurals name="safety_con_wrong">
+        <item quantity="one">That number doesn\'t match (%1$d try left)</item>
+        <item quantity="other">That number doesn\'t match (%1$d tries left)</item>
+    </plurals>
+    <string name="safety_con_bio">Approve new connection</string>
+</resources>

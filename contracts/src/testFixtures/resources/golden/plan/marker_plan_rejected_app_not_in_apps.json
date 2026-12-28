@@ -1,0 +1,30 @@
+{
+  "command": "plan",
+  "case": "marker_plan_rejected_app_not_in_apps",
+  "description": "범위 줄의 앱이 apps 안에 없음",
+  "source": "tools/PlanTool.kt PlanTool.run",
+  "args": {
+    "title": "예시",
+    "steps": [
+      "예시"
+    ],
+    "apps": [
+      "예시 쇼핑"
+    ],
+    "send": [
+      {
+        "app": "예시 메신저",
+        "count": 1
+      }
+    ]
+  },
+  "result": {
+    "kind": "ok",
+    "json": {
+      "plan_rejected": true,
+      "key": "send.app",
+      "reason": "app_not_in_apps"
+    },
+    "marker": "plan_rejected"
+  }
+}

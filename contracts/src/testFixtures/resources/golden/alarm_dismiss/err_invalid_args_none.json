@@ -1,0 +1,12 @@
+{
+  "command": "alarm_dismiss",
+  "case": "err_invalid_args_none",
+  "description": "label도 시각도 없음 [옛 앱: error 한 문자열 'invalid_args: label or hour+minute is required', detail 필드 없음]",
+  "source": "direct/DirectArgs.kt parseAlarmDismiss",
+  "args": {},
+  "result": {
+    "kind": "err",
+    "code": "invalid_args",
+    "detail": "label or hour+minute is required"
+  }
+}

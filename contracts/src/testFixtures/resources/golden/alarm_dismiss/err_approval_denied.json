@@ -1,0 +1,14 @@
+{
+  "command": "alarm_dismiss",
+  "case": "err_approval_denied",
+  "description": "승인 거부(알람 끄기는 항상 승인)",
+  "source": "direct/DirectFlow.kt guarded",
+  "args": {
+    "label": "예시 알람"
+  },
+  "result": {
+    "kind": "err",
+    "code": "approval_denied",
+    "detail": null
+  }
+}

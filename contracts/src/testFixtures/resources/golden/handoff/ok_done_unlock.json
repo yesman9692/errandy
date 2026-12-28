@@ -1,0 +1,17 @@
+{
+  "command": "handoff",
+  "case": "ok_done_unlock",
+  "description": "reason=locked 인데 잠금이 풀려 단추 없이 끝남",
+  "source": "safety/policy/HandoffState.kt · tools/HandoffTool.kt (docs/spec-handoff.md 5.3)",
+  "args": {
+    "action": "wait"
+  },
+  "result": {
+    "kind": "ok",
+    "json": {
+      "handoff": "done",
+      "by": "unlock",
+      "took_s": 12
+    }
+  }
+}

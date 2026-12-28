@@ -1,0 +1,12 @@
+{
+  "command": "screenshot",
+  "case": "err_screenshot_failed",
+  "description": "사진을 찍지 못함(비트맵 null) — detail 없음",
+  "source": "tools/screen/ScreenTools.kt ScreenshotTool.exec",
+  "args": {},
+  "result": {
+    "kind": "err",
+    "code": "screenshot_failed",
+    "detail": null
+  }
+}

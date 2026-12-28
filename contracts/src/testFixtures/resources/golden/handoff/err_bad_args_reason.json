@@ -1,0 +1,14 @@
+{
+  "command": "handoff",
+  "case": "err_bad_args_reason",
+  "description": "start에 reason이 없거나 닫힌 값 밖",
+  "source": "safety/policy/HandoffState.kt · tools/HandoffTool.kt (docs/spec-handoff.md 5.3)",
+  "args": {
+    "action": "start"
+  },
+  "result": {
+    "kind": "err",
+    "code": "bad_args",
+    "detail": "reason: required for start"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "command": "dnd",
+  "case": "ok_on",
+  "description": "켬(mode 기본 priority) — 바꾼 뒤 상태",
+  "source": "tools/direct/DeviceTools.kt DndTool.run",
+  "args": {
+    "state": "on",
+    "mode": "alarms"
+  },
+  "result": {
+    "kind": "ok",
+    "json": {
+      "dnd": "alarms"
+    }
+  }
+}

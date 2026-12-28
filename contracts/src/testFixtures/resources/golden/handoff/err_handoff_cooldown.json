@@ -1,0 +1,15 @@
+{
+  "command": "handoff",
+  "case": "err_handoff_cooldown",
+  "description": "[그만할래요] 뒤 60초 안의 start",
+  "source": "safety/policy/HandoffState.kt · tools/HandoffTool.kt (docs/spec-handoff.md 5.3)",
+  "args": {
+    "action": "start",
+    "reason": "auth"
+  },
+  "result": {
+    "kind": "err",
+    "code": "handoff_cooldown",
+    "detail": null
+  }
+}

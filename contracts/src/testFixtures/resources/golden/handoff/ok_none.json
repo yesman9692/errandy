@@ -1,0 +1,15 @@
+{
+  "command": "handoff",
+  "case": "ok_none",
+  "description": "wait인데 진행 중인 넘겨주기도 전달 안 된 결과도 없음(앱이 죽었다 살아난 경우 포함)",
+  "source": "safety/policy/HandoffState.kt · tools/HandoffTool.kt (docs/spec-handoff.md 5.3)",
+  "args": {
+    "action": "wait"
+  },
+  "result": {
+    "kind": "ok",
+    "json": {
+      "handoff": "none"
+    }
+  }
+}

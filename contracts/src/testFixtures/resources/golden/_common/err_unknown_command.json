@@ -1,0 +1,12 @@
+{
+  "command": "not_a_command",
+  "case": "err_unknown_command",
+  "description": "모르는 명령 이름(Dispatcher lookup 실패, 연결 계층도 같은 코드). 명령 이름만 tap이 아님",
+  "source": "tools/Dispatcher.kt handle / net/SessionHandler.kt",
+  "args": {},
+  "result": {
+    "kind": "err",
+    "code": "unknown_command",
+    "detail": null
+  }
+}

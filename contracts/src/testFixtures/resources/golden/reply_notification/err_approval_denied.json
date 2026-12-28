@@ -1,0 +1,15 @@
+{
+  "command": "reply_notification",
+  "case": "err_approval_denied",
+  "description": "사용자가 답장 승인을 거부",
+  "source": "direct/DirectFlow.kt guarded",
+  "args": {
+    "id": "n12",
+    "text": "예시 답장"
+  },
+  "result": {
+    "kind": "err",
+    "code": "approval_denied",
+    "detail": null
+  }
+}

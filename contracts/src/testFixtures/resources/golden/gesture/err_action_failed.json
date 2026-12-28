@@ -1,0 +1,16 @@
+{
+  "command": "gesture",
+  "case": "err_action_failed",
+  "description": "제스처 실행 실패",
+  "source": "tools/screen/ScreenTools.kt GestureTool.exec / guardedStroke",
+  "args": {
+    "kind": "tap",
+    "x": 720,
+    "y": 1560
+  },
+  "result": {
+    "kind": "err",
+    "code": "action_failed",
+    "detail": "The gesture was not performed"
+  }
+}

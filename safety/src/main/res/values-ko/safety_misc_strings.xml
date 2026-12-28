@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- misc — 한국어. 영어(기본)는 values/safety_misc_strings.xml과 같은 키. 문구는 옮기기 전(da7d0ab) 그대로. -->
+<resources>
+    <string name="safety_label_keyboard">키보드</string>
+    <string name="safety_bounce_notice">허용하지 않은 앱을 닫았어요. 열려면 작은 창의 정지를 누르세요</string>
+    <string name="dump_action">5초 뒤 화면 구조 저장</string>
+    <string name="dump_saved">화면 구조를 저장했어요</string>
+    <string name="dump_refused">이 화면은 저장하지 않아요</string>
+</resources>

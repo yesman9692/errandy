@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 시작 승인 개편 묶음 C가 시안 21·22에서 더한 글(영어 기본). 한국어는 values-ko의 같은 파일. 앱 글에서 이름은 "Errandy"다. -->
+<resources>
+    <string name="safety_sa_c_label_payee">Payee</string>
+    <string name="safety_sa_c_cap_chip">Approved limit %1$s</string>
+    <string name="safety_sa_c_see_hold">while held</string>
+    <string name="safety_sa_c_see_release">Let go to go back</string>
+    <plurals name="safety_sa_c_see_release_tb">
+        <item quantity="one">Goes back in %1$d second</item>
+        <item quantity="other">Goes back in %1$d seconds</item>
+    </plurals>
+    <string name="safety_sa_c_see_desc">See the screen behind this window while pressed</string>
+</resources>

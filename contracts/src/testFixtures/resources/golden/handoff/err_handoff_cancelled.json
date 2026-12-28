@@ -1,0 +1,14 @@
+{
+  "command": "handoff",
+  "case": "err_handoff_cancelled",
+  "description": "사람이 [그만할래요]를 누름(wait 또는 다음 호출에 한 번)",
+  "source": "safety/policy/HandoffState.kt · tools/HandoffTool.kt (docs/spec-handoff.md 5.3)",
+  "args": {
+    "action": "wait"
+  },
+  "result": {
+    "kind": "err",
+    "code": "handoff_cancelled",
+    "detail": null
+  }
+}

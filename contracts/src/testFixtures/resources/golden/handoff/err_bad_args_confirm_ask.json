@@ -1,0 +1,15 @@
+{
+  "command": "handoff",
+  "case": "err_bad_args_confirm_ask",
+  "description": "reason=confirm에 ask가 없음",
+  "source": "safety/tools/HandoffTool.kt (docs/spec-alpha6.md 3.4)",
+  "args": {
+    "action": "start",
+    "reason": "confirm"
+  },
+  "result": {
+    "kind": "err",
+    "code": "bad_args",
+    "detail": "ask: required for confirm"
+  }
+}

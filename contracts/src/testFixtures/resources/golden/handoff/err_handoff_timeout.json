@@ -1,0 +1,14 @@
+{
+  "command": "handoff",
+  "case": "err_handoff_timeout",
+  "description": "15분 안에 사람이 끝내지 않음(wait 또는 다음 호출에 한 번)",
+  "source": "safety/policy/HandoffState.kt · tools/HandoffTool.kt (docs/spec-handoff.md 5.3)",
+  "args": {
+    "action": "wait"
+  },
+  "result": {
+    "kind": "err",
+    "code": "handoff_timeout",
+    "detail": null
+  }
+}

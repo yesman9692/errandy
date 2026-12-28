@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- overlay — 영어(기본). 한국어는 values-ko/safety_overlay_strings.xml과 같은 키. -->
+<resources>
+    <string name="safety_overlay_working_hint">Hands off for a moment</string>
+    <string name="safety_overlay_thinking">Claude is thinking…</string>
+    <string name="safety_overlay_waiting_reply">Please check Claude</string>
+    <string name="safety_overlay_waiting_reply_hint">You can use the phone</string>
+    <string name="safety_overlay_timeout_close">Closing: no Claude requests</string>
+    <string name="safety_overlay_err_denied">That\'s not allowed</string>
+    <string name="safety_overlay_err_app_not_found">I can\'t open that app</string>
+    <string name="safety_overlay_err_approval_denied">Approval was declined</string>
+    <string name="safety_overlay_err_approval_timeout">Approval timed out</string>
+    <string name="safety_overlay_err_no_window">Can\'t find the screen</string>
+    <string name="safety_overlay_err_screen_changed">The screen changed</string>
+    <string name="safety_overlay_err_action_failed">That didn\'t work</string>
+    <string name="safety_overlay_err_locked">The phone is locked</string>
+    <string name="safety_overlay_err_accessibility">Accessibility is off</string>
+    <string name="safety_overlay_err_generic">Couldn\'t do that</string>
+    <string name="safety_overlay_plan_head">Approved</string>
+    <string name="safety_overlay_plan_part">%1$s %2$d/%3$d</string>
+    <string name="safety_overlay_plan_minutes">%1$d min</string>
+    <string name="safety_overlay_use_pay">pay</string>
+    <string name="safety_overlay_use_money">transfer</string>
+    <string name="safety_overlay_use_install">install</string>
+    <string name="safety_overlay_use_call">call</string>
+    <string name="safety_overlay_use_send">send</string>
+    <string name="safety_overlay_use_post">post</string>
+    <string name="safety_overlay_use_delete">delete</string>
+    <string name="safety_overlay_plan_ended">Plan approval ended</string>
+    <string name="safety_overlay_shade_wait">Continuing once the shade closes</string>
+    <string name="safety_overlay_shade_closing">Closing the shade to continue</string>
+    <string name="safety_overlay_devopts">Dev options on: bank app may refuse</string>
+</resources>

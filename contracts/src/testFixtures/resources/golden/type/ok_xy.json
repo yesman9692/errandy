@@ -1,0 +1,21 @@
+{
+  "command": "type",
+  "case": "ok_xy",
+  "description": "x·y 좌표를 먼저 누른 뒤 초점 칸에 입력",
+  "source": "tools/screen/ScreenTools.kt TypeTool.exec",
+  "args": {
+    "text": "예시",
+    "submit": false,
+    "append": false,
+    "x": 720,
+    "y": 400
+  },
+  "result": {
+    "kind": "ok",
+    "json": {
+      "done": true,
+      "submitted": false,
+      "changed": true
+    }
+  }
+}

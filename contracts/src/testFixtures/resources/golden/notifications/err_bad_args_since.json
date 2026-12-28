@@ -1,0 +1,14 @@
+{
+  "command": "notifications",
+  "case": "err_bad_args_since",
+  "description": "새 명령 — 옛 bridge 보관함 꼴 기준. since가 epoch ms 정수가 아님(옛 bridge는 ISO 해석 실패 때 bad_args + 사유 문장) [추정]",
+  "source": "(새 명령) bridge/phone_bridge/notifications.py NotificationStore.query / daemon.py _op_notifications",
+  "args": {
+    "since": "어제"
+  },
+  "result": {
+    "kind": "err",
+    "code": "bad_args",
+    "detail": "since must be epoch milliseconds"
+  }
+}

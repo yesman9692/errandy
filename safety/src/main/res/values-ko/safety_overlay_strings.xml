@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- overlay — 한국어. 영어(기본)는 values/safety_overlay_strings.xml과 같은 키. 문구는 옮기기 전(da7d0ab) 그대로. -->
+<resources>
+    <string name="safety_overlay_working_hint">잠깐 손대지 말아 주세요</string>
+    <string name="safety_overlay_thinking">Claude가 생각하는 중…</string>
+    <string name="safety_overlay_waiting_reply">Claude 쪽을 확인해 주세요</string>
+    <string name="safety_overlay_waiting_reply_hint">손대셔도 돼요</string>
+    <string name="safety_overlay_timeout_close">한동안 Claude 요청이 없어 작은 창을 닫아요</string>
+    <string name="safety_overlay_err_denied">허용하지 않은 앱·화면이에요</string>
+    <string name="safety_overlay_err_app_not_found">그 앱은 열 수 없어요</string>
+    <string name="safety_overlay_err_approval_denied">승인이 거절됐어요</string>
+    <string name="safety_overlay_err_approval_timeout">승인 시간이 지났어요</string>
+    <string name="safety_overlay_err_no_window">화면을 찾지 못했어요</string>
+    <string name="safety_overlay_err_screen_changed">화면이 바뀌었어요</string>
+    <string name="safety_overlay_err_action_failed">동작이 먹히지 않았어요</string>
+    <string name="safety_overlay_err_locked">폰이 잠겨 있어요</string>
+    <string name="safety_overlay_err_accessibility">접근성이 꺼져 있어요</string>
+    <string name="safety_overlay_err_generic">요청을 처리하지 못했어요</string>
+    <string name="safety_overlay_plan_head">승인 중</string>
+    <string name="safety_overlay_plan_part">%1$s %2$d/%3$d</string>
+    <string name="safety_overlay_plan_minutes">%1$d분</string>
+    <string name="safety_overlay_use_pay">결제</string>
+    <string name="safety_overlay_use_money">송금</string>
+    <string name="safety_overlay_use_install">설치</string>
+    <string name="safety_overlay_use_call">통화</string>
+    <string name="safety_overlay_use_send">보내기</string>
+    <string name="safety_overlay_use_post">게시</string>
+    <string name="safety_overlay_use_delete">삭제</string>
+    <string name="safety_overlay_plan_ended">작업 승인이 끝났습니다</string>
+    <string name="safety_overlay_shade_wait">알림창이 닫히면 계속할게요</string>
+    <string name="safety_overlay_shade_closing">알림창을 닫고 계속할게요</string>
+    <string name="safety_overlay_devopts">개발자 옵션이 켜져 있어요</string>
+</resources>

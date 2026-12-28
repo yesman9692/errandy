@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- PC 토큰 확인 창(묶음 T, HR-FR-5): 제목과 "이름 · 권한" -->
+    <string name="safety_tok_title">Create PC connection token</string>
+    <string name="safety_tok_scope_read">View only</string>
+    <string name="safety_tok_scope_all">Everything</string>
+</resources>

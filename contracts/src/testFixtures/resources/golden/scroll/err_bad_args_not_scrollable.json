@@ -1,0 +1,15 @@
+{
+  "command": "scroll",
+  "case": "err_bad_args_not_scrollable",
+  "description": "index로 고른 요소(와 조상)가 스크롤 안 됨",
+  "source": "tools/screen/ScreenTools.kt ScrollTool.exec",
+  "args": {
+    "direction": "down",
+    "index": 1
+  },
+  "result": {
+    "kind": "err",
+    "code": "bad_args",
+    "detail": "It is not a scrollable element"
+  }
+}

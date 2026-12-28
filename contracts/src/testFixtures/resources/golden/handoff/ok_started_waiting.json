@@ -1,0 +1,19 @@
+{
+  "command": "handoff",
+  "case": "ok_started_waiting",
+  "description": "start 직후(또는 사람이 아직 안 눌렀을 때 wait_s 뒤) — 카드가 떠 있고 남은 초만 알린다",
+  "source": "safety/policy/HandoffState.kt · tools/HandoffTool.kt (docs/spec-handoff.md 5.3)",
+  "args": {
+    "action": "start",
+    "reason": "blocked_app",
+    "ask": "받는 사람 확인 후 직접 보내 주세요",
+    "wait_s": 25
+  },
+  "result": {
+    "kind": "ok",
+    "json": {
+      "handoff": "waiting",
+      "left_s": 900
+    }
+  }
+}

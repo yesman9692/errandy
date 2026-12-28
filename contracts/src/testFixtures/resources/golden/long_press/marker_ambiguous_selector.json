@@ -1,0 +1,38 @@
+{
+  "command": "long_press",
+  "case": "marker_ambiguous_selector",
+  "description": "글자에 맞는 요소가 여럿 — 누르지 않고 후보(최대 8개, 글자 60자로 자름, hint는 항상 있음)",
+  "source": "tools/screen/ScreenTools.kt TapTool(long=true).exec (Selector.pick Ambiguous)",
+  "args": {
+    "text": "예시 단추",
+    "exact": false
+  },
+  "result": {
+    "kind": "ok",
+    "json": {
+      "ambiguous_selector": true,
+      "done": false,
+      "candidates": [
+        {
+          "index": 1,
+          "kind": "button",
+          "text": "예시 단추",
+          "hint": ""
+        },
+        {
+          "index": 7,
+          "kind": "item",
+          "text": "예시 단추 더보기",
+          "hint": ""
+        },
+        {
+          "index": 9,
+          "kind": "imagebutton",
+          "text": "",
+          "hint": "pos(980,1210) 96x96 id=example"
+        }
+      ]
+    },
+    "marker": "ambiguous_selector"
+  }
+}

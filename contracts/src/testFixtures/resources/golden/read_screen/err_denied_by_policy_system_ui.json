@@ -1,0 +1,12 @@
+{
+  "command": "read_screen",
+  "case": "err_denied_by_policy_system_ui",
+  "description": "시스템 UI가 화면 절반 이상을 덮음 — 이유 값이 system_ui_covering (alpha.5)",
+  "source": "tools/screen/ScreenRuntime.kt authorizeWithHook (SceneCause.protectedCause, alpha.5)",
+  "args": {},
+  "result": {
+    "kind": "err",
+    "code": "denied_by_policy",
+    "detail": "reason=system_ui_covering"
+  }
+}

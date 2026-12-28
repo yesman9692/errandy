@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- misc — 영어(기본). 한국어는 values-ko/safety_misc_strings.xml과 같은 키. -->
+<resources>
+    <string name="safety_label_keyboard">keyboard</string>
+    <string name="safety_bounce_notice">Closed an app that isn\'t allowed. To open it, tap Stop on the small window.</string>
+    <string name="dump_action">Save screen layout in 5 s</string>
+    <string name="dump_saved">Screen layout saved</string>
+    <string name="dump_refused">This screen is not saved</string>
+</resources>

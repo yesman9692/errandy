@@ -1,0 +1,21 @@
+{
+  "command": "open_app",
+  "case": "ok_side_unavailable_screen",
+  "description": "옆 칸 요청이었지만 지금 화면에 낯선 앱·보호 화면·차단 앱이 있어 옆 칸으로 열 수 없어 전면으로 열림 — 말없이 바꾸지 않고 note=side_unavailable + reason=screen_not_splittable(앱 이름 없음)",
+  "source": "tools/screen/ScreenTools.kt OpenAppTool.exec (clean 판정) / tools/screen/AppLauncher.kt open",
+  "args": {
+    "app": "예시 메모",
+    "place": "side"
+  },
+  "result": {
+    "kind": "ok",
+    "json": {
+      "app": "예시 메모",
+      "requested": "side",
+      "placement": "front",
+      "side_verified": false,
+      "note": "side_unavailable",
+      "reason": "screen_not_splittable"
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "command": "finish",
+  "case": "err_accessibility_off",
+  "description": "접근성 서비스 꺼짐",
+  "source": "tools/screen/ScreenTools.kt FinishTool.run / overlay/WorkSession.kt finish",
+  "args": {},
+  "result": {
+    "kind": "err",
+    "code": "accessibility_off",
+    "detail": null
+  }
+}

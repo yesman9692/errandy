@@ -1,0 +1,30 @@
+{
+  "command": "plan",
+  "case": "marker_plan_rejected_send_no_to",
+  "description": "[M0 추가] send 줄에 to(받는 사람)가 없음 — K31 끔(기본)이면 거부(V-FR-030). reason 이름은 M0 제안",
+  "source": "spec v1 V-FR-030 (새 규칙 — 옛 코드엔 없음)",
+  "args": {
+    "title": "예시 공지",
+    "steps": [
+      "공지 보내기"
+    ],
+    "apps": [
+      "예시 메신저"
+    ],
+    "send": [
+      {
+        "app": "예시 메신저",
+        "count": 2
+      }
+    ]
+  },
+  "result": {
+    "kind": "ok",
+    "json": {
+      "plan_rejected": true,
+      "key": "send",
+      "reason": "to_required"
+    },
+    "marker": "plan_rejected"
+  }
+}

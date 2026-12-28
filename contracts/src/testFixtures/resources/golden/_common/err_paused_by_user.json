@@ -1,0 +1,14 @@
+{
+  "command": "tap",
+  "case": "err_paused_by_user",
+  "description": "일시정지 중(preflight). 고정 문장 detail이 실린다",
+  "source": "policy/PolicyEngine.kt preflight (ErrorDetails.PAUSED)",
+  "args": {
+    "index": 3
+  },
+  "result": {
+    "kind": "err",
+    "code": "paused_by_user",
+    "detail": "Paused. The user can tap Resume on the floating window, or it resumes automatically after 10 minutes"
+  }
+}

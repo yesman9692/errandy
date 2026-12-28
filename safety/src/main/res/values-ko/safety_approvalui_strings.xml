@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- approvalui — 한국어. 영어(기본)는 values/safety_approvalui_strings.xml과 같은 키. 문구는 옮기기 전(da7d0ab) 그대로. -->
+<resources>
+    <string name="safety_ui_timer_secs">%1$d초</string>
+    <string name="safety_ui_timer_auto_deny">%1$s 뒤 자동 거절</string>
+    <string name="safety_ui_chip_needs_check">확인 필요</string>
+    <string name="safety_ui_chip_fingerprint">지문 필요</string>
+    <string name="safety_ui_chip_tap_approve">탭으로 승인</string>
+    <string name="safety_ui_chip_looser">넓어짐</string>
+    <string name="safety_ui_chip_tighter">좁아짐</string>
+    <string name="safety_ui_amount_pay">결제 금액</string>
+    <string name="safety_ui_amount_money">송금 금액</string>
+    <string name="safety_ui_amount_aside">화면 단추에서 읽은 값</string>
+    <string name="safety_ui_amount_unread_title">금액을 읽지 못했어요</string>
+    <string name="safety_ui_amount_unread_body">화면에서 직접 확인해 주세요</string>
+    <string name="safety_ui_recipient">받는 사람</string>
+    <string name="safety_ui_guard_read">화면에 보이는 내용</string>
+    <string name="safety_ui_recipient_aside">Claude가 적은 이름</string>
+    <string name="safety_ui_recipient_unread_title">받는 사람을 읽지 못했어요</string>
+    <string name="safety_ui_recipient_unread_body">화면을 직접 확인해 주세요</string>
+    <string name="safety_ui_out_of_plan_label">작업 승인 범위 밖</string>
+    <string name="safety_ui_out_of_plan_body">%1$s — 그래서 따로 여쭤요</string>
+    <string name="safety_ui_content">내용</string>
+    <string name="safety_ui_deny_why">거절한다면 이유</string>
+    <string name="safety_ui_deny_why_aside">선택</string>
+    <plurals name="safety_ui_count_times">
+        <item quantity="other">%1$d회</item>
+    </plurals>
+    <string name="safety_ui_scope_head_pay">결제 · %1$s</string>
+    <string name="safety_ui_scope_head_money">송금 · %1$s</string>
+    <string name="safety_ui_scope_head_install">설치 · %1$s</string>
+    <string name="safety_ui_scope_head_call">전화 · %1$s</string>
+    <string name="safety_ui_scope_head_send">%1$s · %2$s</string>
+    <string name="safety_ui_scope_head_post">게시 · %1$s</string>
+    <string name="safety_ui_scope_head_delete">삭제 · %1$s</string>
+    <string name="safety_ui_scope_main_pay">합계 %1$s까지 · %2$s</string>
+    <string name="safety_ui_scope_main_money">%1$s까지 · %2$s</string>
+    <plurals name="safety_ui_scope_main_install">
+        <item quantity="other">앱 %1$d개</item>
+    </plurals>
+    <string name="safety_ui_scope_main_call">\'%1$s\'에게</string>
+    <string name="safety_ui_scope_main_send_any">아무에게나</string>
+    <string name="safety_ui_scope_main_send_to">\'%1$s\'에게</string>
+    <string name="safety_ui_name_chip">Claude가 적은 이름이에요</string>
+    <string name="safety_ui_scope_note_install">설치되는 앱 이름은 알림·기록으로 알려 드려요</string>
+    <string name="safety_ui_scope_note_call">화면의 이름·번호가 같은지로만 확인해요.</string>
+    <string name="safety_ui_settings_chip">설정 변경 요청</string>
+    <string name="safety_ui_settings_headline">이렇게 바뀌어요</string>
+    <string name="safety_ui_settings_fin_rest">잔액·거래 내역·인증 화면이 Claude 대화로 갈 수 있어요. 돈이 나가는 단추인지는 Claude가 판단해요. 잘못 보면 여쭙지 않고 누를 수 있어요.</string>
+    <string name="safety_ui_settings_source_assistant">Claude의 요청 · 연결 기기 %1$s</string>
+    <string name="safety_ui_settings_source_self">직접 바꿈</string>
+    <string name="safety_ui_settings_confirm_label">따로 한 번 더 확인</string>
+    <plurals name="safety_ui_settings_apply_many">
+        <item quantity="other">지문으로 적용하면 %1$d줄이 한꺼번에 바뀌어요.</item>
+    </plurals>
+    <string name="safety_ui_settings_ends_plan">지금 살아 있는 작업 승인은 끝나요.</string>
+    <string name="safety_ui_settings_apply_ends_plan">지문으로 적용하면 지금 살아 있는 작업 승인은 끝나요.</string>
+    <string name="safety_ui_settings_reason_ref">Claude가 적은 이유 · 참고용이에요. 바꾸는 범위와는 상관없어요</string>
+    <string name="safety_ui_scope_payee">받는 분: %1$s</string>
+    <string name="safety_ui_scope_payee_unset">받는 분: 정해지지 않음</string>
+    <string name="safety_ui_chip_risk">위험</string>
+    <string name="safety_fp_warn_all_head">지문을 한 번도 안 찍고 돈이 나갈 수 있어요</string>
+    <string name="safety_fp_warn_all_body">지문이 모두 꺼져요. **계획도 Claude가 혼자 바꿀 수 있어요.** 받는 분이나 금액을 바꿔도 여쭙지 않아요.\n\nClaude가 화면을 잘못 읽거나 화면에 적힌 글에 속으면, **모르시는 사이에 다른 사람에게, 다른 금액이 나갈 수 있어요.** 나간 돈은 되돌리기 어려워요.</string>
+    <string name="safety_fp_warn_all_footer">꺼져 있는 동안 홈에 계속 표시해요. 긴급 정지와 앱 차단은 그대로예요.</string>
+    <string name="safety_fp_warn_all_confirm">Claude가 계획을 바꾸고 지문 없이 돈을 내보낼 수 있는 것을 이해했어요</string>
+    <string name="safety_fp_warn_both_body">시작할 때도, 돈이 나갈 때도 지문을 안 받게 돼요. **처음 계획 안에서는 확인하실 자리가 없어요.**\n\nClaude가 화면을 잘못 읽거나 화면에 적힌 글에 속으면, **처음 계획부터 틀릴 수 있어요. 그러면 틀린 계획대로 돈이 나가요.** 나간 돈은 되돌리기 어려워요.</string>
+    <string name="safety_fp_warn_both_footer">60분 안에 계획을 바꾸거나 새로 내면 지문을 받아요. 꺼져 있는 동안 홈에 계속 표시해요. 긴급 정지와 앱 차단은 그대로예요.</string>
+    <string name="safety_fp_warn_both_confirm">지문을 한 번도 안 찍고 돈이 나갈 수 있는 것을 이해했어요</string>
+    <string name="safety_fp_warn_money_head">돈이 나가는 순간을 못 보실 수 있어요</string>
+    <string name="safety_fp_warn_money_body">받는 분이 같고 금액이 계획을 넘지 않는다고 Claude가 답하면, **지문을 묻지 않고 바로 눌러요.**\n\nClaude가 화면을 잘못 읽거나 화면에 적힌 글에 속으면, **모르시는 사이에 다른 사람에게, 다른 금액이 나갈 수 있어요.** 나간 돈은 되돌리기 어려워요.</string>
+    <string name="safety_fp_warn_money_footer">받는 분이 다르거나 금액이 넘거나 계획이 없으면 지금처럼 지문을 받아요. 긴급 정지와 앱 차단은 그대로예요.</string>
+    <string name="safety_fp_warn_money_confirm">지문 없이 돈이 나갈 수 있는 것을 이해했어요</string>
+    <string name="safety_fp_warn_start_head">무엇을 시작하는지 못 보실 수 있어요</string>
+    <string name="safety_fp_warn_start_body">결제·보내기·게시·삭제·설치·전화가 들어 있어도 **계획 창 없이 바로 시작해요.** 계획은 작업 기록에 남아요.\n\nClaude가 부탁을 잘못 알아듣거나 화면에 적힌 글에 속으면, **시키지 않은 일을 할 수 있어요.**</string>
+    <string name="safety_fp_warn_start_footer">60분 안에 계획을 바꾸거나 새로 내면 지문을 받아요. 돈이 나가는 마지막 단추는 고르신 대로예요. 긴급 정지와 앱 차단은 그대로예요.</string>
+    <string name="safety_fp_warn_start_confirm">계획 창 없이 심부름이 시작되는 것을 이해했어요</string>
+    <string name="safety_fp_warn_plan_head">처음과 다른 일을 해도 모르실 수 있어요</string>
+    <string name="safety_fp_warn_plan_body">시작할 때 지문이 꺼져 있어서, 이것까지 끄면 **Claude가 계획을 혼자 바꾸고 이어서 해요.** 바꾼 계획은 작업 기록에 남아요.\n\nClaude가 화면에 적힌 글에 속으면, **다른 사람에게 보내거나 시키지 않은 일을 할 수 있어요.**</string>
+    <string name="safety_fp_warn_plan_footer">돈이 나가는 마지막 단추는 고르신 대로예요. 긴급 정지와 앱 차단은 그대로예요.</string>
+    <string name="safety_fp_warn_plan_confirm">Claude가 계획을 혼자 바꿀 수 있는 것을 이해했어요</string>
+    <string name="safety_fp_warn_not_asked">부탁하신 적이 없으면 거절해 주세요.</string>
+</resources>

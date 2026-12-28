@@ -1,0 +1,410 @@
+package io.github.yesman9692.errandy.safety.tools.screen
+
+import io.github.yesman9692.errandy.safety.access.AgentAccessibilityService
+import io.github.yesman9692.errandy.safety.tools.PolicyGate
+import java.util.Locale
+import kotlin.coroutines.Continuation
+import kotlin.coroutines.EmptyCoroutineContext
+import kotlin.coroutines.startCoroutine
+
+/**
+ * 차단 앱을 phone_open_app 말고 다른 길로 여는 것을 막는 규칙 (0.2.7 C-2).
+ * 길: 런처 아이콘 탭, 공유 시트 대상 탭, 최근 앱 카드 탭, 링크·딥링크 탭(미리 판정 불가 -> [PostActionGuard]가 사후에 막는다), 어시스턴트·검색창에 앱 이름 입력.
+ * 응답은 차단 앱 존재를 드러내지 않는 일반 거부(denied_by_policy)다.
+ */
+object LaunchSurfaces {
+    /**
+     * 앱을 띄우거나 앱 이름을 칠 수 있는 화면의 패키지(0.2.8 H-5 ③: 누르기·입력 사전 거부가 같은 집합을 쓴다).
+     * 런처(최근 앱 포함)·엣지, 공유 시트, 삼성 공유, Finder, Google 앱, 빅스비, spage.
+     */
+    val PACKAGES: Set<String> = SystemProtection.LAUNCHER_PACKAGES + EdgeOverlay.HOST_PACKAGES + setOf(
+        "android", "com.android.intentresolver", "com.samsung.android.app.sharelive", "com.samsung.android.sharelive",
+        "com.google.android.googlequicksearchbox", "com.samsung.android.bixby.agent", "com.samsung.android.app.spage", "com.samsung.android.app.galaxyfinder",
+    )
+
+    /** 글자를 쳐 넣는 쪽 이름(누르기와 같은 집합). */
+    val TYPE_SURFACES: Set<String> = PACKAGES
+
+    /**
+     * 0.2.8 M-9: 차단 앱 이름이 들어간 줄(앱 정보·알림·배터리·데이터·앱 타이머·결제 수단)이 나오는 설정 계열 화면. 설정 앱, 디지털 웰빙, Google Play 서비스(GMS) 설정.
+     * 디지털 웰빙 패키지는 삼성(forest)·구글(wellbeing)이며 이름으로도 추정한다. [실기 확인: 실제 패키지]
+     */
+    private val SETTINGS_LIKE: Set<String> = setOf(
+        "com.android.settings", "com.samsung.android.settings", "com.samsung.android.forest", "com.google.android.apps.wellbeing", "com.google.android.gms",
+    )
+
+    fun isSettingsLike(pkg: String?): Boolean {
+        val p = norm(pkg)
+        if (p.isEmpty()) return false
+        return p in SETTINGS_LIKE || SystemProtection.isSettingsPackage(p) || p.contains("wellbeing") || p.contains(".forest") || p.startsWith("com.google.android.gms.")
+    }
+
+    private fun norm(s: String?): String = (s ?: "").trim().lowercase(Locale.ROOT)
+
+    /** [labels]는 정규화(소문자)한 차단 앱 이름들. 일치 규칙은 [NameMatch](단어 경계) 하나. */
+    fun rejectsClick(pkg: String?, label: String?, labels: Set<String>): Boolean {
+        val p = norm(pkg)
+        if (p !in PACKAGES && !isSettingsLike(p)) return false
+        return NameMatch.containsAny(label, labels)
+    }
+
+    fun rejectsTyped(pkg: String?, text: String?, labels: Set<String>): Boolean {
+        val p = norm(pkg)
+        if (p !in TYPE_SURFACES) return false
+        // 0.2.9 L-19: 입력은 부분 일치(이름이 들어 있으면 거부). 단어 경계 일치는 누르기·제목 판정에만 쓴다 - 검색창에 붙여 쓴 글("토스열어줘")도 막는다.
+        val t = norm(text)
+        return t.isNotEmpty() && labels.any { it.isNotEmpty() && t.contains(it) }
+    }
+
+    /** 설정 계열 화면 상단 제목에 차단 앱 이름이 있나(앱 정보·알림·배터리·데이터 화면, 0.2.7 M-5). */
+    fun headersShowBlockedApp(headers: List<String>, labels: Set<String>): Boolean = headers.any { NameMatch.containsAny(it, labels) }
+}
+
+/**
+ * 앱 이름 일치 (0.2.8 L-13). 이름이 글에 "단어"로 들어 있을 때만 일치한다: 앞은 글자·숫자가 아니어야 하고, 뒤도 글자·숫자가 아니거나 한글 조사(을·를·이·가·은·는·에·의·로·으로·에서)여야 한다.
+ * "토스"는 "토스를 열어줘"에 일치하고 "토스트"에는 안 맞는다. "PASS"는 "Passwords"·"1Password"에 안 맞는다. 이름 길이 하한은 두지 않는다(2자 "토스"도 막힌다).
+ */
+object NameMatch {
+    private val PARTICLES = listOf("으로", "에서", "을", "를", "이", "가", "은", "는", "에", "의", "로") // i18n:detect
+
+    /** [text]에 [label](소문자 정규화된 이름)이 단어로 들어 있나. */
+    fun contains(text: String?, label: String): Boolean {
+        val t = (text ?: "").lowercase(Locale.ROOT)
+        if (t.isEmpty() || label.isEmpty()) return false
+        var from = 0
+        while (true) {
+            val i = t.indexOf(label, from)
+            if (i < 0) return false
+            val j = i + label.length
+            val beforeOk = i == 0 || !t[i - 1].isLetterOrDigit()
+            if (beforeOk && afterOk(t, j)) return true
+            from = i + 1
+        }
+    }
+
+    private fun afterOk(t: String, j: Int): Boolean {
+        if (j >= t.length || !t[j].isLetterOrDigit()) return true
+        val rest = t.substring(j)
+        return PARTICLES.any { p -> rest.startsWith(p) && (rest.length == p.length || !rest[p.length].isLetterOrDigit()) }
+    }
+
+    fun containsAny(text: String?, labels: Set<String>): Boolean = labels.any { contains(text, it) }
+}
+
+/** 화면 도구가 끝난 직후 차단 앱이 화면에 새로 보이나(링크·공유·최근 앱 등으로 열렸을 때) - 보이면 홈으로 나가고 거부한다. */
+object PostActionGuard {
+    enum class Verdict { NONE, BOUNCE, WATCH }
+
+    /**
+     * BOUNCE: 차단 앱이 보인다. WATCH: 동작 전에는 없던 "패키지를 모르는 앱 창"(스플래시 등)이 생겼다 - 일반 앱 것일 수 있어 되튕기지 않고, 패키지가 확정돼
+     * 차단 앱이면 이벤트 감시([LaunchWatch])가 즉시 되튕긴다(0.2.8 H-5 ①).
+     */
+    fun verdict(scene: SceneFacts, isBlocked: (String) -> Boolean, unknownBefore: Boolean): Verdict = when {
+        scene.bouncePackages.any(isBlocked) -> Verdict.BOUNCE
+        scene.unknownApp && !unknownBefore -> Verdict.WATCH
+        else -> Verdict.NONE
+    }
+
+    fun shouldBounce(scene: SceneFacts, isBlocked: (String) -> Boolean): Boolean = verdict(scene, isBlocked, true) == Verdict.BOUNCE
+}
+
+/**
+ * 이벤트 방식 감시 (0.2.8 H-5 ②). 에이전트 조작이 시작·끝날 때마다 감시 창([WINDOW_MS])을 연다. 창이 열려 있는 동안 접근성 서비스가 받는 창 변화 이벤트에서
+ * 차단 앱이 보이면 즉시 홈으로 나가고 기록을 남긴다. 폴링과 달리 느린 시작(1초 넘게 걸리는 앱·스플래시 뒤 본 화면)도 놓치지 않고 도구 응답 지연도 없다.
+ * 사람이 직접 연 경우는 WorkSession의 사용자 전환 판정으로 뺀다. 감시 창 안에 들어온 다음 명령은 기존 관문(차단 앱이 떠 있는지 다시 본다)이 막는다.
+ * 되튕겼다는 표시는 다음 도구 응답·phone_status에 한 번 실린다(앱 이름은 싣지 않는다).
+ */
+object LaunchWatch {
+    const val WINDOW_MS = 10_000L
+    const val REBOUNCE_GAP_MS = 1_200L
+    const val FLAG = "bounced_blocked_app"
+
+    @Volatile private var armedUntil = 0L
+    @Volatile private var lastBounceAt = 0L
+    @Volatile private var streak = 0
+    @Volatile private var bounced = false
+    /** 정지 단추·emergencyStop으로 끈 상태: 다음 에이전트 조작 명령이 감시를 다시 켤 때까지 유지(사람 손만 닿는 길, 0.2.9 M-18 중 유지분). */
+    @Volatile private var stopped = false
+    /** 작업이 "도구 실행 중 또는 마지막 명령 뒤 90초 이내"인가(서비스가 붙을 때 `WorkSession.guardWindowOpen`을 연결). 감시는 "마지막 조작 뒤 10초"와 이 값 중 더 긴 쪽이다(0.2.10 M-20). 작은 창 수명(5분)과 따로다 - 오래 조용하면 사람이 연 차단 앱을 되튕기지 않는다. */
+    @Volatile var sessionActive: () -> Boolean = { false }
+    private val pool = java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "launch-watch").apply { isDaemon = true } }
+
+    /**
+     * 넘겨주기(사람 차례, docs/spec-handoff.md H-FR-008, 개정 1)가 진행 중인가. 켜져 있는 동안 **90초 작업 창([sessionActive])만** 꺼진다:
+     * 사람이 직접 연 은행 앱을 되튕기면 넘겨주기가 뜻이 없다. 마지막 조작 뒤 10초 창([armedUntil])과 그 안의 스플래시 재확인·잠금 해제 검사 표시는 지우지 않고 스스로 끝나게 둔다 -
+     * Claude 자신의 조작(딥링크·탭·인텐트)이 방금 띄운 차단 앱은 넘겨주기 중이라도 튕긴다(리뷰 H-1). `phone_handoff start`는 조작이 아니라 창을 새로 열지도 닫지도 않는다.
+     * :safety 조립이 `engine.handoff.isRunning`(부작용 없는 읽기)으로 연결한다.
+     */
+    @Volatile var handoffActive: () -> Boolean = { false }
+
+    /** [다 했어요] 직후 조용한 틈의 끝 시각(0이면 없음, 개정 1 M-2). 이 안에서는 90초 작업 창이 다시 켜지지 않는다. */
+    @Volatile private var quietUntil = 0L
+    /** 기다리는 Claude가 없어 90초 작업 창을 다시 켜지 않는 상태: 다음 조작 명령이 [arm]할 때까지 유지(개정 1 M-2). */
+    @Volatile private var resumeGuardAfterNextArm = false
+
+    const val QUIET_AFTER_DONE_MS = 3_000L
+
+    fun arm(now: Long = android.os.SystemClock.elapsedRealtime()) { if (handoffActive()) return; armedUntil = now + WINDOW_MS; stopped = false; resumeGuardAfterNextArm = false }
+    fun armed(now: Long = android.os.SystemClock.elapsedRealtime()): Boolean =
+        !stopped && (now < armedUntil || (!handoffActive() && !resumeGuardAfterNextArm && now >= quietUntil && sessionActive()))
+
+    /**
+     * [다 했어요]·잠금 해제로 사람 차례가 끝났다(개정 1 M-2): 홈 전환·창 목록이 따라올 틈([QUIET_AFTER_DONE_MS])만큼 90초 작업 창을 미룬다.
+     * [claudeWaiting]이 거짓이면(기다리는 Claude가 없다) 다음 조작 명령이 [arm]할 때까지 90초 작업 창을 켜지 않는다 - 사람이 쓰던 은행 앱을 토스트와 함께 튕기지 않게.
+     */
+    fun onHumanDone(claudeWaiting: Boolean, now: Long = android.os.SystemClock.elapsedRealtime()) {
+        quietUntil = now + QUIET_AFTER_DONE_MS
+        resumeGuardAfterNextArm = !claudeWaiting
+    }
+
+    /** phone_finish·작업 종료: 감시를 끄지 않는다(0.2.10 H-7). 일부러 아무것도 하지 않는 자리 - 감시는 마지막 조작 뒤 10초(그리고 "마지막 명령 뒤 90초 이내" 작업 중 표시가 남아 있는 동안) 그대로다. 대가: 그 안에 사람이 은행 앱을 열면 한 번 튕긴다(받아들임). 시간 초과로 작은 창이 닫힌 뒤(마지막 명령 5분 뒤)에는 이미 90초가 지나 튕기지 않는다. */
+    fun onWorkFinished() {}
+
+    /** 연속 되튕김 상한(0.2.10 L-27). 그 뒤로는 [REBOUNCE_GAP_MS]가 지날 때까지 다시 튕기지 않는다. */
+    const val MAX_STREAK = 5
+    const val STREAK_RESET_MS = 5_000L
+
+    fun markBounced(now: Long = android.os.SystemClock.elapsedRealtime()) {
+        streak = if (now - lastBounceAt > STREAK_RESET_MS) 1 else streak + 1
+        bounced = true; lastBounceAt = now
+    }
+    /** 표시를 읽고 지운다. */
+    fun consumeBounced(): Boolean { val b = bounced; bounced = false; return b }
+
+    /**
+     * 순수 판정: 이 이벤트로 되튕겨야 하나. 감시 창 안에서 차단 앱이 보이면 "사람이 연 앱"인지와 상관없이 무조건 되튕긴다(0.2.9 H-6).
+     * 되튕긴 뒤 [REBOUNCE_GAP_MS] 안에 같은 차단 앱이 다시 앞에 와도 다시 튕긴다(0.2.10 L-27). 연속 [MAX_STREAK]회를 넘으면 간격이 지날 때까지 멈춘다(무한 반복 방지).
+     * [appWindowBlocked]는 차단 앱의 "앱 창"이 보이는지(오버레이는 세지 않는다, 0.2.10).
+     */
+    fun shouldBounceOnEvent(now: Long, armedNow: Boolean, lastBounceAt: Long, streak: Int, keyguardLocked: Boolean, appWindowBlocked: () -> Boolean): Boolean {
+        if (!armedNow) return false
+        // 0.2.11 M-22: 잠금 화면에서는 되튕기지 않는다(사용자가 잠금 화면에서 결제 앱을 직접 여는 것까지 튕기면 안 된다). 화면 도구는 잠금 중 전부 거부되므로 잃는 보호는 없다.
+        // 사람이 연 앱으로 오판해 막는 일도 없다: 잠금이 풀린 뒤 앞에 남은 차단 앱은 그때 오는 이벤트로 다시 판정되고, 감시가 켜져 있으면 되튕긴다.
+        if (keyguardLocked) return false
+        if (now - lastBounceAt < REBOUNCE_GAP_MS && streak >= MAX_STREAK) return false
+        return appWindowBlocked()
+    }
+
+    // ---------- 0.2.12 L-32: 잠금 해제 직후 한 번 검사 ----------
+    const val UNLOCK_CHECK_MS = 5 * 60_000L
+    /** 감시가 켜진 동안 잠금 화면에서 차단 앱이 보였다는 표시(만료 시각). 0이면 없음. 감시가 꺼진 상태에서는 만들어지지 않는다 - 사람의 평소 잠금 화면 결제는 건드리지 않는다. */
+    @Volatile private var unlockCheckUntil = 0L
+
+    /** 잠금이 풀린 뒤 표시를 유지하며 다시 보는 시간과 간격(0.2.13 L-35). 창 목록이 잠금 직후 늦게 따라올 수 있다. */
+    const val UNLOCK_RECHECK_WINDOW_MS = 3_000L
+    const val UNLOCK_RECHECK_GAP_MS = 300L
+    /** 잠금이 풀린 뒤 첫 판정 시각(0이면 아직). */
+    @Volatile private var unlockSeenAt = 0L
+
+    fun markUnlockCheck(now: Long = android.os.SystemClock.elapsedRealtime()) { unlockCheckUntil = now + UNLOCK_CHECK_MS; unlockSeenAt = 0L }
+    fun unlockCheckPending(now: Long = android.os.SystemClock.elapsedRealtime()): Boolean = unlockCheckUntil != 0L && now < unlockCheckUntil
+    /** 표시를 쓰고 지운다. */
+    fun consumeUnlockCheck() { unlockCheckUntil = 0L; unlockSeenAt = 0L }
+
+    enum class UnlockStep { KEEP_CHECKING, DONE }
+
+    /**
+     * 순수 판정(0.2.13 L-35): 표시는 실제로 판정한 뒤 지운다. 되튕겼으면 끝. 아니면 첫 판정 시각 [seenAt]부터 [UNLOCK_RECHECK_WINDOW_MS] 동안은 계속 다시 본다(그 뒤 끝).
+     */
+    fun unlockStep(now: Long, seenAt: Long, bounced: Boolean): UnlockStep =
+        if (bounced || (seenAt != 0L && now - seenAt >= UNLOCK_RECHECK_WINDOW_MS)) UnlockStep.DONE else UnlockStep.KEEP_CHECKING
+
+    enum class Action { NONE, BOUNCE, MARK_UNLOCK_CHECK }
+
+    /**
+     * 순수 판정(이벤트·잠금 해제 방송 공통).
+     *  - 잠금 중: 되튕기지 않는다(M-22). 감시가 켜져 있고 차단 앱이 보이면 "잠금 해제 직후 한 번 검사" 표시만 남긴다.
+     *  - 잠금이 풀린 뒤: 감시가 켜져 있거나 표시가 있으면 판정한다(표시는 감시 여부와 상관없이 그 한 번은 되튕긴다).
+     */
+    fun decide(now: Long, armedNow: Boolean, unlockPending: Boolean, keyguardLocked: Boolean, lastBounceAt: Long, streak: Int, appWindowBlocked: Boolean): Action {
+        if (keyguardLocked) return if (armedNow && appWindowBlocked) Action.MARK_UNLOCK_CHECK else Action.NONE
+        if (!armedNow && !unlockPending) return Action.NONE
+        return if (shouldBounceOnEvent(now, true, lastBounceAt, streak, false) { appWindowBlocked }) Action.BOUNCE else Action.NONE
+    }
+
+    /** 잠금 해제 방송(ACTION_USER_PRESENT)에서 부른다. 표시가 있을 때만 한 번 판정한다. */
+    fun onUserPresent(svc: AgentAccessibilityService) {
+        if (!unlockCheckPending()) return
+        pool.execute { try { handle(svc, null, 0) } catch (_: Exception) {} }
+    }
+
+    /** 정지 단추: 감시를 즉시 끈다. 에이전트 조작 명령이 다시 [arm]할 때까지 꺼져 있다. */
+    fun disarm() { armedUntil = 0L; stopped = true; unlockCheckUntil = 0L; resumeGuardAfterNextArm = false; quietUntil = 0L }
+
+    /** 되튕겼음을 폰에 알린다(앱 이름은 넣지 않는다, 0.2.9 H-6). */
+    fun bounceNotice(t: io.github.yesman9692.errandy.safety.text.SafetyTexts): String = t.get(io.github.yesman9692.errandy.safety.R.string.safety_bounce_notice)
+    fun toast(svc: AgentAccessibilityService) {
+        io.github.yesman9692.errandy.safety.overlay.WorkSession.showBlocked()
+        try { android.os.Handler(android.os.Looper.getMainLooper()).post { android.widget.Toast.makeText(svc, bounceNotice(io.github.yesman9692.errandy.safety.text.ResSafetyTexts(svc)), android.widget.Toast.LENGTH_LONG).show() } } catch (_: Exception) {}
+    }
+
+    private val pending = java.util.concurrent.atomic.AtomicBoolean(false)
+    private val dirty = java.util.concurrent.atomic.AtomicBoolean(false)
+    private val timer = java.util.concurrent.Executors.newSingleThreadScheduledExecutor { r -> Thread(r, "launch-watch-timer").apply { isDaemon = true } }
+    /** 패키지를 모르는 앱 창(스플래시 등)이 남아 있는 동안 다시 보는 간격과 최대 횟수(≈ 4.5초). 이벤트가 합쳐져 빠져도 패키지가 확정되는 때를 놓치지 않는다. */
+    private const val RECHECK_MS = 300L
+    private const val RECHECK_MAX = 15
+
+    /**
+     * 접근성 서비스의 창 변화 이벤트에서 부른다(메인 스레드). 판정은 별도 스레드에서 한다.
+     * 이벤트 패키지가 차단 앱이면 합치지 않고 즉시 되튕긴다. 그 밖의 이벤트는 판정이 도는 중이면 "다시 볼 것" 표시만 켜 두고, 판정이 끝나면 한 번 더 돈다(0.2.9 M-16).
+     */
+    fun onWindowEvent(svc: AgentAccessibilityService, pkg: String?) {
+        if (!armed() && !unlockCheckPending()) return
+        val engine = io.github.yesman9692.errandy.safety.policy.PolicyRuntime.engineOrNull ?: return
+        if (pkg != null && engine.isBlockedPackage(pkg)) {
+            pool.execute { try { handle(svc, pkg, 0) } catch (_: Exception) {} }
+            return
+        }
+        dirty.set(true)
+        if (!pending.compareAndSet(false, true)) return
+        pool.execute {
+            try {
+                while (dirty.getAndSet(false)) handle(svc, pkg, 0)
+            } catch (_: Exception) {
+            } finally {
+                pending.set(false)
+                if (dirty.get() && armed()) onWindowEvent(svc, null) // 끝나는 순간에 들어온 이벤트
+            }
+        }
+    }
+
+    private fun handle(svc: AgentAccessibilityService, pkg: String?, attempt: Int) {
+        val engine = io.github.yesman9692.errandy.safety.policy.PolicyRuntime.engineOrNull ?: return
+        val now = android.os.SystemClock.elapsedRealtime()
+        val blockedPkg = pkg != null && engine.isBlockedPackage(pkg)
+        val locked = svc.isKeyguardLockedNow()
+        val armedNow = armed(now)
+        val pendingUnlock = !locked && unlockCheckPending(now)
+        if (!armedNow && !pendingUnlock) return
+        // 0.2.10: 이벤트 패키지만으로는 되튕기지 않는다(오버레이·시스템 창의 이벤트일 수 있다). 차단 앱의 "앱 창"이 목록에 있을 때만.
+        val q = QuickScene.of(svc.quickWindowPackages())
+        val appBlocked = q.bouncePackages.any { engine.isBlockedPackage(it) }
+        // 0.2.13 L-35: 잠금 중이라도 감시가 켜져 있는 동안 차단 패키지 이벤트가 오면 창이 목록에 없어도 표시를 남긴다(잠금 직후 창 목록이 늦게 따라올 수 있다)
+        val seenBlocked = appBlocked || (locked && blockedPkg)
+        if (pendingUnlock && unlockSeenAt == 0L) unlockSeenAt = now
+        val action = decide(now, armedNow, pendingUnlock, locked, lastBounceAt, streak, seenBlocked)
+        when (action) {
+            Action.MARK_UNLOCK_CHECK -> { markUnlockCheck(now); return }
+            Action.BOUNCE -> {
+                markBounced(now)
+                svc.global(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME)
+                toast(svc)
+                try { blockingSuspend { engine.check(io.github.yesman9692.errandy.safety.tools.ActionRequest("launch_watch", null, io.github.yesman9692.errandy.safety.tools.Risk.BLOCKED, "차단 앱이 화면에 나타남(이벤트 감시) - 홈으로 나감")) } } catch (_: Exception) {} // i18n:log
+                if (pendingUnlock) consumeUnlockCheck() // 판정해 되튕겼으니 표시를 지운다
+                return
+            }
+            Action.NONE -> {}
+        }
+        // 잠금 해제 뒤 3초 동안 300ms 간격으로 다시 본다. 표시는 판정한 뒤(되튕김) 또는 3초가 지난 뒤에 지운다
+        if (pendingUnlock) {
+            if (unlockStep(now, unlockSeenAt, false) == UnlockStep.DONE) { consumeUnlockCheck(); return }
+            timer.schedule({ pool.execute { try { handle(svc, null, attempt + 1) } catch (_: Exception) {} } }, UNLOCK_RECHECK_GAP_MS, java.util.concurrent.TimeUnit.MILLISECONDS)
+            return
+        }
+        // 패키지를 모르는 앱 창이 있으면(스플래시: 루트를 못 읽는 시작 창) 패키지가 확정될 때까지 다시 본다
+        // (이벤트 패키지가 차단 앱인데 앱 창이 아직 목록에 없는 경우도 같이 다시 본다)
+        if (!locked && (q.unknownApp || blockedPkg) && attempt < RECHECK_MAX && armed(now)) {
+            timer.schedule({ pool.execute { try { handle(svc, null, attempt + 1) } catch (_: Exception) {} } }, RECHECK_MS, java.util.concurrent.TimeUnit.MILLISECONDS)
+        }
+    }
+}
+
+/** 가벼운 창 점검 결과를 정책 관문용 장면 값으로 바꾼 것. 앱 창 유형인데 패키지를 모르면 unknownApp. */
+class QuickScene private constructor(
+    override val visiblePackages: List<String>, override val unknownApp: Boolean, override val bouncePackages: List<String> = visiblePackages,
+) : SceneFacts {
+    override val protectedHit: Boolean = false
+    override val noticePanelOpen: Boolean = false
+    override val primaryPackage: String? get() = visiblePackages.firstOrNull()
+
+    companion object {
+        /** [wins]는 (패키지, 앱 창 유형인가). 못 읽었으면(null) 빈 장면. */
+        fun of(wins: List<Pair<String?, Boolean>>?): QuickScene {
+            val w = wins ?: return QuickScene(emptyList(), false)
+            return QuickScene(w.mapNotNull { it.first }.distinct(), w.any { it.first == null && it.second }, w.filter { it.second }.mapNotNull { it.first }.distinct())
+        }
+    }
+}
+
+/** 일시 중단하지 않는 정책 점검(check)을 일반 스레드에서 부르는 작은 도우미. 2초 안에 안 끝나면 포기한다. */
+internal fun <T> blockingSuspend(block: suspend () -> T): T? {
+    var out: Result<T>? = null
+    val latch = java.util.concurrent.CountDownLatch(1)
+    block.startCoroutine(Continuation(EmptyCoroutineContext) { out = it; latch.countDown() })
+    latch.await(2, java.util.concurrent.TimeUnit.SECONDS)
+    return out?.getOrNull()
+}
+
+/** 차단 앱의 이름들(PackageManager 이름 + 실행 화면(액티비티) 이름 + 한국어·영어 이름 + 다른 프로필 앱 이름, 정규화·소문자). 잠깐 기억한다(차단 목록 변경은 곧 반영). */
+object BlockedLabels {
+    private const val TTL_MS = 30_000L
+    @Volatile private var cache: Pair<Long, Set<String>>? = null
+    private val refreshing = java.util.concurrent.atomic.AtomicBoolean(false)
+    /** 차단 목록이 바뀔 때마다 오르는 세대 번호. 모으기를 시작한 세대와 끝난 세대가 다르면 그 결과를 기억에 쓰지 않는다(0.2.10 L-25). */
+    private val generation = java.util.concurrent.atomic.AtomicLong(0)
+    private val refresher = java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "blocked-labels").apply { isDaemon = true } }
+
+    /**
+     * 이름을 모으는 일(앱 전체 훑기 + 패키지 리소스 읽기)은 수백 ms가 걸려 눌러 보는 동작마다 하면 느려진다(0.2.8 M-14).
+     * 기억이 있으면 오래됐어도 바로 돌려주고 뒤에서 새로 모은다(차단 목록 변경은 한 번의 갱신 뒤 반영). 처음에는 기다려서 모은다.
+     */
+    fun collect(svc: AgentAccessibilityService, policy: PolicyGate): Set<String> {
+        val now = System.currentTimeMillis()
+        val c = cache
+        if (c != null) {
+            if (now - c.first >= TTL_MS && refreshing.compareAndSet(false, true)) {
+                refresher.execute { try { val g = generation.get(); store(gather(svc, policy), g) } catch (_: Exception) {} finally { refreshing.set(false) } }
+            }
+            return c.second
+        }
+        val gen = generation.get()
+        val fresh = gather(svc, policy)
+        store(fresh, gen)
+        return fresh
+    }
+
+    /** 서비스가 붙을 때 미리 모아 둔다. */
+    fun prewarm(svc: AgentAccessibilityService, policy: PolicyGate) {
+        if (cache == null && refreshing.compareAndSet(false, true)) {
+            refresher.execute { try { val g = generation.get(); store(gather(svc, policy), g) } catch (_: Exception) {} finally { refreshing.set(false) } }
+        }
+    }
+
+    /** 모으기를 시작한 세대가 지금 세대와 같을 때만 기억한다(그사이 차단 목록이 바뀌었으면 버린다). 호출 쪽은 시작 전에 세대를 읽는다. */
+    private fun store(v: Set<String>, startedGen: Long) { if (generation.get() == startedGen) cache = System.currentTimeMillis() to v }
+
+    /** 차단 목록이 바뀌었을 때(사용자 추가 등) 다음 호출에서 새로 모으게 한다. */
+    fun invalidate() { generation.incrementAndGet(); cache = null }
+
+    private fun gather(svc: AgentAccessibilityService, policy: PolicyGate): Set<String> {
+        val out = HashSet<String>()
+        try {
+            val pm = svc.packageManager
+            @Suppress("DEPRECATION")
+            for (ai in pm.getInstalledApplications(0)) {
+                if (!policy.isBlockedPackage(ai.packageName)) continue
+                try { out += pm.getApplicationLabel(ai).toString() } catch (_: Exception) {}
+                val resId = ai.labelRes
+                if (resId != 0) try {
+                    val ctx = svc.createPackageContext(ai.packageName, 0)
+                    for (loc in listOf(Locale.KOREAN, Locale.ENGLISH)) {
+                        val conf = android.content.res.Configuration(ctx.resources.configuration).apply { setLocale(loc) }
+                        try { out += ctx.createConfigurationContext(conf).resources.getString(resId) } catch (_: Exception) {}
+                    }
+                } catch (_: Exception) {}
+            }
+            // 0.2.8 L-12: 런처가 보여 주는 이름은 액티비티 라벨일 수 있다
+            val main = android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_LAUNCHER)
+            for (ri in pm.queryIntentActivities(main, 0)) {
+                if (policy.isBlockedPackage(ri.activityInfo.packageName)) try { out += ri.loadLabel(pm).toString() } catch (_: Exception) {}
+            }
+        } catch (_: Exception) {}
+        // 다른 프로필(보안 폴더·듀얼 메신저)의 앱 이름
+        try {
+            for ((pkg, label) in io.github.yesman9692.errandy.safety.policy.InstalledApps.profileApps(svc)) if (policy.isBlockedPackage(pkg)) out += label
+        } catch (_: Exception) {}
+        // 길이 하한은 두지 않는다("토스"는 막혀야 한다). 오탐은 단어 경계 일치([NameMatch])로 줄인다.
+        return out.map { it.trim().lowercase(Locale.ROOT) }.filter { it.isNotEmpty() }.toSet()
+    }
+}

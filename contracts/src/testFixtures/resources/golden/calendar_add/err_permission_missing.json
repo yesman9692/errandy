@@ -1,0 +1,15 @@
+{
+  "command": "calendar_add",
+  "case": "err_permission_missing",
+  "description": "캘린더 쓰기 권한 없음 [옛 앱: error 한 문자열 'permission_missing: WRITE_CALENDAR', detail 필드 없음]",
+  "source": "direct/DirectEnv.kt requirePermission",
+  "args": {
+    "title": "예시",
+    "start": "2026-12-18T10:00"
+  },
+  "result": {
+    "kind": "err",
+    "code": "permission_missing",
+    "detail": "WRITE_CALENDAR"
+  }
+}

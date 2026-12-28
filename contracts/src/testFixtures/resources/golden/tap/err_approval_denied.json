@@ -1,0 +1,14 @@
+{
+  "command": "tap",
+  "case": "err_approval_denied",
+  "description": "나가는 동작이라 승인 창을 띄웠고 사용자가 거부 — detail 없음",
+  "source": "tools/screen/ScreenRuntime.kt authorizeWithHook / tools/Dispatcher.kt normalize",
+  "args": {
+    "index": 3
+  },
+  "result": {
+    "kind": "err",
+    "code": "approval_denied",
+    "detail": null
+  }
+}

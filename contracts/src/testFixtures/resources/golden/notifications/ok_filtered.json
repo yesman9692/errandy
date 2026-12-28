@@ -1,0 +1,31 @@
+{
+  "command": "notifications",
+  "case": "ok_filtered",
+  "description": "새 명령 — 옛 bridge 보관함 꼴 기준. since(epoch ms — 설계서 4.2.1, 옛 bridge는 ISO)·app(앱 이름·패키지 일부, 대소문자 무시) 필터 [추정]",
+  "source": "(새 명령) bridge/phone_bridge/notifications.py NotificationStore.query / daemon.py _op_notifications",
+  "args": {
+    "since": 1797475000000,
+    "app": "메신저",
+    "limit": 10
+  },
+  "result": {
+    "kind": "ok",
+    "json": {
+      "notifications": [
+        {
+          "id": "n12",
+          "package": "com.example.chat",
+          "app": "예시 메신저",
+          "title": "예시 제목",
+          "text": "예시 알림 글",
+          "conversation": "예시 대화방",
+          "category": "msg",
+          "time": 1797480000000,
+          "can_reply": true,
+          "received_at": "2026-12-17T01:20:00+00:00"
+        }
+      ],
+      "count": 1
+    }
+  }
+}

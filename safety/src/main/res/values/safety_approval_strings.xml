@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 승인 창·판정 이유·나가는 동작 종류 이름 — 영어(기본). 한국어는 values-ko/safety_approval_strings.xml과 같은 키. -->
+<resources>
+    <!-- 나가는 동작 종류 이름(OutKind) -->
+    <string name="safety_out_pay">Payment or order</string>
+    <string name="safety_out_money">Money</string>
+    <string name="safety_out_send">Send</string>
+    <string name="safety_out_post">Post or submit</string>
+    <string name="safety_out_delete">Delete</string>
+    <string name="safety_out_install">Install</string>
+    <string name="safety_out_call">Call</string>
+    <string name="safety_out_account">Delete or reset account</string>
+    <!-- 계획서 범위 종류 이름(PlanItemKind) -->
+    <string name="safety_kind_pay">Payment</string>
+    <string name="safety_kind_money">Transfer</string>
+    <string name="safety_kind_install">Install</string>
+    <string name="safety_kind_call">Phone call</string>
+    <string name="safety_kind_send">Send</string>
+    <string name="safety_kind_post">Post</string>
+    <string name="safety_kind_delete">Delete</string>
+
+    <!-- 승인 창 줄 -->
+    <string name="safety_prompt_recipient_label">Recipient (as Claude wrote it)</string>
+    <string name="safety_prompt_content_label">Content</string>
+    <string name="safety_prompt_package_label">Package</string>
+    <string name="safety_prompt_recipient_unread">Couldn\'t read the recipient — please check the screen yourself</string>
+    <string name="safety_prompt_current_screen">Current screen</string>
+    <string name="safety_prompt_money_guard">This button may move money</string>
+    <string name="safety_prompt_no_picture">This screen can’t be shown</string>
+    <string name="safety_prompt_kind">[%1$s]</string>
+    <string name="safety_prompt_kind_amount">[%1$s · %2$s]</string>
+    <string name="safety_prompt_out_of_plan">Outside the approved plan: %1$s</string>
+
+    <!-- 왜 여쭙는지(규칙) -->
+    <string name="safety_rule_alarm_dismiss_always">Turning off an alarm always needs approval</string>
+    <string name="safety_rule_intent_high">HIGH items always need approval</string>
+    <string name="safety_rule_automation_app">Routine or smart-home app</string>
+    <string name="safety_rule_outbound">Outbound action (%1$s)</string>
+    <string name="safety_rule_risky">Risky action</string>
+    <string name="safety_rule_direct_write_mode">Direct tools approval mode (K22)</string>
+    <string name="safety_rule_every_click_mode">Approve-every-tap mode (K1)</string>
+
+    <!-- 작업 승인 범위 밖 사유 -->
+    <string name="safety_plan_out_not_session">Not the session that approved the plan</string>
+    <string name="safety_plan_out_app_not_in_plan">App not in the plan</string>
+    <string name="safety_plan_out_kind_not_in_plan">Type not in the plan</string>
+    <string name="safety_plan_out_pay_used_up">Payments used up</string>
+    <string name="safety_plan_out_amount_unread">Amount can\'t be counted</string>
+    <string name="safety_plan_out_over_cap">Over the plan limit of %1$s</string>
+    <string name="safety_plan_out_over_total_cap">Over the plan total limit of %1$s</string>
+    <string name="safety_plan_out_currency">Not the plan\'s currency (%1$s)</string>
+    <string name="safety_plan_out_send_used_up">Sends used up</string>
+    <string name="safety_plan_out_recipient_unread">Couldn\'t read the recipient</string>
+    <string name="safety_plan_out_recipient_differs">Recipient differs from the plan</string>
+    <string name="safety_plan_out_post_used_up">Posts used up</string>
+    <string name="safety_plan_out_delete_used_up">Deletes used up</string>
+    <string name="safety_plan_out_money_used_up">Transfers used up</string>
+    <string name="safety_plan_out_install_used_up">Installs used up</string>
+    <string name="safety_plan_out_call_used_up">Calls used up</string>
+    <string name="safety_plan_out_unplannable">Type that can\'t be in a plan</string>
+</resources>

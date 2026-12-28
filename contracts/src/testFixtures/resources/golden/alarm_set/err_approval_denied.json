@@ -1,0 +1,15 @@
+{
+  "command": "alarm_set",
+  "case": "err_approval_denied",
+  "description": "K22=all_writes일 때 승인 거부",
+  "source": "direct/DirectFlow.kt guarded",
+  "args": {
+    "hour": 7,
+    "minute": 30
+  },
+  "result": {
+    "kind": "err",
+    "code": "approval_denied",
+    "detail": null
+  }
+}

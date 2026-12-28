@@ -1,0 +1,10 @@
+# ngrok 통로 빌드 기록 — tunnel/native/build_ngrok.py가 쓰고 release 빌드가 대조한다.
+ngrok_go=v2.6.0
+go=1.27.4
+ndk=28.2.13676358
+api=30
+mobile=v0.0.0-20261210021432-8278c22f72ca
+sha256.arm64-v8a=39de7a3a2833e6e5f6ae4ecf230cbef4daca11aa2c799e083662f1961f0ec037
+sha256.jar=1959a5e6d83c15ac6a0b3e0a980cd2cb1eee0a0824c157c78fe917abdc708b83
+sha256.licenses=9d3db88a93c1a749782af6df2a5bc10c8c7e64096bc919ce24fcb7db2675c228
+sha256.x86_64=1724c29d60172c4c4d6e221f75d2884cffe0a181bf16840f2a13f3b285b9c57a

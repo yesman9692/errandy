@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 계약 OwnMarkers·OwnUiCatalog의 뷰 id(자원 병합 — :safety도 own_*를 같은 이름으로 정의). ui_ 앞머리 규칙의 예외. -->
+<resources>
+    <item name="own_screen" type="id" />
+    <item name="own_sensitive" type="id" />
+    <item name="own_sensitive_field" type="id" />
+    <item name="own_masked" type="id" />
+    <item name="home_server_toggle" type="id" />
+    <item name="home_channel_change" type="id" />
+    <item name="home_resume_from_stop" type="id" />
+    <item name="home_activity_open" type="id" />
+    <item name="home_checklist_open" type="id" />
+    <item name="home_emergency_stop" type="id" />
+    <item name="home_open_claude" type="id" />
+    <item name="home_level_open" type="id" />
+    <item name="home_fingerprint_restore" type="id" />
+    <item name="home_notice_open" type="id" />
+    <item name="home_app_access_open" type="id" />
+    <item name="home_intro_replay" type="id" />
+    <item name="home_connect_guide" type="id" />
+    <item name="home_licenses_open" type="id" />
+    <item name="home_release_open" type="id" />
+    <item name="home_tutorial_open" type="id" />
+    <item name="home_settings_open" type="id" />
+</resources>

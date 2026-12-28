@@ -1,0 +1,14 @@
+{
+  "command": "type",
+  "case": "err_bad_args_no_text",
+  "description": "text 없음",
+  "source": "tools/screen/ScreenTools.kt TypeTool.exec",
+  "args": {
+    "index": 2
+  },
+  "result": {
+    "kind": "err",
+    "code": "bad_args",
+    "detail": "text is required"
+  }
+}

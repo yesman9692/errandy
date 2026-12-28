@@ -1,0 +1,40 @@
+{
+  "command": "settings_request",
+  "case": "err_invalid_args_too_many",
+  "description": "한 요청에 키 6개 이상(최대 5) 또는 값이 그 키의 허용 값이 아님",
+  "source": "spec v1 3.11·3.12 (새 명령 — 옛 코드엔 없음, 꼴은 M0 제안)",
+  "args": {
+    "changes": [
+      {
+        "key": "K1",
+        "value": "outbound"
+      },
+      {
+        "key": "K2",
+        "value": "default"
+      },
+      {
+        "key": "K36",
+        "value": "errandy"
+      },
+      {
+        "key": "K31",
+        "value": "on"
+      },
+      {
+        "key": "K33",
+        "value": "on"
+      },
+      {
+        "key": "K22",
+        "value": "default"
+      }
+    ],
+    "reason": "예시"
+  },
+  "result": {
+    "kind": "err",
+    "code": "invalid_args",
+    "detail": "changes: at most 5 per request"
+  }
+}

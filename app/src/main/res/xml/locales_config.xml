@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 앱별 언어(Android 13+ 설정 > 앱 > Errandy > 언어)에 나올 목록. 화면 글을 낼 수 있는 언어만(docs/spec-i18n.md FR-003). -->
+<locale-config xmlns:android="http://schemas.android.com/apk/res/android">
+    <locale android:name="en" />
+    <locale android:name="ko" />
+</locale-config>

@@ -1,0 +1,14 @@
+{
+  "command": "intent",
+  "case": "err_intent_not_allowed",
+  "description": "목록에 없거나 꺼진 항목",
+  "source": "direct/IntentFlow.kt intentFlow",
+  "args": {
+    "name": "unknown_entry"
+  },
+  "result": {
+    "kind": "err",
+    "code": "intent_not_allowed",
+    "detail": null
+  }
+}

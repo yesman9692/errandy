@@ -1,0 +1,16 @@
+{
+  "command": "tap",
+  "case": "ok_changed_unknown",
+  "description": "글자 노드는 있었지만 누른 뒤 창 지문을 못 읽음 — changed null, no_nodes 키 없음(putChanged 세 번째 갈래)",
+  "source": "tools/screen/ScreenTools.kt putChanged",
+  "args": {
+    "index": 3
+  },
+  "result": {
+    "kind": "ok",
+    "json": {
+      "done": true,
+      "changed": null
+    }
+  }
+}

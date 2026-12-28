@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- :app 매니페스트 — Application·ServerService·부팅 수신기만(설계서 7.3). 화면(런처 포함)은 :ui, 안전 코어 서비스는 :safety 매니페스트에. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <application
+        android:name=".ErrandyApp"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:localeConfig="@xml/locales_config"
+        android:icon="@mipmap/ui_ic_launcher"
+        android:roundIcon="@mipmap/ui_ic_launcher"
+        android:label="Errandy"
+        android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar">
+
+        <service
+            android:name=".ServerService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="사용자가 켠 폰 안 MCP 서버(연결한 AI 비서의 요청을 받음)" /> <!-- i18n:log -->
+        </service>
+
+        <!-- 오류 기록 보기(알림·앱 아이콘 길게 누르기). 본체가 시작하면서 죽어도 열리도록 별도 프로세스 -->
+        <activity
+            android:name=".crash.CrashLogActivity"
+            android:exported="false"
+            android:theme="@style/Safety.Screen"
+            android:excludeFromRecents="true"
+            android:process=":crash"
+            android:taskAffinity="" />
+
+        <receiver android:name=".BootReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

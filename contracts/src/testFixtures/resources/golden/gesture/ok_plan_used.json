@@ -1,0 +1,27 @@
+{
+  "command": "gesture",
+  "case": "ok_plan_used",
+  "description": "작업 승인 범위 안의 보내기 좌표 탭 — plan_used 덧붙음",
+  "source": "tools/Dispatcher.kt handle",
+  "args": {
+    "kind": "tap",
+    "x": 1320,
+    "y": 2950
+  },
+  "result": {
+    "kind": "ok",
+    "json": {
+      "done": true,
+      "changed": true,
+      "approval": "plan",
+      "plan_used": {
+        "kind": "send",
+        "app_count": 1,
+        "remaining": {
+          "expires_in_s": 1500,
+          "send_left": 2
+        }
+      }
+    }
+  }
+}

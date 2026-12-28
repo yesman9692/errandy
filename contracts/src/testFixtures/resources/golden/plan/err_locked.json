@@ -1,0 +1,35 @@
+{
+  "command": "plan",
+  "case": "err_locked",
+  "description": "화면 잠김(plan은 직행 등급이라 preflight가 아니라 도구가 직접 거부)",
+  "source": "tools/PlanTool.kt PlanTool.run",
+  "args": {
+    "title": "예시 주문",
+    "steps": [
+      "예시 앱 열기",
+      "장바구니 결제",
+      "주문 확인 메시지 보내기"
+    ],
+    "apps": [
+      "예시 쇼핑",
+      "예시 메신저"
+    ],
+    "pay": {
+      "app": "예시 쇼핑",
+      "max": "50000", "currency": "KRW",
+      "count": 1
+    },
+    "send": [
+      {
+        "app": "예시 메신저",
+        "to": "예시 대화방",
+        "count": 1
+      }
+    ]
+  },
+  "result": {
+    "kind": "err",
+    "code": "locked",
+    "detail": null
+  }
+}

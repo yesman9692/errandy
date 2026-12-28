@@ -1,0 +1,15 @@
+{
+  "command": "calendar_list",
+  "case": "err_permission_missing",
+  "description": "캘린더 읽기 권한 없음 [옛 앱: error 한 문자열 'permission_missing: READ_CALENDAR', detail 필드 없음]",
+  "source": "direct/DirectEnv.kt requirePermission",
+  "args": {
+    "start": "2026-12-18",
+    "end": "2026-12-19"
+  },
+  "result": {
+    "kind": "err",
+    "code": "permission_missing",
+    "detail": "READ_CALENDAR"
+  }
+}

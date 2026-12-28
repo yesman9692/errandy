@@ -1,0 +1,14 @@
+{
+  "command": "tap",
+  "case": "err_action_failed_exception",
+  "description": "도구 안에서 예상 못 한 예외 — runTool이 action_failed + detail에 예외 클래스 이름 [detail에 예외 이름이 섞임 — 고정 문장 아님]",
+  "source": "tools/screen/ScreenRuntime.kt runTool",
+  "args": {
+    "index": 3
+  },
+  "result": {
+    "kind": "err",
+    "code": "action_failed",
+    "detail": "IllegalStateException"
+  }
+}

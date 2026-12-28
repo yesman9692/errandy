@@ -1,0 +1,16 @@
+{
+  "command": "gesture",
+  "case": "err_bad_args_kind",
+  "description": "kind가 tap·swipe가 아님",
+  "source": "tools/screen/ScreenTools.kt GestureTool.exec / guardedStroke",
+  "args": {
+    "kind": "pinch",
+    "x": 720,
+    "y": 1560
+  },
+  "result": {
+    "kind": "err",
+    "code": "bad_args",
+    "detail": "kind must be tap or swipe"
+  }
+}

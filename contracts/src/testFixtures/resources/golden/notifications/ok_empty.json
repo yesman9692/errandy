@@ -1,0 +1,14 @@
+{
+  "command": "notifications",
+  "case": "ok_empty",
+  "description": "새 명령 — 옛 bridge 보관함 꼴 기준. 보관된 알림 없음",
+  "source": "(새 명령) bridge/phone_bridge/notifications.py NotificationStore.query / daemon.py _op_notifications",
+  "args": {},
+  "result": {
+    "kind": "ok",
+    "json": {
+      "notifications": [],
+      "count": 0
+    }
+  }
+}

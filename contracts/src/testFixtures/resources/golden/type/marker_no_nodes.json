@@ -1,0 +1,22 @@
+{
+  "command": "type",
+  "case": "marker_no_nodes",
+  "description": "글자 노드가 없는 창 — changed null + no_nodes",
+  "source": "tools/screen/ScreenTools.kt TypeTool.exec",
+  "args": {
+    "text": "예시",
+    "submit": false,
+    "append": false,
+    "index": 2
+  },
+  "result": {
+    "kind": "ok",
+    "json": {
+      "done": true,
+      "submitted": false,
+      "changed": null,
+      "no_nodes": true
+    },
+    "marker": "no_nodes"
+  }
+}

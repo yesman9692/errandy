@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui_fin_autoblock">설치하려고 \'보안 위험 자동 차단\'을 끄셨다면 **다시 켜 주세요**. 설정 › 보안 및 개인정보 보호에 있어요.</string>
+    <string name="ui_fin_undo_title">설치할 때 바꾼 것 되돌리기</string>
+    <string name="ui_fin_play_protect">설치하려고 Play 프로텍트를 일시중지하셨다면 **다시 켜 주세요**. Play 스토어 › 프로필 › Play 프로텍트 › 설정에 있어요.</string>
+</resources>

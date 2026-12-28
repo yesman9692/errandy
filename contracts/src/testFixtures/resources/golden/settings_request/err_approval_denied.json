@@ -1,0 +1,20 @@
+{
+  "command": "settings_request",
+  "case": "err_approval_denied",
+  "description": "사람이 생체 창에서 거절 → 이후 10분 settings_cooldown",
+  "source": "spec v1 3.11·3.12 (새 명령 — 옛 코드엔 없음, 꼴은 M0 제안)",
+  "args": {
+    "changes": [
+      {
+        "key": "level",
+        "value": "handle"
+      }
+    ],
+    "reason": "예시"
+  },
+  "result": {
+    "kind": "err",
+    "code": "approval_denied",
+    "detail": null
+  }
+}

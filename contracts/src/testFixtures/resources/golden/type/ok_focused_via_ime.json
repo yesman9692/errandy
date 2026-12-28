@@ -1,0 +1,21 @@
+{
+  "command": "type",
+  "case": "ok_focused_via_ime",
+  "description": "초점 칸 노드가 안 읽혀 접근성 입력기로 넣음(안드로이드 13+) — via=ime",
+  "source": "tools/screen/ScreenTools.kt FocusedInput.viaIme",
+  "args": {
+    "text": "예시",
+    "submit": false,
+    "append": false,
+    "target": "focused"
+  },
+  "result": {
+    "kind": "ok",
+    "json": {
+      "done": true,
+      "submitted": false,
+      "via": "ime",
+      "changed": true
+    }
+  }
+}

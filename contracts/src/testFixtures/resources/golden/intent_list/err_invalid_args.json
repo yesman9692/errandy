@@ -1,0 +1,14 @@
+{
+  "command": "intent_list",
+  "case": "err_invalid_args",
+  "description": "인자를 하나라도 줌 [옛 앱: error 한 문자열 'invalid_args: no arguments accepted', detail 필드 없음]",
+  "source": "direct/IntentFlow.kt intentListFlow / direct/IntentModel.kt publicJson",
+  "args": {
+    "x": 1
+  },
+  "result": {
+    "kind": "err",
+    "code": "invalid_args",
+    "detail": "no arguments accepted"
+  }
+}

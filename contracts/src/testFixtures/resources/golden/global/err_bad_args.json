@@ -1,0 +1,14 @@
+{
+  "command": "global",
+  "case": "err_bad_args",
+  "description": "action 값이 틀림",
+  "source": "tools/screen/ScreenTools.kt GlobalTool.exec",
+  "args": {
+    "action": "power"
+  },
+  "result": {
+    "kind": "err",
+    "code": "bad_args",
+    "detail": "action must be back/home/recents/notifications"
+  }
+}

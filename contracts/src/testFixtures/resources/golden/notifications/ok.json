@@ -1,0 +1,39 @@
+{
+  "command": "notifications",
+  "case": "ok",
+  "description": "새 명령 — 옛 bridge 보관함 꼴 기준. 보관된 알림 최신순(기본 50, 최대 200). 항목 = 폰 알림 꼴 + received_at(받은 시각, UTC ISO), 없는 글 키는 빠짐",
+  "source": "(새 명령) bridge/phone_bridge/notifications.py NotificationStore.query / daemon.py _op_notifications",
+  "args": {
+    "limit": 50
+  },
+  "result": {
+    "kind": "ok",
+    "json": {
+      "notifications": [
+        {
+          "id": "n12",
+          "package": "com.example.chat",
+          "app": "예시 메신저",
+          "title": "예시 제목",
+          "text": "예시 알림 글",
+          "conversation": "예시 대화방",
+          "category": "msg",
+          "time": 1797480000000,
+          "can_reply": true,
+          "received_at": "2026-12-17T01:20:00+00:00"
+        },
+        {
+          "id": "n9",
+          "package": "com.example.shop",
+          "app": "예시 쇼핑",
+          "title": "배송 안내",
+          "text": "인증번호 ●●●●",
+          "time": 1797470000000,
+          "can_reply": false,
+          "received_at": "2026-12-16T22:33:20+00:00"
+        }
+      ],
+      "count": 2
+    }
+  }
+}

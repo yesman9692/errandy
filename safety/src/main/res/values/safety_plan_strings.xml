@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- plan — 영어(기본). 한국어는 values-ko/safety_plan_strings.xml과 같은 키. -->
+<resources>
+    <string name="safety_plan_apps">Allowed apps: %1$s</string>
+    <plurals name="safety_plan_pay">
+        <item quantity="one">Payment: 1 in %1$s, up to %2$s in total</item>
+        <item quantity="other">Payments: %3$d in %1$s, up to %2$s in total</item>
+    </plurals>
+    <string name="safety_plan_pay_none">Payments: none</string>
+    <string name="safety_plan_send_none">Sends: none</string>
+    <plurals name="safety_plan_send_to">
+        <item quantity="one">Sends: 1 in %1$s to the conversation (name written by Claude) \'%2$s\'</item>
+        <item quantity="other">Sends: %3$d in %1$s to the conversation (name written by Claude) \'%2$s\'</item>
+    </plurals>
+    <plurals name="safety_plan_send_any">
+        <item quantity="one">Sends: 1 in %1$s to anyone</item>
+        <item quantity="other">Sends: %2$d in %1$s to anyone</item>
+    </plurals>
+    <string name="safety_plan_warn_any_recipient_head">No recipient limit</string>
+    <string name="safety_plan_warn_any_recipient_rest">it can send to anyone in this app (%1$s)</string>
+    <string name="safety_plan_recipient_check">The recipient is checked only by whether the name Claude wrote matches the plan</string>
+    <plurals name="safety_plan_post">
+        <item quantity="one">Posts: 1 in %1$s</item>
+        <item quantity="other">Posts: %2$d in %1$s</item>
+    </plurals>
+    <string name="safety_plan_post_none">Posts: none</string>
+    <plurals name="safety_plan_delete">
+        <item quantity="one">Deletes: 1 in %1$s</item>
+        <item quantity="other">Deletes: %2$d in %1$s</item>
+    </plurals>
+    <string name="safety_plan_delete_none">Deletes: none</string>
+    <string name="safety_plan_valid">Valid until this task ends</string>
+    <plurals name="safety_plan_money">
+        <item quantity="one">Transfers: 1 in %1$s, up to %2$s</item>
+        <item quantity="other">Transfers: %3$d in %1$s, up to %2$s</item>
+    </plurals>
+    <plurals name="safety_plan_install">
+        <item quantity="one">Installs: 1 app from %1$s (the name of each installed app is shown in a notification and the log)</item>
+        <item quantity="other">Installs: %2$d apps from %1$s (the name of each installed app is shown in a notification and the log)</item>
+    </plurals>
+    <plurals name="safety_plan_call">
+        <item quantity="one">Calls: 1 to (name written by Claude) \'%1$s\'</item>
+        <item quantity="other">Calls: %2$d to (name written by Claude) \'%1$s\'</item>
+    </plurals>
+    <string name="safety_plan_call_check">The person called is checked only by whether the name or number on screen matches</string>
+</resources>

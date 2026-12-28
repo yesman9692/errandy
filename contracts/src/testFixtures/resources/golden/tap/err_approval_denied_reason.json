@@ -1,0 +1,14 @@
+{
+  "command": "tap",
+  "case": "err_approval_denied_reason",
+  "description": "나가는 동작 승인 창에서 사용자가 거절 이유 칩(받는 사람이 다름)을 고르고 거절 — detail에 닫힌 목록의 reason 코드만(DenyReasons, V-FR-043)",
+  "source": "tools/Dispatcher.kt (거절 이유 detail) / ui/policy/ApprovalUi.kt 거절 이유 칩",
+  "args": {
+    "index": 3
+  },
+  "result": {
+    "kind": "err",
+    "code": "approval_denied",
+    "detail": "reason=wrong_recipient"
+  }
+}

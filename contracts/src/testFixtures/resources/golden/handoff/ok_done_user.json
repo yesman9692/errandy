@@ -1,0 +1,17 @@
+{
+  "command": "handoff",
+  "case": "ok_done_user",
+  "description": "사람이 [다 했어요]를 누름 — 걸린 초만(화면 글·앱 이름 없음)",
+  "source": "safety/policy/HandoffState.kt · tools/HandoffTool.kt (docs/spec-handoff.md 5.3)",
+  "args": {
+    "action": "wait"
+  },
+  "result": {
+    "kind": "ok",
+    "json": {
+      "handoff": "done",
+      "by": "user",
+      "took_s": 142
+    }
+  }
+}

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ui_bg">#F7F4FD</color>
+    <color name="ui_card">#FFFFFF</color>
+    <color name="ui_line">#E2DAF2</color>
+    <color name="ui_ink">#1A1233</color>
+    <color name="ui_sub">#5F5680</color>
+    <color name="ui_acc">#B4500C</color>
+    <color name="ui_acc_ink">#FFFFFF</color>
+    <color name="ui_vio">#6A3FD8</color>
+    <color name="ui_warn">#C42F45</color>
+    <color name="ui_glow">#29B4500C</color>
+    <color name="ui_vglow">#296A3FD8</color>
+    <color name="ui_tile_warm">#FFF1DA</color>
+    <color name="ui_tile_warm_ink">#8A4B00</color>
+</resources>

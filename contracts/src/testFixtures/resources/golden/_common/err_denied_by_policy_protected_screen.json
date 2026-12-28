@@ -1,0 +1,14 @@
+{
+  "command": "tap",
+  "case": "err_denied_by_policy_protected_screen",
+  "description": "시스템 보호 화면에서 조작 명령 — 고정 문장 detail (원문 문장의 사람 이름을 '사용자'로 바꿈)",
+  "source": "policy/PolicyEngine.kt preflight (DenyCauses.PROTECTED_SCREEN, alpha.5: reason=<값> 한 조각)",
+  "args": {
+    "index": 3
+  },
+  "result": {
+    "kind": "err",
+    "code": "denied_by_policy",
+    "detail": "reason=protected_screen"
+  }
+}

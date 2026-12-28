@@ -1,0 +1,18 @@
+{
+  "command": "handoff",
+  "case": "ok_done_user_home",
+  "description": "[다 했어요] 때 차단 앱이 앞이라 Errandy가 조용히 홈으로 나감",
+  "source": "safety/policy/HandoffState.kt · tools/HandoffTool.kt (docs/spec-handoff.md 5.3)",
+  "args": {
+    "action": "wait"
+  },
+  "result": {
+    "kind": "ok",
+    "json": {
+      "handoff": "done",
+      "by": "user",
+      "took_s": 98,
+      "screen": "home"
+    }
+  }
+}

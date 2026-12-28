@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- screens2 — 한국어. 영어(기본)는 values/safety_screens2_strings.xml과 같은 키. 문구는 옮기기 전(da7d0ab) 그대로. -->
+<resources>
+    <string name="safety_common_decline">거절</string>
+    <string name="safety_common_approve">승인</string>
+    <string name="safety_common_approve_fingerprint">지문으로 승인</string>
+    <string name="safety_ui_apply_fingerprint">지문으로 적용</string>
+    <string name="safety_ui_bio_settings">설정 변경 확인</string>
+    <string name="safety_ui_bio_approve">Claude 요청 승인</string>
+    <string name="safety_common_selected">선택됨</string>
+    <string name="safety_common_not_selected">선택 안 됨</string>
+    <string name="safety_common_back">‹ 뒤</string>
+    <string name="safety_il_title">바로 실행 목록</string>
+    <string name="safety_il_intro">PC의 Claude가 phone_intent로 실행할 수 있는 항목이에요. 목록은 이 폰에만 있고 PC는 읽기만 해요. 항목을 추가하거나 느슨하게 바꾸려면 지문이 필요하고, 삭제·끄기는 바로 돼요. 항목을 비우면 phone_intent가 꺼져요.</string>
+    <string name="safety_il_new_header">새 항목</string>
+    <string name="safety_il_paste_hint">항목 정의(JSON)를 여기에 붙여넣기</string>
+    <string name="safety_il_check">붙여넣은 정의 확인</string>
+    <string name="safety_il_corrupt_title">저장된 목록이 깨졌어요</string>
+    <string name="safety_il_corrupt_body">비어 있는 것으로 처리 중이에요(phone_intent 꺼짐).</string>
+    <string name="safety_il_clear">목록 비우고 다시 시작</string>
+    <string name="safety_il_empty">항목이 없어요. phone_intent는 꺼져 있어요.</string>
+    <string name="safety_il_off_tag">[꺼짐]</string>
+    <string name="safety_il_turn_off">끄기</string>
+    <string name="safety_il_turn_on">켜기 (지문)</string>
+    <string name="safety_il_delete">삭제</string>
+    <string name="safety_il_bio_on_title">항목 켜기 확인</string>
+    <string name="safety_il_bio_on_sub">\'%1$s\' 항목을 켭니다 · 등급 %2$s · 설명: %3$s</string>
+    <string name="safety_il_cancelled">취소했습니다</string>
+    <string name="safety_il_delete_title">\'%1$s\' 삭제</string>
+    <string name="safety_il_delete_msg">목록에서 지워요.</string>
+    <string name="safety_il_rejected">저장할 수 없는 정의입니다: %1$s</string>
+    <string name="safety_il_replaces">같은 이름의 항목을 교체합니다.</string>
+    <string name="safety_il_is_new">새 항목입니다.</string>
+    <string name="safety_il_needs_bio">저장하려면 생체인증이 필요합니다.</string>
+    <string name="safety_il_tighter_saves">더 조이는 변경이라 인증 없이 저장됩니다.</string>
+    <string name="safety_il_bio_save_title">허용 항목 저장 확인</string>
+    <string name="safety_il_bio_save_sub">\'%1$s\' 저장 · 등급 %2$s · 설명: %3$s</string>
+    <string name="safety_il_cancelled_not_saved">취소했습니다. 저장하지 않았습니다</string>
+    <string name="safety_il_save_failed">저장하지 못했습니다</string>
+    <string name="safety_lv_title">맡길 정도</string>
+    <plurals name="safety_lv_custom">
+        <item quantity="other">· 사용자 지정 %1$d개(%2$s)</item>
+    </plurals>
+    <string name="safety_lv_already">이미 그 값이에요</string>
+    <string name="safety_lv_changed">그사이 설정이 바뀌어 적용하지 않았어요. 다시 시도해 주세요</string>
+    <string name="safety_lv_applied">적용했어요</string>
+    <string name="safety_ps_stopped_title">긴급 정지됨</string>
+    <string name="safety_ps_stopped_body">Claude 조작이 멈춰 있어요. 다시 허용하려면 직접 풀어 주세요.</string>
+    <string name="safety_ps_resume">정지 풀기</string>
+    <string name="safety_ps_resumed">풀었어요</string>
+    <plurals name="safety_ps_custom">
+        <item quantity="other">직접 바꾼 항목 %1$d개</item>
+    </plurals>
+    <plurals name="safety_ps_apps_allowed">
+        <item quantity="other">%1$d개 허용</item>
+    </plurals>
+    <plurals name="safety_ps_apps_hidden">
+        <item quantity="other">금융 앱 %1$d개 가려 둠</item>
+    </plurals>
+    <plurals name="safety_ps_comms_plus">
+        <item quantity="other">기본 목록 + 직접 추가 %1$d개</item>
+    </plurals>
+    <plurals name="safety_ps_intent_on">
+        <item quantity="other">%1$d개 켜짐</item>
+    </plurals>
+    <string name="safety_ps_intent_fallback">허용한 항목만 실행돼요</string>
+    <string name="safety_kp_tag_default">기본</string>
+    <string name="safety_kp_tag_current">지금 값</string>
+    <string name="safety_kp_chip_tighter_now">좁아짐 · 바로</string>
+    <string name="safety_kp_note">좁히는 쪽은 바로 저장돼요. 넓히는 쪽은 \'전 → 후\'를 보여 드린 뒤 지문으로 확인해요.</string>
+    <string name="safety_kp_changed">그사이 값이 바뀌었어요. 다시 열어서 골라 주세요</string>
+    <string name="safety_con_title">새 연결 요청</string>
+    <string name="safety_con_notif_text">눌러서 브라우저에 뜬 4자리를 입력하세요</string>
+    <string name="safety_con_return_label">연결이 끝나면 돌아갈 주소</string>
+    <string name="safety_con_deny_hint">지금 직접 연결을 시작하지 않으셨다면 거절해 주세요</string>
+    <string name="safety_con_ref">참고용 · 연결하는 쪽이 스스로 붙인 이름</string>
+    <string name="safety_con_digits">브라우저에 뜬 숫자 4자리</string>
+    <string name="safety_con_digits_help">숫자를 잊으셨으면 브라우저로 돌아가 보세요. 거기에 숫자와 [승인 창 다시 띄우기]\u2060가 있어요. 최근 앱으로도 돌아올 수 있어요. 뒤로 가기는 거절이에요.</string>
+    <string name="safety_con_scope_label">허용할 범위</string>
+    <string name="safety_con_scope_all">전부 허용</string>
+    <string name="safety_con_scope_all_sub">보기·누르기·입력</string>
+    <string name="safety_con_scope_view">보기만 허용</string>
+    <string name="safety_con_scope_view_sub">누르기·입력·쓰기 없음</string>
+    <plurals name="safety_con_wrong">
+        <item quantity="other">숫자가 맞지 않아요(%1$d번 남음)</item>
+    </plurals>
+    <string name="safety_con_bio">새 연결 승인</string>
+</resources>

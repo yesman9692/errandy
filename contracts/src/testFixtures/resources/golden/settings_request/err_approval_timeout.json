@@ -1,0 +1,20 @@
+{
+  "command": "settings_request",
+  "case": "err_approval_timeout",
+  "description": "60초(K18) 안에 안 누름 — 거절로 셈",
+  "source": "spec v1 3.11·3.12 (새 명령 — 옛 코드엔 없음, 꼴은 M0 제안)",
+  "args": {
+    "changes": [
+      {
+        "key": "level",
+        "value": "handle"
+      }
+    ],
+    "reason": "예시"
+  },
+  "result": {
+    "kind": "err",
+    "code": "approval_timeout",
+    "detail": null
+  }
+}

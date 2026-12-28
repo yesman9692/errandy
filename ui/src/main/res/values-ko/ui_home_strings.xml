@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 메인 화면 개편(묶음 G·H, 시안 11·13·16): 한국어. 영어(기본)는 values/ui_home_strings.xml과 같은 키. -->
+<resources>
+    <string name="ui_hm_head_stopped">멈춰 있어요</string>
+    <string name="ui_hm_sub_stopped">Claude는 지금 아무것도 할 수 없어요. 풀면 Claude에게 다시 말해 주세요</string>
+    <string name="ui_hm_head_starting">연결하는 중이에요</string>
+    <string name="ui_hm_sub_starting">잠시만 기다려 주세요</string>
+    <string name="ui_hm_head_setup">설정이 조금 남았어요</string>
+    <string name="ui_hm_sub_setup">마치면 연결할 수 있어요</string>
+    <string name="ui_hm_sub_off">켜면 Claude가 이 폰에 연결할 수 있어요</string>
+    <string name="ui_hm_head_paused">잠깐 쉬는 중이에요</string>
+    <string name="ui_hm_sub_running">Claude에게 심부름을 시켜 보세요</string>
+    <string name="ui_hm_btn_resume">정지 풀기</string>
+    <string name="ui_hm_btn_finish_setup">남은 설정 마치기</string>
+    <string name="ui_hm_row_level">맡길 정도</string>
+    <string name="ui_hm_row_connect">연결</string>
+    <string name="ui_hm_row_activity">작업 기록</string>
+    <string name="ui_hm_row_settings">설정</string>
+    <string name="ui_hm_val_connect_need">확인 필요</string>
+    <string name="ui_hm_val_connect_opening">여는 중</string>
+    <string name="ui_hm_val_connect_waiting">새 기기 기다리는 중</string>
+    <string name="ui_hm_val_connect_on">켜짐 · %1$d대</string>
+    <string name="ui_hm_val_connect_off">꺼짐</string>
+    <string name="ui_hm_val_settings_ok">권한 모두 켜짐</string>
+    <string name="ui_hm_val_settings_left">%1$d개 남음</string>
+    <string name="ui_hm_self_ui_note">Claude가 이 화면을 볼 수 있어요</string>
+    <!-- [설정](시안 13) -->
+    <string name="ui_st_title">설정</string>
+    <string name="ui_st_group_claude">Claude가 해도 되는 일</string>
+    <string name="ui_st_group_phone">폰이 허락해 준 것</string>
+    <string name="ui_st_group_help">도움말</string>
+    <string name="ui_st_apps_title">Claude가 다룰 앱</string>
+    <string name="ui_st_apps_sub">고르지 않은 앱은 보지도 못해요</string>
+    <string name="ui_st_check_title">권한 점검</string>
+    <string name="ui_st_check_sub">접근성, 알림, 배터리 등</string>
+    <string name="ui_st_check_ok">모두 켜짐</string>
+    <string name="ui_st_check_left">%1$d개 남음</string>
+    <string name="ui_st_intro_title">처음 안내 다시 보기</string>
+    <!-- 권한 점검(시안 13 ⑤) -->
+    <string name="ui_chk_on_value">켜짐</string>
+    <string name="ui_chk_turn_on">켜기</string>
+    <!-- 연결된 기기(시안 14 ②) -->
+    <string name="ui_clients_note">끊으면 바로 쓸 수 없게 돼요. 다시 쓰려면 새로 연결해야 해요.</string>
+    <!-- 돌아갈 곳 이름(시안의 "‹ 메인") -->
+    <string name="ui_back_main">메인</string>
+    <string name="ui_back_settings">설정</string>
+    <string name="ui_back_connect">연결</string>
+    <string name="ui_back_token">PC 연결 토큰</string>
+    <string name="ui_chk_ready_short">필수 %1$d개가 모두 켜져 있어요.</string>
+    <string name="ui_hm_val_level_money_off">%1$s · 돈은 안 함</string>
+    <string name="ui_hm_val_level_fp_off">%1$s · 지문 꺼짐</string>
+    <string name="ui_hm_fp_title">지문 없이 돈이 나갈 수 있어요</string>
+    <string name="ui_hm_fp_line_first">처음 계획 안이면 지문을 묻지 않아요</string>
+    <string name="ui_hm_fp_line_replan">계획도 Claude가 혼자 바꿀 수 있어요</string>
+    <string name="ui_hm_fp_restore">다시 켜기</string>
+    <string name="ui_hm_fp_restored">지문을 모두 다시 켰어요</string>
+</resources>

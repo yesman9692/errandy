@@ -1,0 +1,14 @@
+{
+  "command": "tap",
+  "case": "err_target_changed",
+  "description": "승인을 기다린 사이 단추 이름·종류·금액이 바뀜 — 누르지 않음",
+  "source": "tools/screen/ScreenTools.kt requireSameJudgement",
+  "args": {
+    "index": 3
+  },
+  "result": {
+    "kind": "err",
+    "code": "target_changed",
+    "detail": "The button's name, kind or amount changed during approval"
+  }
+}

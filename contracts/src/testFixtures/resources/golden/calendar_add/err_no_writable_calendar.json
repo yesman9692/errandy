@@ -1,0 +1,15 @@
+{
+  "command": "calendar_add",
+  "case": "err_no_writable_calendar",
+  "description": "쓰기 가능한 캘린더가 없음",
+  "source": "tools/direct/CalendarTools.kt CalendarAddTool.run",
+  "args": {
+    "title": "예시",
+    "start": "2026-12-18T10:00"
+  },
+  "result": {
+    "kind": "err",
+    "code": "no_writable_calendar",
+    "detail": null
+  }
+}

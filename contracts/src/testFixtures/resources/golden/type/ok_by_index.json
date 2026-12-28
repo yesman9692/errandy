@@ -1,0 +1,20 @@
+{
+  "command": "type",
+  "case": "ok_by_index",
+  "description": "입력칸 번호로 글자 넣기(submit 없음)",
+  "source": "tools/screen/ScreenTools.kt TypeTool.exec",
+  "args": {
+    "text": "예시 검색어",
+    "submit": false,
+    "append": false,
+    "index": 2
+  },
+  "result": {
+    "kind": "ok",
+    "json": {
+      "done": true,
+      "submitted": false,
+      "changed": true
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "command": "gesture",
+  "case": "err_target_changed",
+  "description": "승인 중 그 자리의 요소가 바뀜",
+  "source": "tools/screen/ScreenTools.kt GestureTool.exec / guardedStroke",
+  "args": {
+    "kind": "tap",
+    "x": 720,
+    "y": 1560
+  },
+  "result": {
+    "kind": "err",
+    "code": "target_changed",
+    "detail": "The element at that spot changed during approval"
+  }
+}

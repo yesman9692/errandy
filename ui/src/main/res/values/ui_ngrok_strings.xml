@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ngrok 통로(기획서 NG-FR-31~34·42·50): 오류 안내·사용량·경고 페이지 안내. 영어(기본). 한국어는 values-ko의 같은 파일. -->
+<resources>
+    <string name="ui_ngrok_err_address_in_use">This ngrok address is in use somewhere else. Turn off ngrok there and Errandy will reconnect.</string>
+    <string name="ui_ngrok_err_agent_limit">ngrok is running in too many places. Turn one off and Errandy will reconnect.</string>
+    <string name="ui_ngrok_err_quota_exceeded">You\'ve used this month\'s free ngrok limit. It resets on the 1st. Please choose another way until then.</string>
+    <string name="ui_ngrok_err_with_number">%1$s (ERR_NGROK_%2$s)</string>
+    <string name="ui_ngrok_usage_by_app">used by this app</string>
+    <string name="ui_ngrok_warning_page">If an ngrok notice appears first, check that the address is this phone\'s, then tap Visit Site</string>
+</resources>

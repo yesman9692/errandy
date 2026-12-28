@@ -1,0 +1,16 @@
+{
+  "command": "handoff",
+  "case": "ok_waiting",
+  "description": "wait가 wait_s 동안 기다렸지만 아직 사람 차례",
+  "source": "safety/policy/HandoffState.kt · tools/HandoffTool.kt (docs/spec-handoff.md 5.3)",
+  "args": {
+    "action": "wait"
+  },
+  "result": {
+    "kind": "ok",
+    "json": {
+      "handoff": "waiting",
+      "left_s": 612
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "command": "tap",
+  "case": "err_blocklist_unconfirmed",
+  "description": "차단 앱 목록 확인 전 — finish를 포함한 모든 명령이 거부된다",
+  "source": "policy/PolicyEngine.kt preflight",
+  "args": {
+    "index": 3
+  },
+  "result": {
+    "kind": "err",
+    "code": "blocklist_unconfirmed",
+    "detail": null
+  }
+}

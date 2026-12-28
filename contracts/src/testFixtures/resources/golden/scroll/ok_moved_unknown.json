@@ -1,0 +1,15 @@
+{
+  "command": "scroll",
+  "case": "ok_moved_unknown",
+  "description": "움직였는지 못 읽음 — moved 키 자체가 없다(null 아님)",
+  "source": "tools/screen/ScreenTools.kt ScrollTool.exec",
+  "args": {
+    "direction": "up"
+  },
+  "result": {
+    "kind": "ok",
+    "json": {
+      "done": true
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "command": "long_press",
+  "case": "ok_by_text_exact",
+  "description": "글자(완전 일치)로 길게 누르기 — 하나로 정해지면 index와 같은 경로",
+  "source": "tools/screen/ScreenTools.kt TapTool(long=true).exec",
+  "args": {
+    "text": "예시 단추",
+    "exact": true
+  },
+  "result": {
+    "kind": "ok",
+    "json": {
+      "done": true,
+      "changed": true
+    }
+  }
+}
