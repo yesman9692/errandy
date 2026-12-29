@@ -68,7 +68,7 @@ Play 스토어에는 없습니다. Play 스토어는 AI가 스스로 계획해 �
 **Claude 앱이나 claude.ai에서**
 
 1. Errandy에서 연결 방법을 고르고 주소를 복사합니다.
-2. 브라우저에서 Claude의 [커넥터](https://claude.ai/customize/connectors)를 열고 **+ 추가 → 사용자 지정 커넥터 추가**에 주소를 붙여넣습니다.
+2. 브라우저에서 Claude의 [커넥터](https://claude.ai/customize/connectors)를 열고 **추가 → 커스텀 커넥터 추가**에 주소를 붙여넣습니다.
 3. 화면에 나온 숫자 4자리를 폰의 승인 창에 넣고 지문으로 마칩니다.
 4. 새 대화에서 "내 폰 상태 확인해 줘"라고 해 보세요.
 
@@ -107,6 +107,38 @@ claude mcp add --transport http errandy <주소>/mcp --header "Authorization: Be
 - **첫 공개 판입니다.** 시험해 본 폰이 많지 않아, 폰에 따라 문제가 있을 수 있습니다.
 
 나머지는 [알려진 한계](docs/limitations.ko.md)에 적었습니다.
+
+## 작동 원리
+
+Claude가 머리라면 Errandy는 눈과 손입니다. Claude가 화면을 보고 할 일을 정하면, 폰 안의 Errandy가 확인하고 누릅니다.
+
+<img src="docs/media/how/how-ko.png" width="480" alt="내 부탁이 Claude로 가고, Claude의 요청이 ngrok이나 Cloudflare를 지나 폰의 Errandy에 닿습니다. Errandy는 연결 확인과 안전장치를 거쳐 허용한 앱만 읽고 누르며, 본 것을 Claude에게 돌려보냅니다.">
+
+1. **부탁합니다.** Claude에게 말로 시킵니다.
+2. **폰을 찾아옵니다.** Claude는 인터넷 너머에서 돌아가므로 ngrok이나 Cloudflare가 길을 이어 줍니다. PC의 Claude Code만 쓰면 이 길 없이 같은 와이파이로 연결합니다.
+3. **보고 누릅니다.** Errandy가 안드로이드의 접근성 기능으로 화면을 읽고 누른 뒤, 바뀐 화면을 Claude에게 보냅니다.
+4. **되풀이합니다.** Claude가 새 화면을 보고 다음 할 일을 정합니다. 심부름이 끝날 때까지 이어집니다.
+
+Errandy가 따로 운영하는 서버는 없습니다. 폰의 앱이 Claude의 요청을 직접 받는 MCP 서버입니다. MCP는 Claude 같은 AI가 바깥 도구를 쓸 때 따르는 공개 규격입니다.
+
+### 누르기 전에 확인하는 것
+
+<img src="docs/media/how/check-ko.png" width="480" alt="단추를 누를 때마다 승인한 Claude인지, 멈춰 두지 않았는지, 허용한 앱인지, 승인한 계획 안의 일인지, 돈이 나가는지를 차례로 확인합니다.">
+
+<details>
+<summary>코드에서 찾아보기</summary>
+
+| 폴더 | 맡은 일 |
+|---|---|
+| `mcp` | Claude의 요청을 받고 답하는 서버 |
+| `auth` | 연결 승인과 연결된 기기 관리 |
+| `tunnel` | ngrok과 Cloudflare로 길 만들기 |
+| `safety` | 안전장치, 승인 창, 화면 읽기와 누르기 |
+| `ui` | 앱 화면 |
+| `contracts` | 위 폴더들이 함께 쓰는 약속 |
+| `app` | 모두 묶어 앱으로 만들기 |
+
+</details>
 
 ## 언어
 

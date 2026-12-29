@@ -17,7 +17,7 @@
 
 5. <a id="2-열쇠-복사하기"></a>**Errandy로 돌아와 `이미 가입했어요 · 열쇠 보기`를 누릅니다.** 로그인 화면이 나오면 로그인합니다. 그 뒤에 열쇠가 안 보이면 Errandy로 돌아와 이 단추를 한 번 더 누릅니다.
 
-6. **`Authtoken`이라고 적힌 긴 글자를 전부 복사합니다.** 이것이 열쇠입니다. 비밀번호처럼 다루고, 다른 사람이나 Claude에게 보내지 말아 주세요. 다 보이지 않으면 [Authtoken 목록](https://dashboard.ngrok.com/authtokens)에서 하나 더 만들어 복사합니다([참고](#authtoken-notes)).
+6. **`Authtoken`이라고 적힌 긴 글자를 전부 복사합니다.** 이것이 열쇠입니다. 비밀번호처럼 다루고, 다른 사람이나 Claude에게 보내지 말아 주세요. 점으로 가려져 있어도 `Copy`를 누르면 전부 복사됩니다. `Copy`가 없고 다 보이지도 않으면 [Authtoken 목록](https://dashboard.ngrok.com/authtokens)에서 하나 더 만들어 복사합니다([참고](#authtoken-notes)).
 
 7. <a id="3-errandy에-붙여넣기"></a>**Errandy로 돌아와 `2. 열쇠 붙여넣기` 아래 칸에 붙입니다.**
 
@@ -27,13 +27,13 @@
 
 10. **`주소 복사하고 Claude 열기`를 누릅니다.** 이때부터 5분 동안만 새 연결을 받습니다. 5분이 지나면 [다시 엽니다](#막혔을-때).
 
-11. **Claude의 커넥터(Connectors) 화면에서 `+ 추가`(+ Add) → `사용자 지정 커넥터 추가`(Add custom connector)를 누릅니다.** 회사나 단체의 Claude(Team, Enterprise)에서는 관리자만 추가할 수 있습니다.
+11. **Claude의 `플러그인`(또는 `커넥터`) 화면에서 `추가`(Add) → `커스텀 커넥터 추가`(Add custom connector)를 누릅니다.** 회사나 단체의 Claude(Team, Enterprise)에서는 관리자만 추가할 수 있습니다.
 
 12. **주소를 붙여넣고 `계속`(Continue)을 누릅니다.**
 
 13. **이름과 로그인 방식을 확인하고 `추가`(Add)를 누릅니다.** 로그인 방식을 고르라고 하면 `OAuth`를 고릅니다.
 
-14. **`연결`(Connect)을 누릅니다.**
+14. **`연결`(Connect)이 나오면 누릅니다.** 바로 다음 화면으로 넘어가면 15번으로 갑니다.
 
 15. <a id="5-폰에서-승인하기"></a>**"You are about to visit:"이라고 나오면, 그 아래 주소가 Errandy에 나온 `내 폰 주소`와 같은지 보고 `Visit Site`를 누릅니다.** 주소가 다르면 누르지 말고 닫아 주세요.
 
@@ -63,12 +63,12 @@
 |---|---|
 | **잠깐 쉬기** | Errandy의 **연결** 화면에서 **연결 켜기**를 끕니다. ngrok은 주소가 그대로라 다시 켜면 이어집니다 |
 | **이 Claude를 끊기** | Errandy의 **연결 → 연결된 기기**에서 **끊기**를 누릅니다. 다시 쓰려면 승인을 새로 해야 합니다 |
-| **Claude에서도 지우기** | [내 커넥터](https://claude.ai/customize/connectors/yours)에서 Errandy를 고르고 점 세 개 메뉴의 **제거**(Remove)를 누릅니다 |
+| **Claude에서도 지우기** | [내 커넥터](https://claude.ai/customize/connectors/yours)에서 Errandy를 고르고 점 세 개 메뉴의 **제거**(Remove) → **삭제**를 누릅니다 |
 | **ngrok도 그만 쓰기** | ngrok 계정과 열쇠는 Errandy를 지워도 남습니다. 아래처럼 열쇠를 못 쓰게 만들어 주세요 |
 
 **모르는 기기가 연결되어 있으면** **연결된 기기**에서 **전부 끊기**를 눌러 주세요. **폰을 잃어버렸다면** 다른 기기에서 Claude 커넥터의 Errandy를 지우고, 열쇠도 못 쓰게 만들어 주세요.
 
-**열쇠를 못 쓰게 만들기:** 가입할 때 생긴 기본 열쇠는 지울 수 없고 [새것으로 바꿀 수만 있습니다](https://ngrok.com/docs/errors/err_ngrok_601). [Authtoken 페이지](https://dashboard.ngrok.com/get-started/your-authtoken)에서 **Reset Authtoken**을 누르면 예전 열쇠로는 더 이상 연결할 수 없습니다. 되돌릴 수 없고, 같은 열쇠를 쓰던 다른 곳도 새 열쇠를 넣어야 합니다. 직접 더 만든 열쇠는 [Authtoken 목록](https://dashboard.ngrok.com/authtokens)에서 지웁니다.
+**열쇠를 못 쓰게 만들기:** 가입할 때 생긴 기본 열쇠는 지울 수 없고 [새것으로 바꿀 수만 있습니다](https://ngrok.com/docs/errors/err_ngrok_601). [Authtoken 페이지](https://dashboard.ngrok.com/get-started/your-authtoken)에서 **Rotate authtoken**(예전 이름은 **Reset Authtoken**)을 누르면 예전 열쇠로는 더 이상 연결할 수 없습니다. 되돌릴 수 없고, 같은 열쇠를 쓰던 다른 곳도 새 열쇠를 넣어야 합니다. 직접 더 만든 열쇠는 [Authtoken 목록](https://dashboard.ngrok.com/authtokens)에서 지웁니다.
 
 접근성과 알림 읽기 같은 권한을 끄는 방법은 [설치 안내](install.ko.md#errandy의-권한-끄기)에 있습니다.
 
@@ -80,7 +80,7 @@
 - **ngrok(엔그록)은 Claude가 내 폰을 찾아올 주소와 길을 만들어 주는 회사입니다.** Claude는 내 폰이 아니라 인터넷 너머의 컴퓨터에서 돌아가므로, Claude 앱이 같은 폰에 있어도 이 길이 필요합니다. Errandy나 Claude와는 다른 회사입니다.
 - **무료로 쓸 수 있고 카드도 필요 없습니다.** [무료 한도](https://ngrok.com/docs/pricing-limits/free-plan-limits/)는 한 달에 요청 2만 번, 데이터 1GB입니다. 넘으면 다음 달까지 멈춥니다.
 - **가입 없이 쓰려면** 1번에서 **Cloudflare**를 고릅니다. 껐다 켜면 주소가 바뀌어 다시 연결해야 합니다. Cloudflare도 내용을 볼 수 있는 자리에 있습니다.
-- <a id="authtoken-notes"></a>**열쇠는 암호화해 이 폰에만 저장합니다.** ngrok은 열쇠 전체를 [만들 때 한 번만 보여 준다고](https://ngrok.com/docs/gateway/agent/authtokens) 안내합니다. **Reset Authtoken**을 누르면 예전 열쇠가 없어져, 그 열쇠를 쓰던 곳은 [연결할 수 없게 되고 되돌릴 수 없습니다](https://ngrok.com/docs/errors/err_ngrok_601).
+- <a id="authtoken-notes"></a>**열쇠는 암호화해 이 폰에만 저장합니다.** ngrok은 열쇠 전체를 [만들 때 한 번만 보여 준다고](https://ngrok.com/docs/gateway/agent/authtokens) 안내합니다. **Rotate authtoken**을 누르면 예전 열쇠가 없어져, 그 열쇠를 쓰던 곳은 [연결할 수 없게 되고 되돌릴 수 없습니다](https://ngrok.com/docs/errors/err_ngrok_601).
 - **무료 Claude에는 이런 연결을 하나만 넣을 수 있습니다.** Claude의 단추 이름은 바뀌거나 조금 다를 수 있습니다.
 - **15번 화면은 무료 ngrok에 나옵니다.** 한 번 누르면 7일 동안 나오지 않습니다.
 - **폰에서 시킬 때는 Claude 앱을 쓰시는 것이 좋습니다.** 폰의 브라우저로 Claude를 쓰시면, 그 브라우저를 'Claude가 다룰 앱'에 넣지 않은 동안에는 심부름 중에 브라우저가 닫힐 수 있습니다.

@@ -17,7 +17,7 @@ You only need to do this once. The app walks you through the same steps.
 
 5. <a id="2-copy-your-key"></a>**Come back to Errandy and tap `I have an account · Show my key`.** If a login page appears, log in. If you don't see your key after that, come back to Errandy and tap the button again.
 
-6. **Copy all of the long text labeled `Authtoken`.** This is your key. Treat it like a password, and don't send it to anyone, including Claude. If you can't see the whole key, create a new one in your [authtoken list](https://dashboard.ngrok.com/authtokens) and copy that ([notes](#authtoken-notes)).
+6. **Copy all of the long text labeled `Authtoken`.** This is your key. Treat it like a password, and don't send it to anyone, including Claude. If it's hidden behind dots, tap `Copy` to copy all of it. If there's no `Copy` and you can't see the whole key, create a new one in your [authtoken list](https://dashboard.ngrok.com/authtokens) and copy that ([notes](#authtoken-notes)).
 
 7. <a id="3-paste-it-into-errandy"></a>**Back in Errandy, paste it into the box under `2. Paste your key`.**
 
@@ -27,13 +27,13 @@ You only need to do this once. The app walks you through the same steps.
 
 10. **Tap `Copy address and open Claude`.** From then on, Errandy accepts a new connection for 5 minutes only. If the 5 minutes run out, [open it again](#if-you-get-stuck).
 
-11. **On Claude's Connectors screen, tap `+ Add` → `Add custom connector`.** On Claude Team or Enterprise, only an owner can add it.
+11. **On Claude's connectors screen, tap `Add` → `Add custom connector`.** On Claude Team or Enterprise, only an owner can add it.
 
 12. **Paste the address and tap `Continue`.**
 
 13. **Check the name and sign-in method, then tap `Add`.** If you're asked to choose a sign-in method, choose `OAuth`.
 
-14. **Tap `Connect`.**
+14. **If you see `Connect`, tap it.** If the next page opens right away, go to step 15.
 
 15. <a id="5-approve-it-on-your-phone"></a>**If you see "You are about to visit:", check that the address below it matches `My phone's address` in Errandy, then tap `Visit Site`.** If the address is different, don't tap it. Close the page.
 
@@ -63,12 +63,12 @@ You can also tap **I'm stuck** in the app.
 |---|---|
 | **Take a break** | Turn off **Connection** on Errandy's connection screen. With ngrok the address stays the same, so it works again when you turn it back on |
 | **Disconnect this Claude** | In Errandy's connection screen, open **Connected devices** and tap **Disconnect**. You'll have to approve it again to use it later |
-| **Remove it from Claude too** | In [your connectors](https://claude.ai/customize/connectors/yours), select Errandy, open the three-dot menu and choose **Remove** |
+| **Remove it from Claude too** | In [your connectors](https://claude.ai/customize/connectors/yours), select Errandy, open the three-dot menu and choose **Remove**, then confirm |
 | **Stop using ngrok** | Your ngrok account and key stay even if you uninstall Errandy. Make the key stop working as described below |
 
 **If you see a device you don't recognize,** tap **Disconnect all** in **Connected devices**. **If you lose your phone,** remove Errandy from Claude's connectors on another device, and make the key stop working too.
 
-**Making a key stop working:** the default key from sign-up can't be deleted, [only replaced](https://ngrok.com/docs/errors/err_ngrok_601). On the [authtoken page](https://dashboard.ngrok.com/get-started/your-authtoken), press **Reset Authtoken**. The old key can then no longer connect. This can't be undone, and anything else that used the same key needs the new one. Delete extra keys you created yourself in your [authtoken list](https://dashboard.ngrok.com/authtokens).
+**Making a key stop working:** the default key from sign-up can't be deleted, [only replaced](https://ngrok.com/docs/errors/err_ngrok_601). On the [authtoken page](https://dashboard.ngrok.com/get-started/your-authtoken), press **Rotate authtoken** (it used to be called **Reset Authtoken**). The old key can then no longer connect. This can't be undone, and anything else that used the same key needs the new one. Delete extra keys you created yourself in your [authtoken list](https://dashboard.ngrok.com/authtokens).
 
 To turn off permissions such as accessibility and notification access, see the [install guide](install.md#turning-off-errandys-permissions).
 
@@ -80,7 +80,7 @@ To turn off permissions such as accessibility and notification access, see the [
 - **ngrok is a company that provides the address and route Claude uses to reach your phone.** Claude runs on computers across the internet, not on your phone, so you need this route even with the Claude app on the same phone. It's separate from Errandy and Claude.
 - **There's a free plan, and it doesn't need a credit card.** [The free limit](https://ngrok.com/docs/pricing-limits/free-plan-limits/) is 20,000 requests and 1 GB of data a month. If you go over, it stops until next month.
 - **To connect without signing up,** choose **Cloudflare** in step 1. The address changes when you turn it off and on, so you have to connect again. Cloudflare is also in a position to see the content.
-- <a id="authtoken-notes"></a>**Your key is encrypted and stored only on this phone.** ngrok says it shows the full token [only once, when it's created](https://ngrok.com/docs/gateway/agent/authtokens). **Reset Authtoken** removes the old key, so anything still using that key [can no longer connect, and this can't be undone](https://ngrok.com/docs/errors/err_ngrok_601).
+- <a id="authtoken-notes"></a>**Your key is encrypted and stored only on this phone.** ngrok says it shows the full token [only once, when it's created](https://ngrok.com/docs/gateway/agent/authtokens). **Rotate authtoken** removes the old key, so anything still using that key [can no longer connect, and this can't be undone](https://ngrok.com/docs/errors/err_ngrok_601).
 - **Free Claude accounts can have one custom connector.** Claude's button names may change or look slightly different.
 - **The page in step 15 comes with free ngrok.** After you tap, it stays away for 7 days.
 - **When you ask from your phone, it's best to use the Claude app.** If you use Claude in your phone's browser and that browser isn't turned on under 'Apps Claude can use', the browser may close during an errand.

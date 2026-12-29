@@ -24,7 +24,7 @@ Installing takes quite a few steps, so please read carefully and follow along.
    - If you see "Harmful app blocked", or words such as "fake", "phishing", "malicious" or "take over your device", Google's automatic scan has classified Errandy that way. If you got the file from the [official release page](https://github.com/yesman9692/errandy/releases) ([check your file](#checking-that-the-file-is-genuine)), you can open the details and choose to install anyway. If it doesn't install, go to step 9. If you see a message like this, we'd appreciate it if you [let us know](https://github.com/yesman9692/errandy/issues) what it said.
    - If you see "App installed", go to step 13.
 
-9. **Only if step 8 blocked the install.** **Open the Play Store and tap your profile icon at the top right → `Play Protect` → `Settings`, then tap the `Scan apps with Play Protect` switch.**
+9. **Only if step 8 blocked the install.** **Open the Play Store and tap your profile icon at the top right → `Play Protect` → the gear at the top right (`Settings`), then tap the `Scan apps with Play Protect` switch.**
 
 10. **Choose to pause scanning or turn it off, and confirm that it's you.**
 
@@ -34,7 +34,7 @@ Installing takes quite a few steps, so please read carefully and follow along.
 
 12. **If you're concerned about security, you can turn the `Scan apps with Play Protect` switch you turned off in step 10 back on right after installing.** If you turned it off instead of pausing it, you have to turn it on yourself. `Improve harmful app detection` just below it turns off too, so check that one as well. If step 11 didn't install the app, go to [Find the message on your screen](#find-the-message-on-your-screen).
 
-13. **In the Settings app, search for `unknown apps`, tap `Install unknown apps`, and turn off the switch for the app you allowed in step 5 (such as Chrome).** If you skipped step 5, go on.
+13. **In the Settings app, search for `unknown apps`, tap `Install unknown apps`, and turn off the switch for the app you allowed in step 5 (such as Chrome).** If the same name appears again after you tap it, as on Samsung phones, tap it once more. If you skipped step 5, go on.
 
 14. **Open Errandy and follow the app.**
 

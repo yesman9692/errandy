@@ -68,7 +68,7 @@ You can start for free with any of these. The app walks you through it.
 **In the Claude app or claude.ai**
 
 1. In Errandy, choose a method and copy the address.
-2. In a browser, open Claude's [connectors](https://claude.ai/customize/connectors), choose **+ Add → Add custom connector** and paste it.
+2. In a browser, open Claude's [connectors](https://claude.ai/customize/connectors), choose **Add → Add custom connector** and paste it.
 3. Type the 4 digits you see into the approval window on your phone, and confirm with your fingerprint.
 4. In a new chat, try "Check my phone status".
 
@@ -107,6 +107,38 @@ Treat the token like a password, and disconnect devices you no longer use.
 - **This is the first public release.** We haven't tested it on many phones, so you may run into problems on yours.
 
 The rest is in [Known limitations](docs/limitations.md).
+
+## How it works
+
+Think of Claude as the brain and Errandy as the eyes and hands. Claude looks at the screen and decides what to do. Errandy, on your phone, checks the request and taps.
+
+<img src="docs/media/how/how-en.png" width="480" alt="Your request goes to Claude. Claude's request reaches Errandy on your phone through ngrok or Cloudflare. Errandy checks the connection and safety rules, reads and taps only in allowed apps, and sends what it sees back to Claude.">
+
+1. **You ask.** Tell Claude what you need.
+2. **Claude reaches your phone.** Claude runs across the internet, so ngrok or Cloudflare provides the route. With Claude Code on PC only, there's no such route: the PC connects over the same Wi-Fi.
+3. **Errandy looks and taps.** It reads the screen and taps using Android's accessibility feature, then sends the new screen to Claude.
+4. **It repeats.** Claude looks at the new screen and decides what's next, until the errand is done.
+
+Errandy has no servers of its own. The app on your phone is an MCP server that takes Claude's requests directly. MCP is an open standard that AI models like Claude use to work with outside tools.
+
+### What it checks before tapping
+
+<img src="docs/media/how/check-en.png" width="480" alt="Before each tap, Errandy checks in order: is this a Claude you approved, is Errandy still running, is it an allowed app, is it in your approved plan, and does it spend money.">
+
+<details>
+<summary>Where to find it in the code</summary>
+
+| Folder | What it does |
+|---|---|
+| `mcp` | The server that takes Claude's requests and answers |
+| `auth` | Connection approval and connected devices |
+| `tunnel` | The route through ngrok or Cloudflare |
+| `safety` | Safety checks, approval windows, reading and tapping the screen |
+| `ui` | The app's screens |
+| `contracts` | Definitions the other folders share |
+| `app` | Puts everything together into the app |
+
+</details>
 
 ## Languages
 
