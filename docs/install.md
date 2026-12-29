@@ -4,6 +4,19 @@
 
 Installing takes quite a few steps, so please read carefully and follow along.
 
+<details>
+<summary><b>Watch the videos</b> (step numbers match the steps below; phone screens are in Korean)</summary>
+
+**Steps 1-13: download and install (2:02)**
+
+https://github.com/user-attachments/assets/feed8790-7960-4d7d-9c87-ab33fd6d370a
+
+**Steps 14-19: turn on permissions (2:22)**
+
+https://github.com/user-attachments/assets/e7ce1ec7-ad76-428e-aa35-3b5607581ec8
+
+</details>
+
 1. **On your phone, tap this button.** If you're reading this on a PC, see [Download with a QR code](#reading-this-on-a-pc).
 
    <a href="https://github.com/yesman9692/errandy/releases/latest/download/errandy.apk"><img src="media/install/button-en.svg" height="60" alt="Download the app"></a>

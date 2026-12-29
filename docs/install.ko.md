@@ -4,6 +4,19 @@
 
 설치 과정이 다소 복잡하니 잘 읽고 따라서 진행해 주세요.
 
+<details>
+<summary><b>영상으로 보기</b> (화면 위 번호가 아래 번호와 같습니다)</summary>
+
+**1~13번: 받기와 설치 (2분 2초)**
+
+https://github.com/user-attachments/assets/54e7dc77-7fb8-4238-b048-0d4fc434cbe4
+
+**14~19번: 권한 켜기 (2분 22초)**
+
+https://github.com/user-attachments/assets/74ae0963-ee26-482c-a7ad-90063efa4623
+
+</details>
+
 1. **폰에서 아래 단추를 누릅니다.** PC로 보고 계시면 [QR로 받기](#pc로-보고-있다면)를 봐 주세요.
 
    <a href="https://github.com/yesman9692/errandy/releases/latest/download/errandy.apk"><img src="media/install/button-ko.svg" height="60" alt="설치 파일 받기"></a>

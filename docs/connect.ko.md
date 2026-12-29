@@ -4,6 +4,13 @@
 
 처음 한 번만 하면 됩니다. 앱에서도 같은 순서를 안내합니다.
 
+<details>
+<summary><b>영상으로 보기</b> (2분 3초, 화면 위 번호가 아래 번호와 같습니다)</summary>
+
+https://github.com/user-attachments/assets/3a20d45e-c638-4a4e-ab62-d22396a6c870
+
+</details>
+
 1. <a id="1-ngrok에-가입하기"></a>**Errandy의 "Claude와 어떻게 연결할까요?" 화면에서 `ngrok`을 고르고 `ngrok으로 계속`을 누릅니다.** 이미 ngrok 계정이 있으면 5번으로 갑니다.
 
 2. **`ngrok 가입 페이지 열기`를 누릅니다.** 브라우저에 영어 화면이 나옵니다. 주소가 `login.ngrok.com`으로 시작하는지 봐 주세요.

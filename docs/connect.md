@@ -4,6 +4,13 @@
 
 You only need to do this once. The app walks you through the same steps.
 
+<details>
+<summary><b>Watch the video</b> (2:03; step numbers match the steps below; phone screens are in Korean)</summary>
+
+https://github.com/user-attachments/assets/dd96e7c9-a3d2-4c0c-abd3-4fcbdc4ed70f
+
+</details>
+
 1. <a id="1-sign-up-for-ngrok"></a>**On Errandy's "How would you like to connect Claude?" screen, choose `ngrok` and tap `Continue with ngrok`.** If you already have an ngrok account, go to step 5.
 
 2. **Tap `Open the ngrok sign-up page`.** Check that the address in your browser starts with `login.ngrok.com`.
