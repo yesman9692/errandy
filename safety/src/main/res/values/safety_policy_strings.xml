@@ -58,7 +58,7 @@
     <string name="safety_notif_plan_text">Tap to review the scope</string>
     <string name="safety_notif_settings_title">Claude wants to change a setting</string>
     <string name="safety_notif_settings_text">Tap to see what will change</string>
-    <string name="safety_notif_ask_title">Let Claude use an app?</string>
+    <string name="safety_notif_ask_title">Allow a blocked app?</string>
     <string name="safety_notif_ask_text">Tap to see which app</string>
     <string name="safety_notif_new_app_title">New app %1$s</string>
     <string name="safety_notif_new_app_text">To let Claude use this app, please allow it. Until you do, Claude won\'t look at or touch it.</string>

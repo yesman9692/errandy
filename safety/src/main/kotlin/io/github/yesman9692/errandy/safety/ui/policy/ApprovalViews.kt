@@ -67,15 +67,22 @@ internal class MidBar(ctx: android.content.Context, private val kit: Kit, privat
 }
 
 /** 거절 [왼쪽 1칸] · 승인 [오른쪽 2칸] 단추 줄(자리·색은 어느 위험 등급에서도 같다). */
-internal class ButtonRow(kit: Kit, denyText: String, okText: String, okIcon: Int?, flatVio: Boolean = false) {
+internal class ButtonRow(kit: Kit, denyText: String, okText: String, okIcon: Int?, flatVio: Boolean = false, ask: Boolean = false) {
     val view = LinearLayout(kit.ctx)
     val deny: Button = kit.outline(denyText)
     // 시작 창·결제·송금 창(시안 09·21·22)의 주 단추는 보랏빛 한 색이다. 그 밖의 승인 창은 지금처럼 보라→호박 그라데이션
     val ok: Button = kit.primary(okText, okIcon).also { if (flatVio) it.background = kit.pill(kit.p.vio) }
     init {
         // 높이는 최소 54dp에 글씨 크기만큼 늘어나고(고정이면 큰 글씨에서 단추 글이 잘린다), 두 단추는 같은 높이로 맞춘다
-        view.addView(deny, LinearLayout.LayoutParams(0, -1, 1f).apply { marginEnd = kit.dp(10f) })
-        view.addView(ok, LinearLayout.LayoutParams(0, -1, 2f))
+        val no = LinearLayout.LayoutParams(0, -1, 1f).apply { marginEnd = kit.dp(10f) }
+        val yes = LinearLayout.LayoutParams(0, -1, 2f)
+        if (ask) { // 앱을 허용할지 여쭤보는 창만 비율이 말마다 다르고 거절 단추의 여백이 좁다("허용 안 함"·"Don't allow"가 폭 360dp에서 한 줄에 들어가게)
+            no.weight = kit.ctx.resources.getInteger(R.integer.safety_ask_app_no_weight).toFloat()
+            yes.weight = kit.ctx.resources.getInteger(R.integer.safety_ask_app_yes_weight).toFloat()
+            deny.setPadding(kit.dp(10f), deny.paddingTop, kit.dp(10f), deny.paddingBottom)
+        }
+        view.addView(deny, no)
+        view.addView(ok, yes)
     }
 }
 

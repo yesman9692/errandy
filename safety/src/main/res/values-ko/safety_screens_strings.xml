@@ -13,7 +13,7 @@
     <string name="safety_bl_group_apps">앱</string>
     <string name="safety_bl_footer_note">새로 설치한 앱은 허용하기 전까지 막혀 있어요</string>
     <string name="safety_bl_hidden_label">Claude 눈에 안 보여요</string>
-    <string name="safety_bl_status_fin">금융·결제·인증 앱 — 열려 있어요</string>
+    <string name="safety_bl_status_fin">금융·결제·인증 앱 — 허용돼 있어요</string>
     <string name="safety_bl_status_susp">금융 앱으로 보여요 · 막혀 있어요</string>
     <string name="safety_bl_status_new">새로 넣음</string>
     <string name="safety_bl_chip_all">전체 %1$d</string>
@@ -91,4 +91,9 @@
     <string name="safety_bl_sys_item">시스템 항목</string>
     <string name="safety_bl_save_none">바뀐 것이 없어요</string>
     <string name="safety_bl_save_both">지문으로 저장 · %1$d개 더하고 %2$d개 빼기</string>
+    <string name="safety_bl_helper">보조 화면</string>
+    <string name="safety_bl_helper_note">파일⁠·⁠사진 고르기, 공유, 다운로드, 인쇄, 캡처⁠·⁠녹화 화면이에요. 다른 앱이 부를 때 떠요. 파일 이름과 사진이 보일 수 있어요.</string>
+    <string name="safety_bl_helper_n">이 폰에 %1$d개</string>
+    <string name="safety_bl_helper_new">보조 화면을 새로 허용해 뒀어요. 파일이나 사진을 고를 때 멈추지 않게요. 필요 없으면 꺼 주세요.</string>
+    <string name="safety_bl_set_helper">보조 화면만 허용</string>
 </resources>

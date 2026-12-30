@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- 안 고른 앱을 열지 여쭤보는 창(docs/spec-first-use.md 6.3) -->
-    <string name="safety_ask_app_title">Claude에게 \'%1$s\' 앱을 열어 줄까요?</string>
-    <string name="safety_ask_app_title_n">앱 %1$d개를 Claude에게 열어 줄까요?</string>
+    <string name="safety_ask_app_title">\'%1$s\' 앱이 막혀 있어요. Claude에게 허용할까요?</string>
+    <string name="safety_ask_app_title_n">앱 %1$d개가 막혀 있어요. Claude에게 허용할까요?</string>
     <string name="safety_ask_app_who">누구에게</string>
     <string name="safety_ask_app_who_v">이 폰에 연결된 Claude 모두 (여쭤본 기기: %1$s)</string>
     <string name="safety_ask_app_what">무엇이</string>
@@ -13,12 +13,28 @@
     <string name="safety_ask_app_when">언제까지</string>
     <string name="safety_ask_app_until_task">이번 심부름이 끝나면 **저절로 다시 막혀요.**</string>
     <string name="safety_ask_app_until_today">오늘 밤 12시가 되면 **저절로 다시 막혀요.**</string>
-    <string name="safety_ask_app_until_always">**직접 끌 때까지 열려 있어요.** \'Claude가 다룰 앱\'에서 끌 수 있어요.</string>
-    <string name="safety_ask_app_more">열면 달라지는 것</string>
+    <string name="safety_ask_app_until_always">**직접 끌 때까지 허용돼요.** \'Claude가 다룰 앱\'에서 끌 수 있어요.</string>
+    <string name="safety_ask_app_more">허용하면 달라지는 것</string>
     <string name="safety_ask_app_open">자세히</string>
     <string name="safety_ask_app_close">접기</string>
     <string name="safety_ask_app_more_plan">시작할 때 허락한 할 일 목록이 있으면 끝나요. 이어서 하려면 지문을 한 번 더 찍을 수 있어요.</string>
-    <string name="safety_ask_app_more_no">[아니요]를 누르면 열리지 않아요. 10분 동안은 다시 여쭤보지 않아요.</string>
-    <string name="safety_ask_app_yes">네, 지문으로 열기</string>
-    <string name="safety_ask_app_no">아니요</string>
+    <string name="safety_ask_app_more_no">[허용 안 함]을 누르면 계속 막혀 있어요. 10분 동안은 다시 여쭤보지 않아요.</string>
+    <string name="safety_ask_app_yes">지문으로 허용</string>
+    <string name="safety_ask_app_no">허용 안 함</string>
+    <string name="safety_ask_app_title_sys">막힌 시스템 화면이에요. 허용할까요?</string>
+    <string name="safety_ask_app_what_scr">이 앱의 **화면을 보고**, 맡긴 정도 안에서 누르고 글을 써요.</string>
+    <string name="safety_ask_app_what_scr_view">이 앱의 **화면을 봐요**.</string>
+    <string name="safety_ask_app_what_scr_n">이 앱들의 **화면을 보고**, 맡긴 정도 안에서 누르고 글을 써요.</string>
+    <string name="safety_ask_app_what_scr_view_n">이 앱들의 **화면을 봐요**.</string>
+    <string name="safety_ask_app_more_no_n">[허용 안 함]을 누르면 계속 막혀 있어요. 10분 동안은 다시 여쭤보지 않아요.</string>
+    <string name="safety_here_sub">하던 심부름 중에 이 화면이 나왔어요. 허용하면 여기서 이어서 해요.</string>
+    <string name="safety_here_sub_n">하던 심부름 중에 이 화면들이 나왔어요. 허용하면 여기서 이어서 해요.</string>
+    <string name="safety_here_sub_float">이 앱의 작은 창이 화면 위에 떠 있어서 Claude가 화면을 볼 수 없어요.</string>
+    <string name="safety_here_more_no">[허용 안 함]을 누르면 계속 막혀 있어요. 이번 심부름 동안 이 앱은 다시 여쭤보지 않아요.</string>
+    <string name="safety_here_more_no_n">[허용 안 함]을 누르면 계속 막혀 있어요. 이번 심부름 동안 이 앱들은 다시 여쭤보지 않아요.</string>
+    <string name="safety_here_more_plan">시작할 때 허락한 할 일은 그대로 이어져요.</string>
+    <string name="safety_here_notif_title">Claude가 멈춰서 기다려요</string>
+    <string name="safety_here_notif_text">눌러서 어떤 앱인지 확인하세요</string>
+    <integer name="safety_ask_app_no_weight">1</integer>
+    <integer name="safety_ask_app_yes_weight">2</integer>
 </resources>

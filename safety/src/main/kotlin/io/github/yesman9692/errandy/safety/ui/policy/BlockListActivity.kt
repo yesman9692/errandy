@@ -21,6 +21,7 @@ import io.github.yesman9692.errandy.safety.policy.AppRef
 import io.github.yesman9692.errandy.safety.policy.TempGrant
 import io.github.yesman9692.errandy.safety.policy.BlockListStore
 import io.github.yesman9692.errandy.safety.policy.ChangeResult
+import io.github.yesman9692.errandy.safety.policy.HelperScreens
 import io.github.yesman9692.errandy.safety.policy.InitialAllowList
 import io.github.yesman9692.errandy.safety.policy.InstalledApps
 import io.github.yesman9692.errandy.safety.policy.LooseningAudit
@@ -44,12 +45,13 @@ class BlockListActivity : Activity() {
     /** 줄 하나: [view]는 줄 전체(걸러 숨기는 단위). [permanent]는 임시 허용을 저장 때 계속으로 바꾸겠다는 표시. */
     private class Row(val ref: AppRef, val base: Boolean, val wasAllowed: Boolean, val box: CheckBox, val view: View, val temp: TempGrant?, var permanent: Boolean, val system: Boolean) {
         val finGroup get() = ref.financial || ref.suspicious
+        val helper = HelperScreens.isHelper(ref.pkg)
         var visible = true
     }
     private val rows = ArrayList<Row>()
     private enum class Filter { ALL, ALLOWED, FIN }
     /** 화면을 돌리거나 접어도 남기는 값. 앱 이름을 디스크에 적지 않고 메모리로만 넘긴다. */
-    private class Kept(val checked: Map<String, Boolean>, val permanent: Set<String>, val query: String, val filter: String)
+    private class Kept(val checked: Map<String, Boolean>, val permanent: Set<String>, val query: String, val filter: String, val helpers: Boolean?, val notice: Boolean)
     private var kept: Kept? = null
     /** 전체 선택이 여러 줄을 바꾸는 동안에는 수를 줄마다 세지 않고 끝에 한 번 센다. */
     private var bulk = false
@@ -74,6 +76,18 @@ class BlockListActivity : Activity() {
     private lateinit var sysCard: LinearLayout
     private lateinit var sysHead: LinearLayout
     private var sysOpen = false
+    /** 보조 화면 카드: 윗줄은 묶음을 켜고 끄고, 아랫줄은 이 폰에 있는 항목의 이름을 펼친다. */
+    private lateinit var helperCard: LinearLayout
+    private lateinit var helperBox: CheckBox
+    private lateinit var helperHead: LinearLayout
+    private lateinit var helperCount: LinearLayout
+    private lateinit var helperNames: LinearLayout
+    private var helperLabels: List<String> = emptyList()
+    private var helperOpen = false
+    /** 저장돼 있는 값(처음 정하기 전에는 꺼짐). */
+    private var helperBase = false
+    /** 새로 켜졌다는 안내를 이 화면에서 보이고 있다. */
+    private var helperNotice = false
     /** 목록에 보이지 않는 코드 없는 꾸러미 — 저장 때 "이미 본 앱"에는 적는다. */
     private var hidden: List<String> = emptyList()
 
@@ -144,6 +158,15 @@ class BlockListActivity : Activity() {
         sysCard = kit.listCard()
         sysHead = kit.listRow("", "", chevron = false) { sysOpen = !sysOpen; applyFilter() }
         sysCard.addView(sysHead)
+        helperBase = bl.helpersOn
+        helperCard = kit.listCard()
+        helperBox = kit.checkBox(null).apply { isChecked = kept?.helpers ?: (helperBase || !bl.isReady); isSaveEnabled = false; contentDescription = t.get(R.string.safety_bl_helper) }
+        helperHead = kit.listRow(t.get(R.string.safety_bl_helper), t.get(R.string.safety_bl_helper_note), trailing = helperBox) { helperBox.toggle() }
+        helperBox.setOnCheckedChangeListener { _, _ -> refreshHelperNote(); applyFilter() } // 켜져 있는 동안 이 항목들은 시스템 항목에서 빠진다
+        helperCount = kit.listRow("", null, trailing = kit.tv("›", 20f, 400, p.sub).apply { rotation = 90f }) { helperOpen = !helperOpen; applyFilter() }
+        helperNames = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        helperCard.addView(helperHead); helperCard.addView(divider()); helperCard.addView(helperCount); helperCard.addView(helperNames)
+        page.addView(helperCard, kit.lp(top = 12))
         page.addView(sysCard, kit.lp(top = 12))
         page.addView(finHeader, kit.lp(top = 18, bottom = 8)); page.addView(finCard)
         // 아래 고정: 안내 한 줄 + 저장(무엇이 바뀌는지 미리 알린다)
@@ -155,10 +178,11 @@ class BlockListActivity : Activity() {
 
         // 설치 앱을 읽고 거르고 의심 앱을 가려내는 일은 배경 스레드에서(앱이 수백 개여도 화면이 멈추지 않게 — 검수 M-4). 다 읽기 전엔 저장을 막는다(빈 목록을 저장하지 않게).
         kit.setEnabledLook(saveBtn, false)
-        headRow.visibility = View.GONE; headLine.visibility = View.GONE; sysCard.visibility = View.GONE
+        headRow.visibility = View.GONE; headLine.visibility = View.GONE; sysCard.visibility = View.GONE; helperCard.visibility = View.GONE
         Thread {
             val installed = try { InstalledApps.all(this) } catch (_: Exception) { emptyList() }
             val ready = bl.isReady
+            HelperScreens.refresh(this)
             val drawer = InstalledApps.launchable(this)
             val codeless = InstalledApps.codeless(this).mapNotNull { PackageNames.normalize(it) }.toSet()
             val launch = drawer.mapNotNull { PackageNames.normalize(it) }.toSet()
@@ -169,7 +193,7 @@ class BlockListActivity : Activity() {
             val (noCode, shownApps) = sorted.partition { it.first in codeless }
             val refs = shownApps.map { (pk, label) -> AppRef(pk, label, bl.isFinancial(pk), SuspiciousAppScanner.evaluate(pk, label).suspicious) }
             // 체크는 저장된 목록이 아니라 **지금 실제로 다룰 수 있나**로 그린다. 첫 설정에서 금융·의심 앱은 모두 꺼진 채 시작한다
-            val usable = refs.filter { if (ready) !bl.isBlocked(it.pkg) else it.pkg in preset && !it.financial && !it.suspicious }.map { it.pkg }.toSet()
+            val usable = refs.filter { if (ready) (if (HelperScreens.isHelper(it.pkg)) bl.isPicked(it.pkg) else !bl.isBlocked(it.pkg)) else it.pkg in preset && !it.financial && !it.suspicious }.map { it.pkg }.toSet()
             // 고른 앱을 위로. 화면을 열 때만 정렬한다
             val ordered = refs.sortedBy { if (it.pkg in usable) 0 else 1 }
             // 서랍 목록을 못 읽었으면 접지 않는다
@@ -179,6 +203,8 @@ class BlockListActivity : Activity() {
                 hidden = noCode.map { it.first }
                 savedOnce = ready
                 if (!ready) { first.text = t.get(if (preset.isEmpty()) R.string.safety_bl_first_none else R.string.safety_bl_first); first.visibility = View.VISIBLE }
+                else if (bl.helperNoticeDue || kept?.notice == true) { first.text = t.get(R.string.safety_bl_helper_new); first.visibility = View.VISIBLE; helperNotice = true; bl.helperNoticeShown() }
+                fillHelpers(refs.filter { HelperScreens.isHelper(it.pkg) })
                 // 줄 뷰 수백 개를 한 번에 만들면 한 번 멈칫한다 — 나눠 그린다(검수 M-4). 다 그리기 전엔 저장을 막은 채로 둔다(일부만 저장하지 않게)
                 inChunks(ordered, alive = { !isFinishing && !isDestroyed },
                     step = { ref ->
@@ -193,7 +219,8 @@ class BlockListActivity : Activity() {
     }
 
     override fun onRetainNonConfigurationInstance(): Any? =
-        if (!loaded) kept else Kept(AppPick.userChanges(rows.map { AppPick.Shown(it.ref.pkg, it.base, it.box.isChecked) }), rows.filter { it.permanent }.map { it.ref.pkg }.toSet(), query, filter.name)
+        if (!loaded) kept else Kept(AppPick.userChanges(rows.map { AppPick.Shown(it.ref.pkg, it.base, it.box.isChecked) }), rows.filter { it.permanent }.map { it.ref.pkg }.toSet(), query, filter.name,
+            helperBox.isChecked.takeIf { it != (helperBase || !savedOnce) }, helperNotice)
 
     override fun onDestroy() { try { sheet?.dismiss() } catch (_: Exception) {}; sheet = null; super.onDestroy() }
 
@@ -217,6 +244,29 @@ class BlockListActivity : Activity() {
         val card = if (r.finGroup) finCard else if (system) sysCard else appsCard
         if (card === sysCard || card.childCount > (if (card === appsCard) 2 else 0)) card.addView(divider().also { row.tag = it })
         card.addView(row)
+    }
+
+    /** 켜져 있는 묶음에 든 항목은 앱 줄로 따로 보이지도 세지도 않는다. */
+    private fun covered(r: Row) = r.helper && helperBox.isChecked
+
+    private fun fillHelpers(refs: List<AppRef>) {
+        helperLabels = refs.map { it.label }
+        ((helperCount.getChildAt(0) as LinearLayout).getChildAt(0) as TextView).text = t.get(R.string.safety_bl_helper_n, refs.size)
+        helperNames.removeAllViews()
+        for (ref in refs) {
+            val bare = ref.label == ref.pkg
+            helperNames.addView(divider())
+            helperNames.addView(kit.listRow(if (bare) t.get(R.string.safety_bl_sys_item) else ref.label, if (bare) ref.pkg else null, lead = kit.appTile(ref.pkg, ref.label, 38, 11f), chevron = false).also { maskAll(it) })
+        }
+        refreshHelperNote()
+    }
+
+    /** 꺼 둔 묶음을 다시 켜면 이름 아래에 "새로 넣음"을 붙인다. */
+    private fun refreshHelperNote() {
+        val tx = helperHead.getChildAt(0) as LinearLayout
+        while (tx.childCount > 2) tx.removeViewAt(1)
+        if (savedOnce && helperBox.isChecked && !helperBase)
+            tx.addView(kit.tv(t.get(R.string.safety_bl_status_new), 13f, 600, kit.p.acc), 1, LinearLayout.LayoutParams(-2, -2).apply { topMargin = kit.dp(2f) })
     }
 
     /** 줄 둘째 줄부터: 무엇이 바뀌는지·왜 금융 묶음인지. 없으면 첫 줄만. */
@@ -279,29 +329,31 @@ class BlockListActivity : Activity() {
         refreshCounts()
     }
 
-    private class Changes(val adds: List<AppRef>, val permanent: List<AppRef>, val removes: List<String>) {
+    /** [helpers]는 보조 화면 묶음의 변화(true 켬, false 끔, null 그대로). */
+    private class Changes(val adds: List<AppRef>, val permanent: List<AppRef>, val removes: List<String>, val helpers: Boolean?) {
         val risky get() = adds.filter { it.financial || it.suspicious }
         val riskyPermanent get() = permanent.filter { it.financial || it.suspicious }
-        fun save() = AppPick.save(adds.size - risky.size, risky.size, permanent.size - riskyPermanent.size, riskyPermanent.size, removes.size)
+        fun save() = AppPick.save(adds.size - risky.size, risky.size, permanent.size - riskyPermanent.size, riskyPermanent.size, removes.size, helpers)
     }
 
     private fun changes() = Changes(
-        adds = rows.filter { it.box.isChecked && !it.wasAllowed }.map { it.ref },
-        permanent = rows.filter { it.box.isChecked && it.wasAllowed && it.permanent }.map { it.ref },
-        removes = rows.filter { !it.box.isChecked && it.wasAllowed }.map { it.ref.pkg },
+        adds = rows.filter { it.box.isChecked && !it.wasAllowed && !covered(it) }.map { it.ref },
+        permanent = rows.filter { it.box.isChecked && it.wasAllowed && it.permanent && !covered(it) }.map { it.ref },
+        removes = rows.filter { !it.box.isChecked && it.wasAllowed && !covered(it) }.map { it.ref.pkg },
+        helpers = helperBox.isChecked.takeIf { it != helperBase },
     )
 
     private fun refreshCounts() {
-        chips[Filter.ALL]?.text = t.get(R.string.safety_bl_chip_all, rows.count { !it.system })
-        chips[Filter.ALLOWED]?.text = t.get(R.string.safety_bl_chip_allowed, rows.count { it.box.isChecked })
-        chips[Filter.FIN]?.text = t.get(R.string.safety_bl_chip_fin, rows.count { it.finGroup })
+        chips[Filter.ALL]?.text = t.get(R.string.safety_bl_chip_all, rows.count { !it.system && !covered(it) })
+        chips[Filter.ALLOWED]?.text = t.get(R.string.safety_bl_chip_allowed, rows.count { it.box.isChecked && !covered(it) })
+        chips[Filter.FIN]?.text = t.get(R.string.safety_bl_chip_fin, rows.count { it.finGroup && !covered(it) })
         refreshHead()
         refreshSystemHead()
         if (loaded) refreshSave()
     }
 
     private fun refreshSystemHead() {
-        val sys = rows.filter { it.system }
+        val sys = rows.filter { it.system && !covered(it) }
         val picked = sys.count { it.box.isChecked }
         val tx = sysHead.getChildAt(0) as LinearLayout
         (tx.getChildAt(0) as TextView).text = t.get(R.string.safety_bl_sys_head, sys.size)
@@ -313,19 +365,20 @@ class BlockListActivity : Activity() {
         val c = changes()
         val s = c.save()
         val ready = PolicyRuntime.engine.blockList.isReady
-        val sysAdds = rows.count { it.system && it.box.isChecked && !it.wasAllowed }
+        val sysAdds = rows.count { it.system && it.box.isChecked && !it.wasAllowed && !covered(it) }
         val apps = c.adds.size - sysAdds
-        saveBtn.text = if (!ready) when (AppPick.first(apps, sysAdds)) {
+        saveBtn.text = if (!ready) when (AppPick.first(apps, sysAdds, helperBox.isChecked)) {
             AppPick.First.APPS -> t.get(R.string.safety_bl_set_n, apps)
             AppPick.First.MIXED -> t.get(R.string.safety_bl_set_mixed, apps, sysAdds)
             AppPick.First.SYSTEM -> t.get(R.string.safety_bl_set_sys, sysAdds)
+            AppPick.First.HELPERS -> t.get(R.string.safety_bl_set_helper)
             AppPick.First.ZERO -> t.get(R.string.safety_bl_set_zero)
         } else when (s.kind) {
             AppPick.Kind.NONE -> t.get(R.string.safety_bl_save_none)
-            AppPick.Kind.REMOVE_ONLY -> t.get(R.string.safety_bl_save_removed, s.count)
+            AppPick.Kind.REMOVE_ONLY -> t.get(if (c.helpers == null) R.string.safety_bl_save_removed else R.string.safety_bl_save_changed, s.count)
             AppPick.Kind.FINGERPRINT -> when {
                 s.addOnly -> t.get(R.string.safety_bl_save_add, s.count)
-                c.permanent.isEmpty() -> t.get(R.string.safety_bl_save_both, c.adds.size, c.removes.size)
+                c.permanent.isEmpty() && c.helpers == null -> t.get(R.string.safety_bl_save_both, c.adds.size, c.removes.size)
                 else -> t.get(R.string.safety_bl_save_fp_changed, s.count)
             }
             AppPick.Kind.SHEET -> t.get(R.string.safety_bl_save_changed, s.count)
@@ -364,6 +417,7 @@ class BlockListActivity : Activity() {
             r.visible = (query.isEmpty() || r.ref.label.contains(query, ignoreCase = true)) && when (filter) {
                 Filter.ALL -> true; Filter.ALLOWED -> r.box.isChecked; Filter.FIN -> r.finGroup
             }
+            if (covered(r)) r.visible = false
             if (r.visible && r.system) shownSys++
             if (r.system) r.visible = r.visible && (sysOpen || looking)
             r.view.visibility = if (r.visible) View.VISIBLE else View.GONE
@@ -373,6 +427,9 @@ class BlockListActivity : Activity() {
         appsHeader.visibility = if (shownApps > 0) View.VISIBLE else View.GONE; appsCard.visibility = appsHeader.visibility
         finHeader.visibility = if (shownFin > 0) View.VISIBLE else View.GONE; finCard.visibility = finHeader.visibility
         sysCard.visibility = if (shownSys > 0) View.VISIBLE else View.GONE
+        val named = query.isEmpty() || (helperLabels + t.get(R.string.safety_bl_helper)).any { it.contains(query, ignoreCase = true) }
+        helperCard.visibility = if (named && filter != Filter.FIN && (filter != Filter.ALLOWED || helperBox.isChecked)) View.VISIBLE else View.GONE
+        helperNames.visibility = if (helperOpen) View.VISIBLE else View.GONE
         refreshCounts()
     }
 
@@ -389,13 +446,14 @@ class BlockListActivity : Activity() {
         val c = changes()
         val shown = rows.map { it.ref.pkg } + hidden
         fun apply(scope: AllowScope, proof: io.github.yesman9692.errandy.safety.policy.BiometricProof?) {
-            val sel = BlockListStore.AppSelection(add = c.adds, scope = scope, makePermanent = c.permanent.map { it.pkg }, remove = c.removes, shown = shown)
+            val sel = BlockListStore.AppSelection(add = c.adds, scope = scope, makePermanent = c.permanent.map { it.pkg }, remove = c.removes, shown = shown, helpers = helperBox.isChecked)
             LooseningAudit.batch {
                 when (bl.applySelection(sel, proof)) {
                     ChangeResult.Ok -> {
                         val opened = c.adds + c.permanent
                         opened.filter { it.financial }.forEach { LooseningAudit.report(TextRef(R.string.safety_audit_fin_allow, it.label)) }
                         opened.filter { !it.financial }.takeIf { it.isNotEmpty() }?.let { LooseningAudit.report(TextRef(R.string.safety_settings_allow_app, names(it))) }
+                        if (c.helpers == true) LooseningAudit.report(TextRef(R.string.safety_settings_allow_app, t.get(R.string.safety_bl_helper)))
                         io.github.yesman9692.errandy.safety.policy.PolicyNotifier.cancel(this, PolicyRuntime.FIRST_SCAN_NOTIF_ID) // "앱을 골라 주세요"는 이제 지난 알림
                         toast(R.string.safety_bl_saved); finish()
                     }
@@ -405,7 +463,7 @@ class BlockListActivity : Activity() {
                 }
             }
         }
-        fun verify(scope: AllowScope) = BiometricGate.verify(this, t.get(R.string.safety_bl_bio_save), t.get(R.string.safety_settings_allow_app, names(c.adds + c.permanent))) { proof ->
+        fun verify(scope: AllowScope) = BiometricGate.verify(this, t.get(R.string.safety_bl_bio_save), t.get(R.string.safety_settings_allow_app, listOfNotNull(names(c.adds + c.permanent).takeIf { it.isNotEmpty() }, t.get(R.string.safety_bl_helper).takeIf { c.helpers == true }).joinToString(", "))) { proof ->
             if (proof == null) toast(R.string.safety_common_auth_needed) else apply(scope, proof) // 취소·실패: 고른 것도 저장값도 그대로
         }
         when (c.save().kind) {
@@ -454,6 +512,7 @@ class BlockListActivity : Activity() {
             val gone = rows.filter { it.ref.pkg in c.removes }.map { it.ref }
             b.addView(kit.tv(t.plural(R.plurals.safety_bl_sheet_blocked, gone.size) + " · " + names(gone), 14f).apply { id = R.id.own_masked }, kit.lp(top = 4))
         }
+        if (c.helpers == true) b.addView(kit.tv(t.get(R.string.safety_bl_helper) + " · " + t.get(R.string.safety_bl_status_new), 14f), kit.lp(top = 4))
         // 기간: 새로 넣는 금융·의심 앱에만. 처음 값은 이번 작업만. "계속으로"만 있으면 보이지 않는다
         var scope = AllowScope.TASK
         if (c.risky.isNotEmpty()) {

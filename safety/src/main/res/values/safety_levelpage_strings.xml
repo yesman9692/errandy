@@ -48,7 +48,7 @@
     <string name="safety_lv2_k7">Hide verification codes</string>
     <string name="safety_lv2_k7_all6">Hide every 6-digit number too</string>
     <string name="safety_lv2_k8">Hide finance, payment and ID apps</string>
-    <string name="safety_lv2_k8_d">You can still open apps one by one</string>
+    <string name="safety_lv2_k8_d">You can still allow apps one by one</string>
     <string name="safety_lv2_k34">Block newly installed apps</string>
     <string name="safety_lv2_g_handy">Convenience</string>
     <string name="safety_lv2_k23">Where it works</string>

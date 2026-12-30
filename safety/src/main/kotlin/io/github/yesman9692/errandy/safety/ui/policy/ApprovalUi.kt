@@ -285,7 +285,7 @@ class ApprovalActivity : Activity() {
         val fingerprint = settings != null || sheet != null || req.biometric
         val okText = when { ask != null -> getString(R.string.safety_ask_app_yes); settings != null -> getString(R.string.safety_ui_apply_fingerprint); sheet != null -> getString(R.string.safety_sa_start_ok); fingerprint -> getString(R.string.safety_common_approve_fingerprint); else -> getString(R.string.safety_common_approve) }
         val denyText = getString(when { ask != null -> R.string.safety_ask_app_no; sheet != null -> R.string.safety_sa_start_cancel; else -> R.string.safety_common_decline })
-        val buttons = ButtonRow(kit, denyText, okText, if (fingerprint) R.drawable.safety_i_finger else null, flatVio = sheet != null).also { kit.denyEdge(it.deny) }
+        val buttons = ButtonRow(kit, denyText, okText, if (fingerprint) R.drawable.safety_i_finger else null, flatVio = sheet != null, ask = ask != null).also { kit.denyEdge(it.deny) }
         frame.footer.addView(timer.view, kit.lp(bottom = 12))
         frame.footer.addView(status, kit.lp(bottom = 8))
         frame.footer.addView(buttons.view)

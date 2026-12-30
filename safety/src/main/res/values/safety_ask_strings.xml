@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- 안 고른 앱을 열지 여쭤보는 창(docs/spec-first-use.md 6.3) -->
-    <string name="safety_ask_app_title">Let Claude use \'%1$s\'?</string>
-    <string name="safety_ask_app_title_n">Let Claude use these %1$d apps?</string>
+    <string name="safety_ask_app_title">\'%1$s\' is blocked. Allow Claude to use it?</string>
+    <string name="safety_ask_app_title_n">%1$d apps are blocked. Allow Claude to use them?</string>
     <string name="safety_ask_app_who">Who</string>
     <string name="safety_ask_app_who_v">Every Claude connected to this phone (asked by: %1$s)</string>
     <string name="safety_ask_app_what">What</string>
@@ -13,12 +13,28 @@
     <string name="safety_ask_app_when">How long</string>
     <string name="safety_ask_app_until_task">**Blocked again** when this errand ends.</string>
     <string name="safety_ask_app_until_today">**Blocked again** at midnight tonight.</string>
-    <string name="safety_ask_app_until_always">**Stays open until you turn it off** in \'Apps Claude can use\'.</string>
-    <string name="safety_ask_app_more">What changes</string>
+    <string name="safety_ask_app_until_always">**Allowed until you turn it off** in \'Apps Claude can use\'.</string>
+    <string name="safety_ask_app_more">What changes if you allow</string>
     <string name="safety_ask_app_open">Details</string>
     <string name="safety_ask_app_close">Hide</string>
     <string name="safety_ask_app_more_plan">If you approved a to-do list at the start, it ends. You may need your fingerprint once more to continue.</string>
-    <string name="safety_ask_app_more_no">If you tap No, it stays blocked and you won\'t be asked again for 10 minutes.</string>
-    <string name="safety_ask_app_yes">Yes, use fingerprint</string>
-    <string name="safety_ask_app_no">No</string>
+    <string name="safety_ask_app_more_no">If you tap Don\'t allow, it stays blocked and you won\'t be asked again for 10 minutes.</string>
+    <string name="safety_ask_app_yes">Allow</string>
+    <string name="safety_ask_app_no">Don\'t allow</string>
+    <string name="safety_ask_app_title_sys">This system screen is blocked. Allow it?</string>
+    <string name="safety_ask_app_what_scr">See this app\'s **screen**, and tap and type within the level you chose.</string>
+    <string name="safety_ask_app_what_scr_view">See this app\'s **screen**.</string>
+    <string name="safety_ask_app_what_scr_n">See these apps\' **screens**, and tap and type within the level you chose.</string>
+    <string name="safety_ask_app_what_scr_view_n">See these apps\' **screens**.</string>
+    <string name="safety_ask_app_more_no_n">If you tap Don\'t allow, they stay blocked and you won\'t be asked again for 10 minutes.</string>
+    <string name="safety_here_sub">This came up during your errand. If you allow it, Claude continues from here.</string>
+    <string name="safety_here_sub_n">These came up during your errand. If you allow them, Claude continues from here.</string>
+    <string name="safety_here_sub_float">This app\'s small window is on top, so Claude can\'t see the screen.</string>
+    <string name="safety_here_more_no">If you tap Don\'t allow, it stays blocked. You won\'t be asked about this app again during this errand.</string>
+    <string name="safety_here_more_no_n">If you tap Don\'t allow, they stay blocked. You won\'t be asked about these apps again during this errand.</string>
+    <string name="safety_here_more_plan">What you approved at the start still applies.</string>
+    <string name="safety_here_notif_title">Claude is waiting for you</string>
+    <string name="safety_here_notif_text">Tap to see which app</string>
+    <integer name="safety_ask_app_no_weight">2</integer>
+    <integer name="safety_ask_app_yes_weight">3</integer>
 </resources>

@@ -48,7 +48,7 @@
     <string name="safety_lv2_k7">인증번호 가리기</string>
     <string name="safety_lv2_k7_all6">6자리 숫자는 모두 가리기</string>
     <string name="safety_lv2_k8">금융·결제·인증 앱 가려 두기</string>
-    <string name="safety_lv2_k8_d">켜 두어도 앱을 하나씩 열 수 있어요</string>
+    <string name="safety_lv2_k8_d">켜 두어도 앱을 하나씩 허용할 수 있어요</string>
     <string name="safety_lv2_k34">새로 설치한 앱 막기</string>
     <string name="safety_lv2_g_handy">편의</string>
     <string name="safety_lv2_k23">조작 자리</string>

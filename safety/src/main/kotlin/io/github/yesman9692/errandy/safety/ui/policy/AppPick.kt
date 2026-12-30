@@ -38,24 +38,27 @@ object AppPick {
     /** [risky]는 금융·의심 앱 넣기나 "계속으로"의 수, [plain]은 그 밖의 넣기·"계속으로". */
     data class Save(val kind: Kind, val count: Int, val addOnly: Boolean)
 
-    fun save(plainAdds: Int, riskyAdds: Int, plainPermanent: Int, riskyPermanent: Int, removes: Int): Save {
-        val total = plainAdds + riskyAdds + plainPermanent + riskyPermanent + removes
+    /** [helpers]는 보조 화면 묶음의 변화(true 켬, false 끔, null 그대로). 켜는 것은 넓히는 쪽이라 지문을 받는다. */
+    fun save(plainAdds: Int, riskyAdds: Int, plainPermanent: Int, riskyPermanent: Int, removes: Int, helpers: Boolean? = null): Save {
+        val total = plainAdds + riskyAdds + plainPermanent + riskyPermanent + removes + (if (helpers != null) 1 else 0)
         val kind = when {
             total == 0 -> Kind.NONE
             riskyAdds + riskyPermanent > 0 -> Kind.SHEET
-            plainAdds + plainPermanent > 0 -> Kind.FINGERPRINT
+            plainAdds + plainPermanent > 0 || helpers == true -> Kind.FINGERPRINT
             else -> Kind.REMOVE_ONLY
         }
         return Save(kind, total, addOnly = total == plainAdds + riskyAdds)
     }
 
     /** 처음 정할 때의 단추 글(6.1): 앱과 시스템 항목을 나눠 센다. */
-    enum class First { APPS, MIXED, SYSTEM, ZERO }
+    enum class First { APPS, MIXED, SYSTEM, HELPERS, ZERO }
 
-    fun first(apps: Int, system: Int): First = when {
+    /** 보조 화면은 세지 않는다. 그것만 켜져 있을 때만 단추 글이 달라진다. */
+    fun first(apps: Int, system: Int, helpers: Boolean = false): First = when {
         apps > 0 && system > 0 -> First.MIXED
         apps > 0 -> First.APPS
         system > 0 -> First.SYSTEM
+        helpers -> First.HELPERS
         else -> First.ZERO
     }
 

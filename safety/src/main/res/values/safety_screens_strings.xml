@@ -13,7 +13,7 @@
     <string name="safety_bl_group_apps">Apps</string>
     <string name="safety_bl_footer_note">Newly installed apps stay blocked until you allow them</string>
     <string name="safety_bl_hidden_label">Hidden from Claude</string>
-    <string name="safety_bl_status_fin">Finance, payment or authentication app — it\'s open</string>
+    <string name="safety_bl_status_fin">Finance, payment or authentication app — allowed</string>
     <string name="safety_bl_status_susp">Looks like a finance app · blocked</string>
     <string name="safety_bl_status_new">Newly added</string>
     <string name="safety_bl_chip_all">All %1$d</string>
@@ -98,4 +98,9 @@
     <string name="safety_bl_sys_item">System item</string>
     <string name="safety_bl_save_none">Nothing changed</string>
     <string name="safety_bl_save_both">Save with fingerprint · add %1$d, remove %2$d</string>
+    <string name="safety_bl_helper">Helper screens</string>
+    <string name="safety_bl_helper_note">File and photo pickers, sharing, downloads, printing, and screen capture. Other apps open these. File names and photos may be visible.</string>
+    <string name="safety_bl_helper_n">%1$d on this phone</string>
+    <string name="safety_bl_helper_new">Helper screens are now allowed, so Claude doesn\'t get stuck picking files or photos. Turn them off if you don\'t need them.</string>
+    <string name="safety_bl_set_helper">Allow helper screens only</string>
 </resources>

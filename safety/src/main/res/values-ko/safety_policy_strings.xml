@@ -57,7 +57,7 @@
     <string name="safety_notif_plan_text">눌러서 범위를 확인하세요</string>
     <string name="safety_notif_settings_title">Claude가 설정을 바꾸려고 해요</string>
     <string name="safety_notif_settings_text">눌러서 바뀌는 내용을 확인하세요</string>
-    <string name="safety_notif_ask_title">Claude에게 앱을 열어 줄까요?</string>
+    <string name="safety_notif_ask_title">막힌 앱을 허용할까요?</string>
     <string name="safety_notif_ask_text">눌러서 어떤 앱인지 확인하세요</string>
     <string name="safety_notif_new_app_title">새 앱 %1$s</string>
     <string name="safety_notif_new_app_text">Claude가 이 앱을 다루게 하려면 허용하세요. 허용하기 전까지 Claude는 이 앱을 보거나 만지지 않습니다.</string>
