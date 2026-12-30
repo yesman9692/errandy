@@ -1,0 +1,200 @@
+package io.github.yesman9692.errandy.safety.policy
+
+import io.github.yesman9692.errandy.contracts.DenyCauses
+import io.github.yesman9692.errandy.contracts.ErrorCodes
+import io.github.yesman9692.errandy.safety.krw
+import io.github.yesman9692.errandy.safety.policy.PolicyEngine.HereResult
+import io.github.yesman9692.errandy.safety.tools.Dispatcher
+import io.github.yesman9692.errandy.safety.tools.OutKind
+import io.github.yesman9692.errandy.safety.tools.Risk
+import io.github.yesman9692.errandy.safety.tools.Tier
+import io.github.yesman9692.errandy.safety.tools.screen.LaunchWatch
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** 막힌 자리에서 바로 여쭤보기: 언제 창이 뜨고, 답을 어떻게 기억하고, 창이 떠 있는 동안 명령이 어떻게 되는가. */
+class HereAskTest {
+    private val memo = "com.q.memo"
+    private val shop = "com.q.shop"
+    private val bank = "com.kbstar.kbbank"
+
+    /** 사람이 답할 때까지 열려 있는 창. */
+    private class Window : ApprovalPresenter {
+        var shown = 0
+        var sheet: SettingsSheet? = null
+        var answer = CompletableDeferred<ApprovalOutcome>()
+        var opened = CompletableDeferred<Unit>()
+        var scope: AllowScope? = null
+        override suspend fun present(prompt: ApprovalPrompt, biometric: Boolean, timeoutMs: Long): ApprovalOutcome { shown++; opened.complete(Unit); return answer.await() }
+        override suspend fun presentSettings(sheet: SettingsSheet, timeoutMs: Long): ApprovalOutcome { this.sheet = sheet; return super.presentSettings(sheet, timeoutMs) }
+        override fun takeAllowScope() = scope.also { scope = null }
+        override fun dismiss() { answer.complete(ApprovalOutcome.DENIED) }
+        fun reset() { answer = CompletableDeferred(); opened = CompletableDeferred() }
+    }
+
+    private inner class Rig(boot: Int? = 1) {
+        val store = InMemoryStore()
+        var now = 1_000_000L
+        val knobs = KnobSettings(store) { now }
+        val bl = BlockListStore(store, TempAllowStore(store, bootCount = { boot }))
+        val win = Window()
+        val probe = FakeProbe()
+        val tools = HashMap<String, io.github.yesman9692.errandy.safety.tools.PhoneTool>()
+        val engine = PolicyEngine(store, knobs, bl, win, probe, { now }, { tools[it] ?: tools["phone_" + ToolNames.canonical(it)] })
+        val disp = Dispatcher(engine, { tools[it] })
+        init { bl.confirmForTest(); store.putString("knob.k36", "errandy"); bl.onChanged = { engine.onAllowListChanged(it) }; engine.tasks.taskStarted(); show(memo) }
+        fun show(vararg p: String) { probe.wins = p.map { WindowInfo(it, "Main") }; probe.fg = p.first() }
+        fun tool(name: String) = FakeTool(name, Tier.FULL, Risk.READ).also { tools[name] = it }
+        suspend fun call(cmd: String): JSONObject = disp.handle(JSONObject().put("id", 1).put("cmd", cmd).put("args", JSONObject()))
+        /** 창을 띄우고 [o]로 답한다. 창이 안 뜨면 그 까닭. */
+        suspend fun ask(o: ApprovalOutcome, scope: AllowScope? = null): HereResult { win.reset(); win.scope = scope; win.answer.complete(o); return engine.askHere() }
+    }
+
+    private fun run(block: suspend CoroutineScope.(Rig) -> Unit) = runBlocking { withTimeout(15_000) { block(Rig()) } }
+
+    @Test fun `B4 allowing opens only the apps in the window`() = run { r ->
+        assertEquals(HereResult.ALLOWED, r.ask(ApprovalOutcome.APPROVED, AllowScope.ALWAYS))
+        assertEquals(listOf(memo), r.win.sheet!!.ask!!.apps.map { it.pkg })
+        assertEquals(AllowScope.ALWAYS, r.win.sheet!!.allowDefault)
+        assertFalse(r.bl.isBlocked(memo)); assertTrue(r.bl.isBlocked(shop))
+        assertEquals(ScreenVerdict.Open, r.engine.assessScreen().verdict)
+    }
+
+    @Test fun `B5 presses are refused while the window is open and never run later, reads wait for it`() = run { r ->
+        val tap = r.tool("phone_tap"); val read = r.tool("phone_read_screen")
+        val asking = async(Dispatchers.IO) { r.engine.askHere() }
+        r.win.opened.await()
+        assertTrue(r.engine.isAppAskPending)
+        assertEquals(ErrorCodes.APPROVAL_PENDING, r.call("phone_tap").optString("error"))
+        r.tool("phone_calendar_list"); assertEquals("화면을 보는 명령만 기다린다", ErrorCodes.APPROVAL_PENDING, r.call("phone_calendar_list").optString("error"))
+        val waiting = async(Dispatchers.IO) { r.call("phone_read_screen") }
+        delay(200)
+        assertFalse(waiting.isCompleted); assertEquals(0, read.ran)
+        r.win.scope = AllowScope.ALWAYS; r.win.answer.complete(ApprovalOutcome.APPROVED)
+        assertEquals(HereResult.ALLOWED, asking.await())
+        assertTrue(waiting.await().getBoolean("ok"))
+        assertEquals(1, read.ran); assertEquals(0, tap.ran)
+    }
+
+    @Test fun `other approval windows still refuse reads at once`() = run { r ->
+        r.show("com.kakao.talk"); r.tool("phone_read_screen")
+        val other = async(Dispatchers.IO) { r.engine.requestSettingsApproval(SettingsSheet.here(emptyList(), false)) }
+        r.win.opened.await()
+        assertFalse(r.engine.isAppAskPending)
+        assertEquals(ErrorCodes.APPROVAL_PENDING, r.call("phone_read_screen").optString("error"))
+        r.win.answer.complete(ApprovalOutcome.DENIED); other.await()
+    }
+
+    @Test fun `B6 a waiting read that ends refused carries no app name`() = run { r ->
+        r.tool("phone_read_screen"); r.engine.appLabel = { "비밀메모" }
+        val asking = async(Dispatchers.IO) { r.engine.askHere() }
+        r.win.opened.await()
+        val waiting = async(Dispatchers.IO) { r.call("phone_read_screen") }
+        delay(100); r.win.answer.complete(ApprovalOutcome.DENIED); asking.await()
+        val out = waiting.await().toString() + r.engine.statusJson() + r.engine.hereCause()
+        assertTrue(out, out.contains(ErrorCodes.HIDDEN_SCREEN))
+        assertFalse(out, out.contains(memo) || out.contains("비밀메모"))
+    }
+
+    @Test fun `B7 a refusal lasts for the task and not longer`() = run { r ->
+        assertEquals(HereResult.REFUSED, r.ask(ApprovalOutcome.DENIED))
+        assertEquals(APP_REFUSED, r.engine.hereCause())
+        assertEquals(HereResult.LEFT, r.ask(ApprovalOutcome.APPROVED)); assertEquals(1, r.win.shown)
+        r.engine.tasks.taskEnded()
+        assertEquals("작업 밖이면 지금까지처럼", HereResult.AS_BEFORE, r.ask(ApprovalOutcome.APPROVED))
+        r.engine.tasks.taskStarted()
+        assertEquals(DenyCauses.BLOCKED_APP, r.engine.hereCause())
+        assertEquals(HereResult.ALLOWED, r.ask(ApprovalOutcome.APPROVED))
+    }
+
+    @Test fun `an unanswered window is asked once more and then not again`() = run { r ->
+        assertEquals(HereResult.NO_ANSWER, r.ask(ApprovalOutcome.TIMEOUT)); assertEquals(APP_NO_ANSWER, r.engine.hereCause())
+        assertEquals(HereResult.NO_ANSWER, r.ask(ApprovalOutcome.TIMEOUT))
+        assertEquals(HereResult.LEFT, r.ask(ApprovalOutcome.APPROVED)); assertEquals(2, r.win.shown)
+    }
+
+    @Test fun `after three refusals no app is asked about in this task`() = run { r ->
+        for (p in listOf("com.q.one", "com.q.two", "com.q.three")) { r.show(p); assertEquals(HereResult.REFUSED, r.ask(ApprovalOutcome.DENIED)) }
+        r.show(shop); assertEquals(HereResult.LEFT, r.ask(ApprovalOutcome.APPROVED)); assertEquals(3, r.win.shown)
+        assertEquals(DenyCauses.BLOCKED_APP, r.engine.hereCause())
+    }
+
+    @Test fun `an app the user handled by hand is not asked about`() = run { r ->
+        r.engine.hereAsk.noteDoneByHand(r.probe.windows())
+        assertEquals(HereAsk.Decision.Leave, r.engine.hereDecision())
+        r.show(shop); assertEquals(HereAsk.Decision.Ask(listOf(shop)), r.engine.hereDecision())
+    }
+
+    @Test fun `B8 bank, payment and sign-in apps never get this window, mixed in or alone`() = run { r ->
+        for (p in listOf(bank, "com.samsung.android.spay", "com.q.mywallet") + HereAsk.SIGN_IN) {
+            r.bl.disallow(listOf(p))
+            r.show(p); assertEquals(p, HereAsk.Decision.AsBefore, r.engine.hereDecision())
+            r.show(memo, p); assertEquals(p, HereAsk.Decision.AsBefore, r.engine.hereDecision())
+        }
+        r.engine.appLabel = { "행복은행" }; r.show(memo)
+        assertEquals("이름이 금융처럼 보이는 앱", HereAsk.Decision.AsBefore, r.engine.hereDecision())
+        assertEquals(0, r.win.shown)
+    }
+
+    @Test fun `the window needs a running task, a clear phone and at most three apps`() = run { r ->
+        r.show("com.q.a", "com.q.b", "com.q.c"); assertTrue(r.engine.hereDecision() is HereAsk.Decision.Ask)
+        r.show("com.q.a", "com.q.b", "com.q.c", "com.q.d"); assertEquals(HereAsk.Decision.AsBefore, r.engine.hereDecision())
+        r.show(memo, "com.android.packageinstaller"); assertEquals(HereAsk.Decision.Leave, r.engine.hereDecision())
+        r.probe.wins = listOf(WindowInfo(memo), WindowInfo(null)); assertEquals(HereAsk.Decision.Leave, r.engine.hereDecision())
+        r.probe.wins = listOf(WindowInfo("com.kakao.talk"), WindowInfo(memo, widget = true)); assertEquals(HereAsk.Decision.Clear, r.engine.hereDecision())
+        r.show(memo); r.probe.locked = true; assertEquals(HereAsk.Decision.AsBefore, r.engine.hereDecision())
+        r.probe.locked = false; r.engine.pauseNow("user"); assertEquals(HereAsk.Decision.AsBefore, r.engine.hereDecision())
+    }
+
+    @Test fun `a window that passes by is not asked about`() = run { r ->
+        val asking = async(Dispatchers.IO) { r.engine.askHere() }
+        delay(100); r.show("com.kakao.talk")
+        assertEquals(HereResult.CLEARED, asking.await()); assertEquals(0, r.win.shown)
+    }
+
+    @Test fun `overlapping signals share one window`() = run { r ->
+        val a = async(Dispatchers.IO) { r.engine.askHere() }; val b = async(Dispatchers.IO) { r.engine.askHere() }
+        r.win.opened.await(); delay(100)
+        r.win.answer.complete(ApprovalOutcome.DENIED)
+        assertEquals(HereResult.REFUSED, a.await()); assertEquals(HereResult.REFUSED, b.await()); assertEquals(1, r.win.shown)
+    }
+
+    @Test fun `B9 the plan survives and money in the new app is still asked about`() = run { r ->
+        val spec = PlanSpec(apps = listOf("com.kakao.talk"), send = listOf(SendLine("com.kakao.talk", "엄마", 1)))
+        r.engine.issuePlan(PlanGrant(spec, "", r.now)); assertTrue(r.engine.hasPlan())
+        for (s in listOf(AllowScope.TASK, AllowScope.ALWAYS)) { r.show(if (s == AllowScope.TASK) memo else shop); assertEquals(HereResult.ALLOWED, r.ask(ApprovalOutcome.APPROVED, s)); assertTrue(r.engine.hasPlan()) }
+        val pay = FakeTool("phone_tap", Tier.FULL, Risk.HIGH, target = shop, kind = OutKind.PAY, value = krw(1_000)).also { r.tools["phone_tap"] = it }
+        r.win.reset(); val before = r.win.shown; r.win.answer.complete(ApprovalOutcome.DENIED)
+        assertFalse(r.call("phone_tap").getBoolean("ok")); assertEquals(0, pay.ran); assertEquals(before + 1, r.win.shown)
+        r.bl.disallow(listOf(shop)); assertFalse("목록에서 바꾸면 지금처럼 끝난다", r.engine.hasPlan())
+    }
+
+    @Test fun `B10 only this task ends with the task`() = run { r ->
+        assertEquals(HereResult.ALLOWED, r.ask(ApprovalOutcome.APPROVED, AllowScope.TASK)); assertFalse(r.bl.isBlocked(memo))
+        r.engine.tasks.taskEnded(); assertTrue(r.bl.isBlocked(memo)); assertFalse(memo in r.bl.allowed())
+    }
+
+    @Test fun `B14 the watch is not held while the window is open and still sends bank apps home`() = run { r ->
+        assertTrue(LaunchWatch.askInstead(r.engine)); r.win.opened.await()
+        assertTrue("같은 앱은 그대로 둔다", LaunchWatch.askInstead(r.engine))
+        r.show(memo, bank); assertFalse(LaunchWatch.askInstead(r.engine))
+        r.show(memo); assertFalse("관문의 창 목록이 늦어도", LaunchWatch.askInstead(r.engine, listOf(bank)))
+        r.win.answer.complete(ApprovalOutcome.DENIED)
+    }
+
+    @Test fun `stopping closes the window without counting as a refusal`() = run { r ->
+        val asking = async(Dispatchers.IO) { r.engine.askHere() }
+        r.win.opened.await(); r.engine.stopNow()
+        assertEquals(HereResult.LEFT, asking.await()); assertFalse(r.engine.isApprovalPending); assertTrue(r.bl.isBlocked(memo))
+    }
+}

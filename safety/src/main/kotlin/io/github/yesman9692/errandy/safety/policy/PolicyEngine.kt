@@ -197,6 +197,8 @@ class PolicyEngine(
 
     private val lock = Any()
     private var approvalPending = false
+    /** [approvalPending]인 창이 막힌 자리의 여쭤보는 창이다. */
+    private var appAsk = false
     private val rateTimes = ArrayDeque<Long>()
     private var lastNeed: Need? = null
 
@@ -599,6 +601,93 @@ class PolicyEngine(
     fun resumeFromPause() { val was = pausedUntilMs != 0L; pausedUntilMs = 0L; pausedBy = null; if (was) notifyStateChanged() }
 
     val isApprovalPending: Boolean get() = synchronized(lock) { approvalPending }
+    /** 지금 떠 있는 승인 창이 막힌 자리의 "앱을 허용할까요?" 창인가. */
+    val isAppAskPending: Boolean get() = synchronized(lock) { approvalPending && appAsk }
+
+    // ---------------- 막힌 자리에서 여쭤보기 ----------------
+    /** 이번 작업에서 받은 답의 기억과 여쭤볼 조건. */
+    val hereAsk = HereAsk(tasks) { blockList.isBlocked(it) }
+    /** 폰이 읽은 앱 이름(없으면 패키지 이름). 조립이 채운다. */
+    @Volatile var appLabel: (String) -> String = { it }
+
+    /** 앱 허용 목록이 바뀌었다. 막힌 자리에서 허용한 것만 하던 계획을 남긴다. */
+    fun onAllowListChanged(why: AllowChange) { if (why != AllowChange.HERE) endPlan(PlanEnd.SETTINGS) }
+
+    /** 창을 띄우지 않고 지금 어떻게 할지만 본다. 화면을 못 읽으면 지금까지처럼. */
+    fun hereDecision(): HereAsk.Decision {
+        val wins = windowsOrNull() ?: return HereAsk.Decision.AsBefore
+        return hereAsk.decide(HereAsk.Situation(wins, halted = !blockList.isReady || isStopped() || isPaused() || isLocked(), handoff = handoff.isRunning, approvalOpen = isApprovalPending), appLabel)
+    }
+
+    /** 지금 막고 있는 앱에 대해 Claude에게 줄 까닭(닫힌 값). */
+    fun hereCause(): String = windowsOrNull()?.let { hereAsk.cause(it) } ?: DenyCauses.BLOCKED_APP
+
+    /** "막힌 앱" 넘겨주기를 [다 했어요]로 끝냈다. */
+    fun noteHandledByHand() { windowsOrNull()?.let { hereAsk.noteDoneByHand(it) } }
+
+    private fun windowsOrNull(): List<WindowInfo>? = try { probe?.windows() } catch (_: Exception) { null }
+
+    /** [askHere]의 끝. [CLEARED]는 기다리는 사이 막힌 앱이 사라진 것, [LEFT]·[AS_BEFORE]는 여쭤보지 않은 것이다. */
+    enum class HereResult { ALLOWED, REFUSED, NO_ANSWER, CLEARED, LEFT, AS_BEFORE }
+
+    private var hereFlight: kotlinx.coroutines.CompletableDeferred<HereResult>? = null
+
+    /**
+     * 화면을 막고 있는 앱을 허용할지 여쭤보고 답을 기다린다. 이미 여쭤보는 중이면 같은 답을 함께 기다린다(신호가 겹쳐도 창은 하나).
+     * 허용되는 것은 창에 적힌 앱뿐이고, 계획은 끝나지 않는다. 승인 결과 칸([lastOutcome] 등)은 건드리지 않는다.
+     */
+    suspend fun askHere(): HereResult {
+        val mine = kotlinx.coroutines.CompletableDeferred<HereResult>()
+        val other = synchronized(lock) { hereFlight ?: run { hereFlight = mine; null } }
+        if (other != null) return other.await()
+        var out = HereResult.LEFT
+        try {
+            out = askHereOnce()
+            return out
+        } finally {
+            synchronized(lock) { hereFlight = null }
+            mine.complete(out)
+        }
+    }
+
+    private suspend fun askHereOnce(): HereResult {
+        fun skip(d: HereAsk.Decision): HereResult? = when (d) {
+            is HereAsk.Decision.Ask -> null
+            HereAsk.Decision.Clear -> HereResult.CLEARED
+            HereAsk.Decision.Leave -> HereResult.LEFT
+            HereAsk.Decision.AsBefore -> HereResult.AS_BEFORE
+        }
+        skip(hereDecision())?.let { return it }
+        kotlinx.coroutines.delay(HereAsk.SETTLE_MS) // 스쳐 가는 창에는 여쭤보지 않는다. 그동안에도 관문은 막혀 있다
+        val d = hereDecision()
+        skip(d)?.let { return it }
+        val apps = (d as HereAsk.Decision.Ask).pkgs.map { AppRef(it, appLabel(it), financial = false, suspicious = false) }
+        val task = hereAsk.currentTask()
+        synchronized(lock) {
+            if (approvalPending) return HereResult.LEFT
+            approvalPending = true; appAsk = true
+        }
+        try {
+            val outcome = try { presenter.presentSettings(SettingsSheet.here(apps, knobs.readOnly, commandClientName), approvalTimeoutOverrideMs ?: knobs.approvalTimeoutMs) }
+                catch (e: kotlin.coroutines.cancellation.CancellationException) { throw e } catch (e: Exception) { ApprovalOutcome.POLICY_BLOCKED }
+            val scope = try { presenter.takeAllowScope() } catch (_: Exception) { null } // 꺼내면 비워진다
+            try { presenter.takeDenyReason() } catch (_: Exception) {}
+            if (isStopped()) return HereResult.LEFT
+            return when (outcome) {
+                ApprovalOutcome.APPROVED -> {
+                    // 기간은 사람이 고른 값. 값이 비면 가장 좁은 "이번 작업만"
+                    blockList.allowVerified(apps, scope ?: AllowScope.TASK, AllowChange.HERE)
+                    LooseningAudit.report(TextRef(io.github.yesman9692.errandy.safety.R.string.safety_settings_allow_app, apps.joinToString(", ") { it.label }))
+                    HereResult.ALLOWED
+                }
+                ApprovalOutcome.DENIED -> { hereAsk.noteRefused(apps.map { it.pkg }, task); HereResult.REFUSED }
+                ApprovalOutcome.TIMEOUT -> { hereAsk.noteTimeout(apps.map { it.pkg }, task); HereResult.NO_ANSWER }
+                else -> HereResult.LEFT // 정지·취소·창을 못 띄움: 답이 아니다
+            }
+        } finally {
+            synchronized(lock) { approvalPending = false; appAsk = false }
+        }
+    }
 
     // ---------------- 화면 판정 ----------------
     /** 화면 판정과 그 이유. [reason]은 [BlockReasons] 값(열림이면 null). [detail]은 진단용(창 모양, 보호 화면이면 보호 창의 패키지/클래스). */

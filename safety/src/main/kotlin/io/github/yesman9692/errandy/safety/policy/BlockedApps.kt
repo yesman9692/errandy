@@ -144,6 +144,9 @@ object SystemComponents {
     }
 }
 
+/** 허용 목록이 바뀐 까닭. [HERE]는 막힌 자리에서 여쭤보고 허용한 것 - 하던 계획을 끝내지 않는다. 나머지는 모두 [EDIT]. */
+enum class AllowChange { EDIT, HERE }
+
 /**
  * 앱 허용 목록 저장·판정(설계서 3.7, V-FR-031 — 옛 폰비서의 "완전 차단 목록"을 "다룰 앱을 고르는" 허용 목록으로 뒤집었다).
  * 폰에만 저장하고 밖으로 보내지 않는다. 클래스 이름은 정책 엔진과의 이음매를 지키려고 그대로 둔다.
@@ -153,7 +156,8 @@ object SystemComponents {
  *  2. 시스템 구성 요소([SystemComponents])는 허용 목록과 무관(차단 아님 — 보호 화면 규칙이 따로 막는다).
  *  3. 금융·결제·인증 기본 목록([DefaultBlockList]) 앱은 K8이 켜져 있는 한 차단. 허용 목록에 넣어도 풀리지 않고,
  *     저장 창의 가장 큰 경고를 지나 생체로 연 예외([applySelection])만 풀린다.
- *  4. 허용 목록에 있으면 허용, 없으면 차단(새로 설치된 앱 포함).
+ *  4. 보조 화면([HelperScreens])은 묶음이 켜져 있으면 허용.
+ *  5. 허용 목록에 있으면 허용, 없으면 차단(새로 설치된 앱 포함).
  * 넓히는 변경(허용 추가)은 생체인증 증표가 필요하고, 조이는 변경(허용에서 빼기)은 바로 된다.
  */
 class BlockListStore(private val store: KeyValueStore, val temp: TempAllowStore = TempAllowStore(store)) {
@@ -163,13 +167,14 @@ class BlockListStore(private val store: KeyValueStore, val temp: TempAllowStore 
         const val K_FIN_ALLOWED = "al.fin_allowed"
         const val K_PENDING = "al.pending"
         const val K_SEEN = "al.seen"
+        const val K_HELPERS = "al.helpers"
     }
 
     private val knobs = KnobSettings(store)
 
     init {
         // 임시 허용이 끝났다(alpha.5 16번): 기록은 이미 지웠다. 캐시(차단 앱 이름 모음·알림 판정)를 새로 고치도록 목록 변경을 **한 번** 알린다.
-        temp.onExpired = { gone -> try { onChanged?.invoke() } catch (_: Exception) {}; try { tempExpiredAudit?.invoke(gone) } catch (_: Exception) {} }
+        temp.onExpired = { gone -> try { onChanged?.invoke(AllowChange.EDIT) } catch (_: Exception) {}; try { tempExpiredAudit?.invoke(gone) } catch (_: Exception) {} }
     }
 
     /** 임시 허용이 만들어졌을 때(폰 로컬 기록용). */
@@ -180,10 +185,10 @@ class BlockListStore(private val store: KeyValueStore, val temp: TempAllowStore 
     /** 임시 허용이 끝나 다시 막은 앱들(폰 로컬 기록용 - 앱 이름은 폰 안에서만 푼다). */
     @Volatile var tempExpiredAudit: ((List<String>) -> Unit)? = null
 
-    /** 목록이 바뀔 때마다 부른다(화면 도구가 기억해 둔 차단 앱 이름을 새로 모으게 하려는 용도, 작업 승인 소멸). */
-    @Volatile var onChanged: (() -> Unit)? = null
+    /** 목록이 바뀔 때마다 까닭과 함께 부른다(화면 도구가 기억해 둔 차단 앱 이름을 새로 모으게 하려는 용도, 작업 승인 소멸). */
+    @Volatile var onChanged: ((AllowChange) -> Unit)? = null
     /** 판정과 무관한 키(이미 본 앱 기록)가 바뀔 때는 알리지 않는다. */
-    private fun putSet(key: String, v: Set<String>) { store.putStringSet(key, v); if (key != K_SEEN) try { onChanged?.invoke() } catch (_: Exception) {} }
+    private fun putSet(key: String, v: Set<String>, why: AllowChange = AllowChange.EDIT) { store.putStringSet(key, v); if (key != K_SEEN) try { onChanged?.invoke(why) } catch (_: Exception) {} }
 
     /** 첫 저장이 끝났고 저장값이 정상인가. 아니면 전부 차단. */
     val isReady: Boolean get() = try { store.getString(K_CONFIRMED) == "1" } catch (e: StoreCorruptException) { false }
@@ -196,6 +201,15 @@ class BlockListStore(private val store: KeyValueStore, val temp: TempAllowStore 
     /** 새로 설치돼 "허용할까요" 알림을 띄운 앱(아직 차단). */
     fun pending(): Set<String> = set(K_PENDING) ?: emptySet()
 
+    /**
+     * 보조 화면([HelperScreens])을 허용하는가. 값이 없으면 이 항목이 없던 판에서 올라온 것이라 켜진 것으로 본다(첫 저장은 늘 값을 적는다). 깨졌으면 꺼짐.
+     */
+    val helpersOn: Boolean get() = isReady && try { store.getString(K_HELPERS).let { it == null || it == "on" } } catch (e: StoreCorruptException) { false }
+
+    /** 새로 켜졌다는 안내를 아직 보이지 않았는가(이 항목이 없던 판에서 올라온 분께 한 번). */
+    val helperNoticeDue: Boolean get() = isReady && try { store.getString(K_HELPERS) == null } catch (e: StoreCorruptException) { false }
+    fun helperNoticeShown() { if (helperNoticeDue) store.putString(K_HELPERS, "on") }
+
     fun isBlocked(pkg: String?): Boolean {
         if (!isReady) return true
         val allowed = set(K_ALLOWED); val fin = set(K_FIN_ALLOWED)
@@ -204,6 +218,7 @@ class BlockListStore(private val store: KeyValueStore, val temp: TempAllowStore 
         if (SystemComponents.isSystem(p)) return false
         // 임시 허용(alpha.5 16번)은 읽는 순간 유효할 때만 풀어 준다. 금융 기본 목록 앱도 사람이 고른 임시 허용이면 그 기간 동안 풀린다
         if (DefaultBlockList.matches(p) && knobs.finBlock && p !in fin) return !temp.isValid(p)
+        if (HelperScreens.isHelper(p) && helpersOn) return false
         return p !in allowed && !temp.isValid(p)
     }
 
@@ -224,6 +239,9 @@ class BlockListStore(private val store: KeyValueStore, val temp: TempAllowStore 
     /** 이 앱이 금융·결제·인증 기본 목록인가(허용 화면의 자물쇠·가장 큰 경고). */
     fun isFinancial(pkg: String?): Boolean = PackageNames.normalize(pkg)?.let { DefaultBlockList.matches(it) } ?: false
 
+    /** 이 앱 하나를 직접 허용해 두었는가(계속 또는 지금 유효한 임시). 보조 화면 묶음으로 열린 것은 세지 않는다. */
+    fun isPicked(pkg: String?): Boolean { val p = PackageNames.normalize(pkg) ?: return false; return p in allowed() || temp.isValid(p) }
+
     /** 사람이 생체인증으로 허용한 앱인가(다른 프로필 감시·설치 감시가 다시 확인 대기로 올리지 않는다). */
     fun isReviewed(pkg: String?): Boolean { val p = PackageNames.normalize(pkg) ?: return false; return p in allowed() }
 
@@ -238,6 +256,8 @@ class BlockListStore(private val store: KeyValueStore, val temp: TempAllowStore 
         val remove: Collection<String> = emptyList(),
         /** 화면에 보인 앱 전부(첫 저장 때 "이미 본 앱"으로 적는다). */
         val shown: Collection<String> = emptyList(),
+        /** 보조 화면 묶음. null이면 그대로 둔다(첫 저장이면 끈다). 켜는 것은 넓히는 쪽이라 증표가 필요하다. */
+        val helpers: Boolean? = null,
     )
 
     /**
@@ -251,7 +271,8 @@ class BlockListStore(private val store: KeyValueStore, val temp: TempAllowStore 
         val perm = norm(sel.makePermanent)
         val remove = norm(sel.remove)
         val first = !isReady
-        if (addRefs.isNotEmpty() || perm.isNotEmpty()) { if (proof == null || !proof.consume(nowMs)) return ChangeResult.NeedBiometric }
+        val turnHelpersOn = sel.helpers == true && !helpersOn
+        if (addRefs.isNotEmpty() || perm.isNotEmpty() || turnHelpersOn) { if (proof == null || !proof.consume(nowMs)) return ChangeResult.NeedBiometric }
         val tempSet = if (sel.scope == AllowScope.ALWAYS) emptySet() else addRefs.filter { (_, r) -> r.financial || r.suspicious }.keys - remove
         val permanent = (addRefs.keys - tempSet + perm) - remove
         val finPermanent = permanent.filter { isFinancial(it) }.toSet()
@@ -265,10 +286,12 @@ class BlockListStore(private val store: KeyValueStore, val temp: TempAllowStore 
             K_PENDING to (pending() - permanent - tempSet),
             K_SEEN to (seen() + addRefs.keys + perm + norm(sel.shown)),
         )
-        val ok = store.putAll(mapOf(K_CONFIRMED to "1", TempAllowStore.K_TEMP_ALLOWED to tp.raw), sets)
+        val strings = hashMapOf(K_CONFIRMED to "1", TempAllowStore.K_TEMP_ALLOWED to tp.raw)
+        (sel.helpers ?: if (first) false else null)?.let { strings[K_HELPERS] = if (it) "on" else "off" }
+        val ok = store.putAll(strings, sets)
         if (!ok) return ChangeResult.Rejected("write_failed")
         temp.committed(tp)
-        try { onChanged?.invoke() } catch (_: Exception) {}
+        try { onChanged?.invoke(AllowChange.EDIT) } catch (_: Exception) {}
         return ChangeResult.Ok
     }
 
@@ -295,19 +318,19 @@ class BlockListStore(private val store: KeyValueStore, val temp: TempAllowStore 
     }
 
     /** 사람의 생체 창을 이미 지난 허용 추가(설계서 3.12 — [SettingsApplier]만 부른다). 금융 기본 목록 앱은 예외도 함께 연다(창에서 가장 큰 경고 + 따로 확인을 지났다). */
-    internal fun allowVerified(apps: Collection<AppRef>, scope: AllowScope = AllowScope.ALWAYS) {
+    internal fun allowVerified(apps: Collection<AppRef>, scope: AllowScope = AllowScope.ALWAYS, why: AllowChange = AllowChange.EDIT) {
         val ps = apps.mapNotNull { PackageNames.normalize(it.pkg) }.toSet()
         if (ps.isEmpty()) return
         if (scope != AllowScope.ALWAYS) { // 이번 작업만·오늘만: 영구 허용 목록에는 넣지 않는다(끝나면 저절로 다시 막힌다)
             temp.grant(ps, scope)
-            putSet(K_PENDING, pending() - ps)
+            putSet(K_PENDING, pending() - ps, why)
             return
         }
         temp.clear(ps)
         val fin = apps.filter { it.financial }.mapNotNull { PackageNames.normalize(it.pkg) }.toSet()
-        if (fin.isNotEmpty()) putSet(K_FIN_ALLOWED, financialAllowed() + fin)
-        putSet(K_ALLOWED, allowed() + ps)
-        putSet(K_PENDING, pending() - ps)
+        if (fin.isNotEmpty()) putSet(K_FIN_ALLOWED, financialAllowed() + fin, why)
+        putSet(K_ALLOWED, allowed() + ps, why)
+        putSet(K_PENDING, pending() - ps, why)
     }
 
     /** 허용 목록에서 빼기 — 조이는 쪽이라 인증 없이. 금융 예외도 함께 닫는다. */

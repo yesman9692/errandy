@@ -17,6 +17,7 @@ class NotificationPolicy(
     fun shouldForward(pkg: String?, deviceLocked: Boolean): Boolean {
         if (!blockList.isReady) return false           // 차단 목록 확인 전에는 알림도 전달하지 않는다(FR-027)
         if (pkg == null) return false
+        if (HelperScreens.isHelper(pkg)) return false   // 보조 화면은 화면만 허용한다. 하나만 따로 허용했어도(허용 목록에 있어도) 같다
         if (blockList.isBlocked(pkg)) return false      // 완전 차단 앱: 앱 이름도 안 보냄
         if (deviceLocked && knobs.get(Knob.K5) == "stop_notif") return false
         if (!isPicked(pkg)) return false

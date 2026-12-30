@@ -269,6 +269,27 @@ object LaunchWatch {
         }
     }
 
+    /** 여쭤보는 창의 답은 여기서 기다린다. 감시 스레드([pool])를 붙들면 그동안 은행 앱을 튕기지 못한다. */
+    private val asker = java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "here-ask").apply { isDaemon = true } }
+    private val asking = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    /**
+     * 막힌 앱을 홈으로 보내지 않아도 되는가. 여쭤볼 수 있으면 다른 스레드에 맡기고 바로 돌아온다. 여쭤보지 않기로 한 앱이면 화면을 그대로 둔다(관문은 계속 막는다).
+     * 은행·결제·인증 앱처럼 이 창으로 허용하지 않는 것은 false = 지금까지처럼 홈으로. [seen]은 감시가 본 앱 창들 - 관문의 창 목록이 늦어도 은행 앱을 놓치지 않는다.
+     */
+    internal fun askInstead(engine: io.github.yesman9692.errandy.safety.policy.PolicyEngine, seen: Collection<String> = emptyList()): Boolean =
+        if (seen.any { engine.isBlockedPackage(it) && io.github.yesman9692.errandy.safety.policy.HereAsk.neverHere(it, engine.appLabel(it)) }) false
+        else when (engine.hereDecision()) {
+            is io.github.yesman9692.errandy.safety.policy.HereAsk.Decision.Ask -> {
+                if (asking.compareAndSet(false, true)) asker.execute {
+                    try { kotlinx.coroutines.runBlocking { engine.askHere() } } catch (_: Exception) {} finally { asking.set(false) }
+                }
+                true
+            }
+            io.github.yesman9692.errandy.safety.policy.HereAsk.Decision.Leave -> true
+            io.github.yesman9692.errandy.safety.policy.HereAsk.Decision.Clear, io.github.yesman9692.errandy.safety.policy.HereAsk.Decision.AsBefore -> false
+        }
+
     private fun handle(svc: AgentAccessibilityService, pkg: String?, attempt: Int) {
         val engine = io.github.yesman9692.errandy.safety.policy.PolicyRuntime.engineOrNull ?: return
         val now = android.os.SystemClock.elapsedRealtime()
@@ -287,10 +308,12 @@ object LaunchWatch {
         when (action) {
             Action.MARK_UNLOCK_CHECK -> { markUnlockCheck(now); return }
             Action.BOUNCE -> {
-                markBounced(now)
-                svc.global(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME)
-                toast(svc)
-                try { blockingSuspend { engine.check(io.github.yesman9692.errandy.safety.tools.ActionRequest("launch_watch", null, io.github.yesman9692.errandy.safety.tools.Risk.BLOCKED, "차단 앱이 화면에 나타남(이벤트 감시) - 홈으로 나감")) } } catch (_: Exception) {} // i18n:log
+                if (!askInstead(engine, q.bouncePackages)) {
+                    markBounced(now)
+                    svc.global(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME)
+                    toast(svc)
+                    try { blockingSuspend { engine.check(io.github.yesman9692.errandy.safety.tools.ActionRequest("launch_watch", null, io.github.yesman9692.errandy.safety.tools.Risk.BLOCKED, "차단 앱이 화면에 나타남(이벤트 감시) - 홈으로 나감")) } } catch (_: Exception) {} // i18n:log
+                }
                 if (pendingUnlock) consumeUnlockCheck() // 판정해 되튕겼으니 표시를 지운다
                 return
             }

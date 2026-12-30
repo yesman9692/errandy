@@ -176,6 +176,20 @@ object PolicyRuntime {
         try { if (Build.VERSION.SDK_INT >= 33) app.registerReceiver(profileWatcher, profileFilter, Context.RECEIVER_EXPORTED) else app.registerReceiver(profileWatcher, profileFilter) } catch (_: Exception) {}
         promptFirstScanIfNeeded(app)
         reconcileInstalledApps(app, engine)
+        watchHelperScreens(app)
+    }
+
+    /** 이 폰의 보조 화면을 찾아 두고, 앱이 설치·삭제·업데이트될 때 다시 찾는다. 찾는 동안에는 고정 목록만 쓴다. */
+    private fun watchHelperScreens(app: Context) {
+        fun find() = profileScan.execute {
+            val before = HelperScreens.found
+            HelperScreens.refresh(app)
+            if (HelperScreens.found != before) io.github.yesman9692.errandy.safety.tools.screen.BlockedLabels.invalidate()
+        }
+        find()
+        val f = IntentFilter(Intent.ACTION_PACKAGE_ADDED).apply { addAction(Intent.ACTION_PACKAGE_REMOVED); addAction(Intent.ACTION_PACKAGE_CHANGED); addDataScheme("package") }
+        val r = object : BroadcastReceiver() { override fun onReceive(c: Context, intent: Intent) = find() }
+        try { if (Build.VERSION.SDK_INT >= 33) app.registerReceiver(r, f, Context.RECEIVER_EXPORTED) else app.registerReceiver(r, f) } catch (_: Exception) {}
     }
 
     private val profileScan = java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "profile-scan").apply { isDaemon = true } }

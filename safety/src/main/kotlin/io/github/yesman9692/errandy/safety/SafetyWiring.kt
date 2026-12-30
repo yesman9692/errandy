@@ -32,7 +32,8 @@ object SafetyWiring {
         io.github.yesman9692.errandy.safety.policy.OwnIdentity.configure(app.packageName, resPkg)
         PolicyRuntime.init(app)
         val engine = PolicyRuntime.engine
-        engine.blockList.onChanged = { io.github.yesman9692.errandy.safety.tools.screen.BlockedLabels.invalidate(); engine.endPlan(io.github.yesman9692.errandy.safety.policy.PlanEnd.SETTINGS) }
+        engine.blockList.onChanged = { why -> io.github.yesman9692.errandy.safety.tools.screen.BlockedLabels.invalidate(); engine.onAllowListChanged(why) }
+        engine.appLabel = { io.github.yesman9692.errandy.safety.policy.InstalledApps.labelOf(app, it) }
         engine.probe = AccessibilityScreenProbe
         AccessibilityScreenProbe.deviceLocked = { isDeviceLocked(app) }
 
@@ -71,7 +72,7 @@ object SafetyWiring {
             { io.github.yesman9692.errandy.safety.policy.DevStatus.isOn { key -> android.provider.Settings.Global.getInt(app.contentResolver, key, Int.MIN_VALUE).takeIf { it != Int.MIN_VALUE } } },
             io.github.yesman9692.errandy.safety.tools.AndroidAppRefResolver(app, engine)))
         io.github.yesman9692.errandy.safety.tools.ToolRegistry.register(
-            io.github.yesman9692.errandy.safety.tools.direct.StoredNotificationsTool({ PolicyRuntime.notificationStore }, { NotifyWiring.settingsFor(engine.knobs) }, { PolicyRuntime.notifications.isPicked(it) }))
+            io.github.yesman9692.errandy.safety.tools.direct.StoredNotificationsTool({ PolicyRuntime.notificationStore }, { NotifyWiring.settingsFor(engine.knobs) }, { PolicyRuntime.notifications.isPicked(it) && !io.github.yesman9692.errandy.safety.policy.HelperScreens.isHelper(it) }))
         if (SafetyHooks.notificationSink == null) SafetyHooks.notificationSink = PolicyRuntime.notificationStore
         // 허용 목록 판정에서 빠지는 시스템 구성 요소: 설치된 키보드·기본 런처는 기기마다 다르다
         io.github.yesman9692.errandy.safety.policy.SystemComponents.runtimeExtra = { RuntimeSystemPackages.of(app) }

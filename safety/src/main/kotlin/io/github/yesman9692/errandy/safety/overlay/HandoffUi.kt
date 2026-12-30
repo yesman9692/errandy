@@ -153,6 +153,8 @@ object HandoffUi {
                 val hs = engine.handoff
                 if (!hs.isActive) return@execute
                 val step = HandoffDoneRules.step(hs.hasRecentWaiter(), blockedAppFront(engine))
+                // "막힌 앱"을 직접 하기로 하신 것이면, 지금 앞에 있는 그 앱을 허용할지 이번 작업 동안 여쭤보지 않는다(홈으로 나가기 전에 적는다)
+                if (hs.current()?.reason == HandoffReasons.BLOCKED_APP) engine.noteHandledByHand()
                 pendingStep = step
                 // L-9: 끝내기(기록·알림·홈 전환이 도는 사이) 전에 조용한 틈을 먼저 건다
                 LaunchWatch.onHumanDone(claudeWaiting = HandoffDoneRules.claudeWaitingAfter(HandoffClose.DONE, step))

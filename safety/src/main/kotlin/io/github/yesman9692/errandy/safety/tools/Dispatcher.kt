@@ -9,8 +9,6 @@ import io.github.yesman9692.errandy.safety.policy.ToolNames
 import kotlinx.coroutines.delay
 import org.json.JSONObject
 import java.util.concurrent.Executor
-import java.util.concurrent.atomic.AtomicBoolean
-import java.util.concurrent.atomic.AtomicInteger
 import kotlin.coroutines.Continuation
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.coroutines.startCoroutine
@@ -41,18 +39,23 @@ class Dispatcher(
     private val onBlocked: (String) -> Unit = {},
     /** 알림창 기다림(alpha.5 10번)의 바깥 세계. 없으면(기본·시험) 기다리지 않고 지금처럼 바로 거부한다. */
     private val shade: ShadeEnv? = null,
+    /** 읽기가 줄에서 기다린 시간을 재는 시계(ms). */
+    private val clock: () -> Long = { System.nanoTime() / 1_000_000L },
 ) {
-    /** 실행 자리: [IDLE]·[READING](읽기만 하는 명령)·[OPERATING](그 밖). 한 번에 하나만 돈다. */
-    private val running = AtomicInteger(IDLE)
-    /** 번호표를 새로 쓰는 읽기가 돌거나 기다리는 중. */
-    private val indexRead = AtomicBoolean(false)
+    private val slot = Any()
+    /** 실행 자리: [IDLE]·[READING](읽기만 하는 명령)·[OPERATING](그 밖). 한 번에 하나만 돈다. [slot]을 잡고 읽고 쓴다. */
+    private var running = IDLE
+    /** 차례를 기다리는 읽기(온 순서). [slot]을 잡고 읽고 쓴다. */
+    private val waiting = ArrayDeque<Any>()
 
     companion object {
         private const val IDLE = 0
         private const val READING = 1
         private const val OPERATING = 2
-        /** 읽기끼리 겹쳤을 때 앞의 것을 기다리는 한도. */
-        private const val READ_WAIT_MS = 5_000L
+        /** 읽기끼리 겹쳤을 때 앞의 것을 기다리는 한도. 글 기다리기의 최대(30초)보다 길고 표 번호를 주는 40초보다 짧다. 앱을 허용할지 여쭤보는 동안은 세지 않는다. */
+        const val READ_WAIT_MS = 35_000L
+        /** 함께 기다리는 읽기의 최대 수. 넘으면 busy. */
+        const val MAX_WAITING_READS = 3
         private const val READ_POLL_MS = 30L
         /** 응답 프레임의 작업 기록용 칸(결과 밖). */
         const val OUT_KIND = "_out_kind"
@@ -99,16 +102,9 @@ class Dispatcher(
         val clientName = cmd.optString("client").takeIf { it.isNotBlank() }?.take(80)
 
         // 승인 창이 떠 있는 동안 들어온 명령은 기다리지 않고 즉시 거부(큐에 쌓였다가 승인 직후 실행되는 우회를 막는다).
-        if (engine.isApprovalPending) return resp(id, ToolResult(false, error = ErrorCodes.APPROVAL_PENDING))
-        val indexing = canon in ToolNames.INDEXING_READS
-        if (indexing && !indexRead.compareAndSet(false, true)) return resp(id, ToolResult(false, error = ErrorCodes.BUSY))
-        var acquired = false
-        try {
-            acquire(canon)?.let { return resp(id, ToolResult(false, error = it)) }
-            acquired = true
-        } finally {
-            if (indexing && !acquired) indexRead.set(false) // 취소돼도 남기지 않는다
-        }
+        // 막힌 앱을 허용할지 여쭤보는 창만 다르다: 화면을 보기만 하는 명령은 창이 닫힐 때까지 기다렸다가 관문부터 지난다. 누르기·입력은 그 창에서도 바로 거부한다.
+        if (engine.isApprovalPending && !(engine.isAppAskPending && canon in ToolNames.ASK_WAITING_READS)) return resp(id, ToolResult(false, error = ErrorCodes.APPROVAL_PENDING))
+        acquire(canon)?.let { return resp(id, ToolResult(false, error = it)) }
         var sentOk = false
         var endError: String? = null
         try {
@@ -188,28 +184,46 @@ class Dispatcher(
             engine.shadeResume = null
             engine.commandEnded(failed = !sentOk)
             io.github.yesman9692.errandy.safety.tools.screen.SeenShot.afterCommand(canon, endError) // 27절 B: 조작이 있었으면 본 사진은 옛것
-            running.set(IDLE)
-            if (indexing) indexRead.set(false)
+            synchronized(slot) { running = IDLE }
         }
     }
 
     /**
-     * 실행 자리를 잡는다(null = 잡았다). 읽기 전용 명령이 다른 읽기와 겹치면 거절하지 않고 앞의 것이 끝날 때까지 잠깐 기다린다(한 번에 하나는 그대로).
-     * 누르기·밀기·입력처럼 화면을 바꾸는 것은 기다리지도, 기다려 주지도 않는다(busy).
+     * 실행 자리를 잡는다(null = 잡았다). 읽기 전용 명령이 다른 읽기와 겹치면 거절하지 않고 **온 순서대로** 기다린다(한 번에 하나는 그대로).
+     * 누르기·밀기·입력처럼 화면을 바꾸는 것은 기다리지도, 기다려 주지도 않는다(busy). 기다리는 읽기가 있으면 새치기도 하지 않는다.
+     * 예외 하나: 도는 누르기가 막힌 앱을 허용할지 여쭤보는 중이면 화면을 보는 명령은 그 누르기가 끝나기를 기다린다.
      */
     private suspend fun acquire(canon: String): String? {
-        val mine = if (canon in ToolNames.QUEUED_READS) READING else OPERATING
-        val until = System.nanoTime() + READ_WAIT_MS * 1_000_000L
-        while (!running.compareAndSet(IDLE, mine)) {
-            if (mine != READING || running.get() == OPERATING || System.nanoTime() >= until) return ErrorCodes.BUSY
-            if (engine.isApprovalPending) return ErrorCodes.APPROVAL_PENDING
-            delay(READ_POLL_MS) // 서버 스레드를 잡고 자지 않는다
+        val read = canon in ToolNames.QUEUED_READS
+        val me = Any()
+        synchronized(slot) {
+            val asking = engine.isAppAskPending
+            if (running == IDLE && waiting.isEmpty() && !engine.isApprovalPending) { running = if (read) READING else OPERATING; return null }
+            if (!read) return if (engine.isApprovalPending) ErrorCodes.APPROVAL_PENDING else ErrorCodes.BUSY
+            if (running == OPERATING && !asking) return ErrorCodes.BUSY
+            if (waiting.size >= MAX_WAITING_READS) return ErrorCodes.BUSY
+            waiting.addLast(me)
         }
-        // 기다리는 사이 승인 창이 떴으면 실행하지 않는다
-        if (engine.isApprovalPending) { running.set(IDLE); return ErrorCodes.APPROVAL_PENDING }
-        return null
+        try {
+            var waited = 0L
+            var last = clock()
+            while (true) {
+                if (engine.isStopped()) return ErrorCodes.STOPPED_BY_USER
+                val asking = engine.isAppAskPending
+                if (engine.isApprovalPending && !asking) return ErrorCodes.APPROVAL_PENDING
+                if (!asking) synchronized(slot) {
+                    if (running == IDLE && waiting.first() === me && !engine.isApprovalPending) { waiting.removeFirst(); running = READING; return null }
+                }
+                val now = clock()
+                if (!asking) waited += now - last
+                last = now
+                if (waited >= READ_WAIT_MS) return ErrorCodes.BUSY
+                delay(READ_POLL_MS) // 서버 스레드를 잡고 자지 않는다
+            }
+        } finally {
+            synchronized(slot) { waiting.remove(me) } // 취소돼도 뒤의 읽기를 막지 않는다
+        }
     }
-
 
     /** 전역 관문(preflight): 거부면 응답 프레임, 통과면 null. 알림창 기다림 뒤의 다시 실행도 같은 길을 탄다. */
     private suspend fun gate(id: Int, tool: PhoneTool, args: JSONObject): JSONObject? {

@@ -12,8 +12,8 @@ object ToolNames {
     /** 화면도 폰 상태도 바꾸지 않는 읽기 - 서로 겹치면 busy 대신 차례로 답한다. */
     val QUEUED_READS = setOf("read_screen", "screenshot", "wait", "active_notifications", "notifications",
         "contacts_search", "calendar_list", "intent_list", "settings_get")
-    /** 그중 번호표(SnapshotStore)를 새로 쓰는 읽기 - 서로 겹치면 Claude가 본 번호와 어긋나므로 busy. */
-    val INDEXING_READS = setOf("read_screen", "wait")
+    /** 막힌 앱을 허용할지 여쭤보는 창이 떠 있는 동안 거절하지 않고 기다리게 하는 읽기(화면을 보기만 한다). */
+    val ASK_WAITING_READS = setOf("read_screen", "screenshot", "wait")
     /** 요소를 누르는 계열 — "글자 입력 뒤 클릭"·전화·설치 앱 규칙의 대상. */
     val CLICK = setOf("tap", "long_press", "gesture")
     /** 직행 도구 중 쓰는(상태를 바꾸는) 것 — K22 "전부 승인"의 대상. */
