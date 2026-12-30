@@ -30,7 +30,7 @@ Errandy reads the screen, taps and types in the apps you allow. It can also read
 Errands need your own apps, chats and calendar. Errandy is **made for the phone you use every day**, and that's why it has these controls:
 
 - **You choose how much to hand over:** View only, Together or Hand over.
-- **Claude opens and sees only the apps you pick.** Banking, payment and authentication apps start out blocked.
+- **Claude opens and sees only the apps you pick.** Banking, payment and authentication apps start out blocked. Helper screens that other apps open, such as file and photo pickers and sharing, are allowed as one group, and you can turn them off.
 - **You see the plan before anything is sent or paid for.** By default, it starts only after you approve with your fingerprint.
 - **Payments and transfers go through your fingerprint.** By default, even in "Hand over", Errandy checks your fingerprint once more before it presses the final button that spends money.
 - **You can stop it at any time.** Once you press stop, only you can resume.

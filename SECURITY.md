@@ -30,6 +30,7 @@ Please allow time for a fix before you publish details.
 - A payment, message, post, deletion, install or call that Claude correctly reported to the
   phone, but that went out without the approval your settings require
 - Reading or operating a blocked app
+  (helper screens such as file and photo pickers are not blocked while you leave them on)
 - Acting after the emergency stop, or Claude releasing the stop
 - Claude loosening safety settings without your authentication
 - Connecting without the on-phone approval, or using a disconnected token
@@ -58,7 +59,7 @@ Errandy는 폰을 조작할 수 있는 앱이라 보안 제보를 환영합니�
 
 **취약점으로 보는 것**
 - Claude가 제대로 알렸는데도, 설정한 승인 없이 결제·메시지·게시·삭제·설치·전화가 나감
-- 막아 둔 앱을 읽거나 조작함
+- 막아 둔 앱을 읽거나 조작함 (파일·사진 고르기 같은 보조 화면은 켜 둔 동안 막은 앱이 아닙니다)
 - 긴급 정지 뒤에 움직이거나, Claude가 정지를 풂
 - 본인 인증 없이 Claude가 안전 설정을 느슨하게 바꿈
 - 폰의 승인 없이 연결되거나, 끊은 토큰으로 접속됨

@@ -98,7 +98,7 @@
     <string name="ui_consent_title">Please review before turning on</string>
     <string name="ui_consent_button">Agree and open settings</string>
     <string name="ui_consent_reads_head">What it reads</string>
-    <string name="ui_consent_reads_body">Text and buttons on the screen, screenshots, names of apps you\'ve allowed, and phone status (model, Android version, lock, volume and so on). With permissions you turn on separately, also notifications, the song that\'s playing, calendar events and contacts. If Claude asks about an app by name, Errandy tells it whether the app is installed, even if you haven\'t allowed it. In screen text and notifications, numbers that look like verification codes are hidden by default. Verification codes in screenshots are not hidden.</string>
+    <string name="ui_consent_reads_body">Text and buttons on the screen, screenshots, names of apps you\'ve allowed, and phone status (model, Android version, lock, volume and so on). With permissions you turn on separately, also notifications, the song that\'s playing, calendar events and contacts. If Claude asks about an app by name, Errandy tells it whether the app is installed, even if you haven\'t allowed it. With helper screens on, it also sees file and photo pickers. In screen text and notifications, numbers that look like verification codes are hidden by default. Verification codes in screenshots are not hidden.</string>
     <string name="ui_consent_does_head">What it does</string>
     <string name="ui_consent_does_body">Tapping, swiping and typing when Claude asks</string>
     <string name="ui_consent_goes_head">Where it goes</string>

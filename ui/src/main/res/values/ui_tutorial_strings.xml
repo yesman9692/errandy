@@ -10,7 +10,7 @@
     <string name="ui_tut_2_view">Open Maps and tell me what you see</string>
     <string name="ui_tut_2_note">To stop, tap Stop in the small window.</string>
     <string name="ui_tut_3">Let Errandy use Calculator too</string>
-    <string name="ui_tut_3_note">You can name another app. It opens only after your fingerprint. If you leave it on [Until I change it], it stays open after this tutorial. You can block it again in \'Apps Claude can use\'.</string>
+    <string name="ui_tut_3_note">You can name another app. It\'s allowed only after your fingerprint. If you leave it on [Until I change it], it stays allowed after this tutorial. You can block it again in \'Apps Claude can use\'.</string>
     <string name="ui_tut_quoted">\"%1$s\"</string>
     <string name="ui_tut_paste">Paste it into Claude and send it.</string>
     <string name="ui_tut_back">When it\'s done, come back to Errandy.</string>

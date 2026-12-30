@@ -98,7 +98,7 @@
     <string name="ui_consent_title">켜기 전에 확인해 주세요</string>
     <string name="ui_consent_button">동의하고 설정 열기</string>
     <string name="ui_consent_reads_head">읽는 것</string>
-    <string name="ui_consent_reads_body">화면에 보이는 글과 단추, 화면 사진, 허용한 앱의 이름, 폰 상태(기종, 안드로이드 버전, 잠금, 소리 크기 등). 권한을 따로 켜면 폰에 온 알림, 재생 중인 곡, 일정, 연락처도 읽어요. Claude가 이름을 대고 물은 앱은 허용하지 않았어도 깔려 있는지 알려 줘요. 화면 글과 알림에서 인증번호로 보이는 숫자는 기본으로 가려요. 화면 사진 속 인증번호는 가려지지 않아요.</string>
+    <string name="ui_consent_reads_body">화면에 보이는 글과 단추, 화면 사진, 허용한 앱의 이름, 폰 상태(기종, 안드로이드 버전, 잠금, 소리 크기 등). 권한을 따로 켜면 폰에 온 알림, 재생 중인 곡, 일정, 연락처도 읽어요. Claude가 이름을 대고 물은 앱은 허용하지 않았어도 깔려 있는지 알려 줘요. 보조 화면을 켜 두면 파일·사진 고르기 화면도 봐요. 화면 글과 알림에서 인증번호로 보이는 숫자는 기본으로 가려요. 화면 사진 속 인증번호는 가려지지 않아요.</string>
     <string name="ui_consent_does_head">하는 것</string>
     <string name="ui_consent_does_body">Claude가 요청하면 누르기·밀기·글자 넣기</string>
     <string name="ui_consent_goes_head">가는 곳</string>
