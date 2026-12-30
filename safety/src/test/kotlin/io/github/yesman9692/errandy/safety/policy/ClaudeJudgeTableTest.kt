@@ -135,7 +135,7 @@ class ClaudeJudgeTableTest {
     // ---------- 8. other·자동화 앱·늘 묻는 도구 ----------
     @Test fun row8_otherIsAlwaysAskedEvenInsideAPlan() {
         val e = env(); planOf(e, PlanSpec(apps = listOf(talk), send = listOf(SendLine(talk, "엄마", 5)), postPkg = talk, postCount = 5, deletePkg = talk, deleteCount = 5))
-        repeat(2) { e.press(Does.OTHER, pkg = talk, ch = "c1", summary = "o$it") }
+        repeat(2) { e.press(Does.OTHER, pkg = talk, ch = "c1", summary = "o$it"); assertTrue("늘 지문", e.presenter.lastBio) }
         assertEquals(2, e.presenter.shown)
     }
 

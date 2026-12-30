@@ -69,22 +69,23 @@ class SettingsRequestTool(
         when (val d = engine.check(ActionRequest(name, null, Risk.READ, "settings_request"))) { is Decision.Deny -> return ToolResult(false, error = d.reason); else -> {} }
         if (engine.deviceLockedNow()) return ToolResult(false, error = ErrorCodes.LOCKED) // 사람이 없다(DIRECT 등급은 전역 관문이 잠금을 보지 않는다)
         val devOn = try { devOptionsOn() == true } catch (_: Exception) { false }
+        val already: List<Int>
         val plan = when (val p = SettingsRules.parseRequest(args, levels.current(), { engine.knobs.get(it) }, resolveApp) { !engine.blockList.isBlocked(it) }) {
             is PlanParse.Err -> {
-                // 앱 이름으로 설치 여부를 캐는 시도도 느슨한 요청 한 번으로 센다(1시간 3번)
-                if (p.code == ErrorCodes.APP_NOT_FOUND && limiter.countProbe()) return ToolResult(false, error = ErrorCodes.SETTINGS_COOLDOWN)
+                // 앱 이름으로 설치 여부를 캐는 시도는 느슨한 요청 3번과 따로 센다(1시간 10번)
+                if (p.code == ErrorCodes.APP_NOT_FOUND && limiter.countProbe()) return limited(limiter.probeLimitDetail())
                 return ToolResult(false, error = p.code, data = p.detail?.let { JSONObject().put("message", it) })
             }
-            is PlanParse.Ok -> p.plan.withDevOptions(devOn)
+            is PlanParse.Ok -> { already = p.alreadyAllowed; p.plan.withDevOptions(devOn) }
         }
         val planBefore = engine.hasPlan()
         // 조이기만 있으면 창 없이 바로
         if (!plan.needsBiometric) {
             val applied = applier.apply(plan.changes)
-            return ToolResult(true, JSONObject().put("approval", "none").put("applied", applied).put("plan_ended", planBefore && !engine.hasPlan()))
+            return ToolResult(true, JSONObject().put("approval", "none").put("applied", applied).put("plan_ended", planBefore && !engine.hasPlan()).putAlready(already))
         }
         // 느슨한 변경이 섞이면 아무것도 먼저 적용하지 않는다(검수 C-1 — 일부만 적용된 상태·응답을 없앤다). 생체 통과 뒤 조이기·느슨하게를 한꺼번에.
-        limiter.tryBeginLoosen()?.let { return ToolResult(false, error = it) }
+        limiter.tryBeginLoosen()?.let { return if (it == ErrorCodes.SETTINGS_LIMIT) limited(limiter.loosenLimitDetail()) else ToolResult(false, error = it) }
         val reason = (args.opt("reason") as? String)?.trim()
         val sheet = SettingsSheet.of(plan, engine.commandClientName, reason, unnamed = engine.commandClientName == null, viewOnly = engine.knobs.readOnly)
         var res: ApprovalResult? = null
@@ -102,7 +103,7 @@ class SettingsRequestTool(
                     }
                 }
                 ToolResult(true, JSONObject().put("approval", "biometric").put("applied", applied)
-                    .put("plan_ended", planBefore && !engine.hasPlan()).put("loosen_requests_left_1h", limiter.loosenLeft()).also {
+                    .put("plan_ended", planBefore && !engine.hasPlan()).put("loosen_requests_left_1h", limiter.loosenLeft()).putAlready(already).also {
                         // 15번: 금융·의심 앱을 허용했는데 개발자 옵션·USB 디버깅이 켜져 있으면 알린다(끄는 것은 사람이 한다)
                         if (plan.hasFinancialOrSuspiciousAllow && devOn) it.put("warning", io.github.yesman9692.errandy.safety.policy.DevOptionsRules.WARNING)
                     })
@@ -116,6 +117,11 @@ class SettingsRequestTool(
             }
         }
     }
+
+    private fun limited(detail: String) = ToolResult(false, JSONObject().put("message", detail), ErrorCodes.SETTINGS_LIMIT)
+
+    /** 이미 허용돼 있던 앱의 자리(적힌 순서, 1부터). 없으면 싣지 않는다. */
+    private fun JSONObject.putAlready(at: List<Int>): JSONObject = if (at.isEmpty()) this else put("already_allowed", JSONArray(at))
 
     private fun describe(c: SettingChange): Text = when (c) {
         is SettingChange.KnobSet -> Raw("${c.knob.id.uppercase()} ${c.from}→${c.to}")

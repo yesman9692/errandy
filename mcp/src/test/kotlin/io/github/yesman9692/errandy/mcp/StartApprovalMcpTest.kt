@@ -41,6 +41,23 @@ class StartApprovalMcpTest {
         assertTrue(Texts.workRules().contains("Call phone_plan first when anything will go out"))
     }
 
+    /** 부탁받은 설정 바꾸기는 none, other의 뜻은 그대로. 앱 허용은 한 번에 3개까지라고 도구 설명에 적는다. */
+    @Test fun `asked-for setting changes are none and allow_apps states its limit`() {
+        val tap = Tools.BY_NAME.getValue("phone_tap").desc
+        assertTrue(tap.contains("none = navigation, search, add to cart, opening a payment screen, or changing a setting the user asked for (marketing opt-out). money ="))
+        assertTrue(tap.contains("other = account deletion, cancelling a subscription."))
+        assertTrue(Tools.BY_NAME.getValue("phone_settings").desc.contains("allow_apps, deny_apps (max 3 apps);"))
+    }
+
+    /** 한도에 걸린 것과 사용자의 거절은 다른 말로 답한다. */
+    @Test fun `settings_limit does not say the user refused`() {
+        val out = Packer().error(ErrorCodes.SETTINGS_LIMIT, "limit reached; try again in 23 minutes")
+        val t = out.toJson().toString()
+        assertTrue(t.contains("The user did not refuse.") && t.contains("try again in 23 minutes"), t)
+        assertFalse(t.contains("just refused"), t)
+        assertTrue(Texts.help(ErrorCodes.SETTINGS_COOLDOWN).startsWith("The user just refused a settings change or did not answer."))
+    }
+
     /** SA-FR-39: plan_cooldown 안내. */
     @Test fun `plan_cooldown help tells Claude not to retry (SA-FR-39)`() {
         assertEquals(

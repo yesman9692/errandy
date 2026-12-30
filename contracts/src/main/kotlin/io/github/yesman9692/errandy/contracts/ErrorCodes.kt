@@ -31,6 +31,7 @@ object ErrorCodes {
     const val READ_ONLY_MODE = "read_only_mode"           // 운영 모드 read_only(V-FR-032)
     const val BAD_ARGS = "bad_args"                       // 스키마 밖·틀린 인자(MCP 층이 거부, 4.2)
     const val SETTINGS_COOLDOWN = "settings_cooldown"     // 설정 변경 요청을 거절한 뒤 재요청 대기(3.12)
+    const val SETTINGS_LIMIT = "settings_limit"           // 설정 변경 요청의 1시간 한도를 다 씀(거절이 아님, detail에 남은 분)
     const val SETTING_NOT_REQUESTABLE = "setting_not_requestable" // 절대 바닥·RequestableSettings 밖 키(3.12) — 창 없음
 
     // ── 옛 앱 도구가 ErrorCodes 밖(화면 도구 ErrorCode·IntentErrors·직행 도구 문자열)에서 내던 코드 — M0이 모음 ──
@@ -84,7 +85,7 @@ object ErrorCodes {
         DENIED_BY_POLICY, APPROVAL_DENIED, APPROVAL_TIMEOUT, APPROVAL_PENDING, LOCKED, STOPPED_BY_USER, HIDDEN_SCREEN,
         BLOCKLIST_UNCONFIRMED, RATE_LIMITED, BUSY, UNKNOWN_COMMAND, PERMISSION_MISSING, INTERNAL_ERROR,
         PLAN_REJECTED, PLAN_DISABLED, PLAN_COOLDOWN, PAUSED_BY_USER,
-        SCOPE_DENIED, READ_ONLY_MODE, BAD_ARGS, SETTINGS_COOLDOWN, SETTING_NOT_REQUESTABLE,
+        SCOPE_DENIED, READ_ONLY_MODE, BAD_ARGS, SETTINGS_COOLDOWN, SETTINGS_LIMIT, SETTING_NOT_REQUESTABLE,
         ACCESSIBILITY_OFF, NO_TARGET_WINDOW, STALE_SCREEN, NOT_EDITABLE, ACTION_FAILED, APP_NOT_FOUND, APP_BLOCKED, TARGET_CHANGED, PRESS_BY_XY, LOOK_FIRST,
         SCREENSHOT_FAILED, NO_INPUT_FOCUS, IME_UNAVAILABLE, SELECTOR_NOT_FOUND, INVALID_ARGS, RANGE_TOO_LONG, CLOCK_APP_MISSING,
         NO_WRITABLE_CALENDAR, NO_MEDIA_SESSION, VOLUME_BLOCKED, CAMERA_IN_USE, NOTIFICATION_GONE, TOOL_FAILED, POLICY_ERROR,

@@ -174,7 +174,8 @@ private fun snapshot(current: (Knob) -> String): Map<Knob, String> = listOf(Knob
 
 /** 요청 해석 결과. [Err.code]는 ErrorCodes(setting_not_requestable·invalid_args·app_not_found). */
 sealed class PlanParse {
-    class Ok(val plan: ChangePlan) : PlanParse()
+    /** [alreadyAllowed]: allow_apps에 적힌 순서(1부터) 가운데 이미 허용된 앱의 자리. 이름은 싣지 않는다. */
+    class Ok(val plan: ChangePlan, val alreadyAllowed: List<Int> = emptyList()) : PlanParse()
     class Err(val code: String, val detail: String? = null) : PlanParse()
 }
 
@@ -248,7 +249,7 @@ object SettingsRules {
      * - 한 요청에 키 5개까지, 허용 앱 추가·빼기는 3개까지(`invalid_args`).
      * - `level`의 값은 숫자가 아니라 이름(`view`·`together`·`handle`)이다. 숫자는 `invalid_args`와 함께 세 이름을 알려 준다.
      * - `level`과 K36(`level`이 정하는 손잡이)을 같이 적으면 `invalid_args`(K1·K2·K7·K8·K21·K22·K31·K33·K34·K35는 단계 밖이라 같이 적을 수 있다).
-     * - 앱 이름은 [resolveApp]으로 폰이 해석한다(없으면 `app_not_found`).
+     * - 앱 이름은 [resolveApp]으로 폰이 해석한다(하나라도 없으면 `app_not_found`, detail에는 이름 대신 적힌 순서만).
      */
     fun parseRequest(
         args: JSONObject, currentLevel: Int, current: (Knob) -> String, resolveApp: (String) -> AppRef?,
@@ -263,6 +264,7 @@ object SettingsRules {
         (args.opt("reason") as? String)?.let { if (it.length > 80) return PlanParse.Err(ErrorCodes.INVALID_ARGS, "reason: up to 80 characters") }
         val seen = HashSet<String>()
         val out = ArrayList<SettingChange>()
+        var alreadyAllowed = emptyList<Int>()
         for (i in 0 until arr.length()) {
             val o = arr.opt(i) as? JSONObject ?: return PlanParse.Err(ErrorCodes.INVALID_ARGS, "changes[$i]: {key, value}")
             o.keys().asSequence().firstOrNull { it != "key" && it != "value" }?.let { return PlanParse.Err(ErrorCodes.INVALID_ARGS, "changes[$i]: unknown field") }
@@ -281,8 +283,12 @@ object SettingsRules {
                     if (names == null || names.isEmpty() || names.any { it.isNullOrBlank() }) return PlanParse.Err(ErrorCodes.INVALID_ARGS, "$key: an array of app names")
                     if (names.size > MAX_APPS) return PlanParse.Err(ErrorCodes.INVALID_ARGS, "$key: at most ${MAX_APPS}")
                     if (key == RequestableSettings.ALLOW_APPS) {
-                        val refs = names.map { n -> resolveApp(n!!.trim()) ?: return PlanParse.Err(ErrorCodes.APP_NOT_FOUND) }.distinctBy { it.pkg }
-                        val fresh = refs.filter { !isAllowed(it.pkg) }
+                        val found = names.map { n -> resolveApp(n!!.trim()) }
+                        val missing = found.indices.filter { found[it] == null }.map { it + 1 }
+                        if (missing.isNotEmpty()) return PlanParse.Err(ErrorCodes.APP_NOT_FOUND, "$key: not found: ${missing.joinToString(", ")}")
+                        val refs = found.filterNotNull()
+                        alreadyAllowed = refs.indices.filter { isAllowed(refs[it].pkg) }.map { it + 1 }
+                        val fresh = refs.filterIndexed { n, _ -> n + 1 !in alreadyAllowed }.distinctBy { it.pkg }
                         if (fresh.isNotEmpty()) out += SettingChange.AllowApps(fresh)
                     } else {
                         // 검수 H-1: 빼기는 지금 다룰 수 있는 앱 안에서만 찾고, 못 찾은 이름은 오류 없이 무시한다(늘 같은 approval:none 응답) —
@@ -308,18 +314,20 @@ object SettingsRules {
         val asksK38Off = (0 until arr.length()).any { (arr.opt(it) as JSONObject).let { o -> (o.opt("key") as String).trim() == RequestableSettings.REPLAN_FINGERPRINT && (o.opt("value") as String).trim() == "off" } }
         if (asksK38Off && after.getValue(Knob.K37) != "off")
             return PlanParse.Err(ErrorCodes.INVALID_ARGS, "K38 only applies when K37 is off")
-        return PlanParse.Ok(ChangePlan(out, live = snapshot(current)))
+        return PlanParse.Ok(ChangePlan(out, live = snapshot(current)), alreadyAllowed)
     }
 }
 
 /**
  * 비서의 설정 변경 요청 남용 대책(설계서 3.12 표). 메모리 상태 — 앱을 다시 켜면 풀린다(시계는 주입).
- * 한 번에 하나(`busy`), 거절 뒤 10분(1시간에 거절 3번이면 1시간) `settings_cooldown`, 느슨한 요청 1시간 3번.
+ * 한 번에 하나(`busy`), 거절 뒤 10분(1시간에 거절 3번이면 1시간) `settings_cooldown`.
+ * 느슨한 요청 1시간 3번, 앱을 못 찾은 요청은 따로 1시간 10번: 넘으면 `settings_limit`(사용자가 거절한 것이 아니다).
  */
 class SettingsRequestLimiter(private val clock: () -> Long) {
     private val lock = Any()
     private val denials = ArrayDeque<Long>()
     private val loosenRequests = ArrayDeque<Long>()
+    private val probes = ArrayDeque<Long>()
     private var cooldownUntil = 0L
     @Volatile var windowOpen = false; private set
 
@@ -333,7 +341,7 @@ class SettingsRequestLimiter(private val clock: () -> Long) {
         if (windowOpen) return ErrorCodes.BUSY
         if (now < cooldownUntil) return ErrorCodes.SETTINGS_COOLDOWN
         trim(loosenRequests, now)
-        if (loosenRequests.size >= LOOSEN_PER_HOUR) return ErrorCodes.SETTINGS_COOLDOWN
+        if (loosenRequests.size >= LOOSEN_PER_HOUR) return ErrorCodes.SETTINGS_LIMIT
         loosenRequests.addLast(now)
         windowOpen = true
         null
@@ -349,13 +357,23 @@ class SettingsRequestLimiter(private val clock: () -> Long) {
         cooldownUntil = now + if (denials.size >= 3) HOUR else 10 * MIN
     }
 
-    /** 창 없이 끝난 느슨한 시도(앱 이름 찾기 실패 등)도 1시간 3번에 센다. 이미 넘었으면 true(`settings_cooldown`). */
+    /** 앱을 못 찾은 요청을 센다(느슨한 요청 3번과 따로). 이미 1시간 10번이면 true(`settings_limit`). */
     fun countProbe(): Boolean = synchronized(lock) {
         val now = clock()
-        trim(loosenRequests, now)
-        if (loosenRequests.size >= LOOSEN_PER_HOUR) return true
-        loosenRequests.addLast(now)
+        trim(probes, now)
+        if (probes.size >= PROBES_PER_HOUR) return true
+        probes.addLast(now)
         false
+    }
+
+    /** `settings_limit`의 detail: 다시 요청할 수 있을 때까지 남은 분(올림, 1 이상). */
+    fun loosenLimitDetail(): String = limitDetail(loosenRequests)
+    fun probeLimitDetail(): String = limitDetail(probes)
+
+    private fun limitDetail(q: ArrayDeque<Long>): String = synchronized(lock) {
+        val left = (q.firstOrNull() ?: 0L) + HOUR - clock()
+        val min = ((left + MIN - 1) / MIN).coerceIn(1, 60)
+        "limit reached; try again in $min ${if (min == 1L) "minute" else "minutes"}"
     }
 
     /** 이번 시간에 남은 느슨한 요청 수(결과의 `loosen_requests_left_1h`). */
@@ -365,6 +383,7 @@ class SettingsRequestLimiter(private val clock: () -> Long) {
         const val MIN = 60_000L
         const val HOUR = 60 * MIN
         const val LOOSEN_PER_HOUR = 3
+        const val PROBES_PER_HOUR = 10
     }
 }
 

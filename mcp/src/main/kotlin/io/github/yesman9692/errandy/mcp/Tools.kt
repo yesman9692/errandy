@@ -409,7 +409,7 @@ internal object Tools {
         ToolDef(
             "phone_settings",
             "get: level and settings. request: only what the user asked, or allow_apps their errand needs. " +
-                "changes=[{key,value}] with keys level (view|together|handle, not a number), K1, K2, K7, K8, K21, K22, K31, K33-K38 (K36 off|user|errandy|errandy_in_plan, K37/K38 on|off), allow_apps, deny_apps; " +
+                "changes=[{key,value}] with keys level (view|together|handle, not a number), K1, K2, K7, K8, K21, K22, K31, K33-K38 (K36 off|user|errandy|errandy_in_plan, K37/K38 on|off), allow_apps, deny_apps (max 3 apps); " +
                 "K36 errandy_in_plan, K37 off and K38 off remove fingerprints. Only if the user asks for exactly that; never suggest them. " +
                 "reason is shown to the user. Loosening needs their fingerprint.",
             ObjectSchema(mapOf(

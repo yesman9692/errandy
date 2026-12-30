@@ -11,7 +11,7 @@ import io.github.yesman9692.errandy.safety.tools.screen.AppMatch
 
 /**
  * `settings_request`의 allow_apps·deny_apps 앱 이름 해석(설계서 3.12). 허용 추가가 목적이므로 **허용 안 된 앱까지** 찾는다
- * (그래서 앱 이름으로 설치 여부를 캘 수 있다 — 찾지 못함도 느슨한 요청 1시간 3번에 센다, [io.github.yesman9692.errandy.safety.policy.SettingsRequestLimiter.countProbe]).
+ * (그래서 앱 이름으로 설치 여부를 캘 수 있다 — 찾지 못한 요청은 1시간 10번까지, [io.github.yesman9692.errandy.safety.policy.SettingsRequestLimiter.countProbe]).
  * 시스템 구성 요소는 허용 목록 대상이 아니라 찾지 않는다. 이름이 애매하면 찾지 못함으로 본다(창에 엉뚱한 앱이 뜨지 않게).
  */
 class AndroidAppRefResolver(private val ctx: Context, private val engine: PolicyEngine) : (String) -> AppRef? {

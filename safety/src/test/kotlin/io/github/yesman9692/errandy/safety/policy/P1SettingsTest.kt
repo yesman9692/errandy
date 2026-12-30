@@ -92,8 +92,13 @@ class P1SettingsTest {
         val r = Rig()
         r.req(RequestableSettings.NEW_APP_BLOCK to "off"); r.req(RequestableSettings.FINAL_TAP to "errandy"); r.req(RequestableSettings.SEND_NO_RECIPIENT to "on")
         assertEquals(3, r.e.presenter.shown)
-        assertEquals(ErrorCodes.SETTINGS_COOLDOWN, err(r.req(RequestableSettings.SELF_UI to "on"))); assertEquals(3, r.e.presenter.shown)
-        r.e.now += 60 * 60_000L + 1
+        r.e.now += 37 * 60_000L
+        val over = r.req(RequestableSettings.SELF_UI to "on")
+        assertEquals("거절이 아니라 한도(S2)", ErrorCodes.SETTINGS_LIMIT, err(over)); assertEquals("limit reached; try again in 23 minutes", over.optString("detail"))
+        assertEquals(3, r.e.presenter.shown)
+        r.e.now += 22 * 60_000L + 30_000L
+        assertEquals("limit reached; try again in 1 minute", r.req(RequestableSettings.SELF_UI to "on").optString("detail"))
+        r.e.now += 30_000L
         assertTrue(r.req(RequestableSettings.SELF_UI to "on").getBoolean("ok"))
     }
 
@@ -134,10 +139,56 @@ class P1SettingsTest {
         r.req(RequestableSettings.FIN_BLOCK to "off"); assertTrue(r.e.presenter.lastPrompt.contains("[가장 큰 경고] 금융·결제·인증 앱 차단을 끕니다"))
     }
 
-    @Test fun unknownAppNameCountsAsAttempt() {
+    private fun Rig.allow(vararg names: String) = req(RequestableSettings.ALLOW_APPS to JSONArray(names.toList()))
+
+    /** S1: 못 찾은 것은 느슨한 요청 3번에 세지 않는다. */
+    @Test fun unknownAppNamesDoNotUseUpTheThreeRequests() {
         val r = Rig()
-        repeat(3) { assertEquals(ErrorCodes.APP_NOT_FOUND, err(r.req(RequestableSettings.ALLOW_APPS to JSONArray(listOf("없는 은행 $it"))))) }
-        assertEquals("앱 이름으로 설치 여부를 캐는 것도 1시간 3번", ErrorCodes.SETTINGS_COOLDOWN, err(r.req(RequestableSettings.ALLOW_APPS to JSONArray(listOf("또 없는 앱")))))
+        repeat(2) { assertEquals(ErrorCodes.APP_NOT_FOUND, err(r.allow("없는 앱 $it"))) }
+        assertTrue(r.req(RequestableSettings.SEND_NO_RECIPIENT to "on").getBoolean("ok")); assertEquals(1, r.e.presenter.shown)
+        val res = r.allow("예시 쇼핑")
+        assertTrue(res.toString(), res.getBoolean("ok")); assertEquals("네 번째 요청이 창을 띄운다", 2, r.e.presenter.shown)
+        assertEquals(1, res.getJSONObject("result").getInt("loosen_requests_left_1h"))
+    }
+
+    @Test fun unknownAppNamesHaveTheirOwnLimitOfTenPerHour() {
+        val r = Rig()
+        repeat(10) { assertEquals(ErrorCodes.APP_NOT_FOUND, err(r.allow("없는 은행 $it"))) }
+        val over = r.allow("또 없는 앱")
+        assertEquals(ErrorCodes.SETTINGS_LIMIT, err(over)); assertEquals("limit reached; try again in 60 minutes", over.optString("detail"))
+        assertTrue("바른 요청은 막히지 않는다", r.allow("예시 쇼핑").getBoolean("ok"))
+        r.e.now += 60 * 60_000L
+        assertEquals(ErrorCodes.APP_NOT_FOUND, err(r.allow("또 없는 앱")))
+    }
+
+    /** S4·S6: 몇 번째를 못 찾았는지만 알리고, 하나라도 없으면 아무것도 바꾸지 않는다. */
+    @Test fun notFoundDetailGivesPositionsOnlyAndChangesNothing() {
+        val r = Rig(); val before = r.e.bl.allowed()
+        val one = r.allow("예시 쇼핑", "없는 앱", "페이워치")
+        assertEquals(ErrorCodes.APP_NOT_FOUND, err(one)); assertEquals("allow_apps: not found: 2", one.optString("detail"))
+        val two = r.allow("예시 쇼핑", "없는 앱", "또 없는 앱")
+        assertEquals("allow_apps: not found: 2, 3", two.optString("detail"))
+        assertEquals(before, r.e.bl.allowed()); assertEquals(0, r.e.presenter.shown)
+        for (x in listOf(one, two)) assertNoAppNames(r, x)
+    }
+
+    /** S5·S6: 이미 허용된 앱은 적힌 순서로 알린다. 모두 허용돼 있으면 창이 없다. */
+    @Test fun alreadyAllowedAppsAreReportedByPosition() {
+        val r = Rig(); r.e.presenter.allowScope = AllowScope.ALWAYS
+        val first = r.allow("예시 쇼핑")
+        assertFalse("새로 허용한 것뿐이면 싣지 않는다", first.getJSONObject("result").has("already_allowed"))
+        val shown = r.e.presenter.shown
+        val all = r.allow("예시 쇼핑")
+        assertEquals("none", all.getJSONObject("result").getString("approval")); assertEquals("창 없음", shown, r.e.presenter.shown)
+        assertEquals("[1]", all.getJSONObject("result").getJSONArray("already_allowed").toString())
+        val mixed = r.allow("페이워치", "예시 쇼핑")
+        assertEquals("[2]", mixed.getJSONObject("result").getJSONArray("already_allowed").toString())
+        assertEquals(1, mixed.getJSONObject("result").getJSONArray("applied").getJSONObject(0).getInt("added"))
+        for (x in listOf(first, all, mixed)) assertNoAppNames(r, x)
+    }
+
+    private fun assertNoAppNames(r: Rig, res: JSONObject) {
+        for (a in r.apps.values) { assertFalse(res.toString(), res.toString().contains(a.pkg)); assertFalse(res.toString(), res.toString().contains(a.label)) }
     }
 
     @Test fun lockedStoppedAndBusyAndTimeout() {
