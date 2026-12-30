@@ -105,21 +105,17 @@ class HereAsk(private val tasks: TaskLedger, private val isBlocked: (String?) ->
         val apps = blockedApps(windows).map { norm(it) }
         return synchronized(lock) {
             if (!sync()) DenyCauses.BLOCKED_APP
-            else if (apps.any { it in refused }) APP_REFUSED
-            else if (apps.any { (timeouts[it] ?: 0) > 0 }) APP_NO_ANSWER
+            else if (apps.any { it in refused }) DenyCauses.APP_REFUSED
+            else if (apps.any { (timeouts[it] ?: 0) > 0 }) DenyCauses.APP_NO_ANSWER
             else DenyCauses.BLOCKED_APP
         }
     }
 }
 
-/** 응답의 까닭 값. `DenyCauses`의 닫힌 목록으로 옮긴다. */
-internal const val APP_REFUSED = "app_refused"
-internal const val APP_NO_ANSWER = "app_no_answer"
-
 /** 막힌 자리의 여쭤보는 창. 금융·의심 앱은 여기에 오지 않으므로([HereAsk.neverHere]) 기간의 처음 값은 "계속"이다. */
-internal fun SettingsSheet.Companion.here(apps: List<AppRef>, viewOnly: Boolean, requester: String? = null): SettingsSheet = SettingsSheet(
+internal fun SettingsSheet.Companion.here(apps: List<AppRef>, viewOnly: Boolean, requester: String? = null, floating: Boolean = false): SettingsSheet = SettingsSheet(
     requester = requester?.let { Raw(io.github.yesman9692.errandy.safety.tools.PlanTool.sanitize(it, 60)) } ?: TextRef(R.string.safety_settings_unnamed_device),
     lines = listOf(TextRef(R.string.safety_settings_allow_app, apps.joinToString(", ") { it.label })),
     bigWarnings = emptyList(), secondConfirms = emptyList(), reasonNote = null,
-    allowDefault = AllowScope.ALWAYS, ask = AskApps(apps, viewOnly),
+    allowDefault = AllowScope.ALWAYS, ask = AskApps(apps, viewOnly, here = true, floating = floating),
 )

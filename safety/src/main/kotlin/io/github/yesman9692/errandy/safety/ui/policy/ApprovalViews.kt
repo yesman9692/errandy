@@ -22,6 +22,7 @@ import io.github.yesman9692.errandy.safety.policy.PlanItemKind
 import io.github.yesman9692.errandy.safety.policy.PlanSheet
 import io.github.yesman9692.errandy.safety.policy.SettingsRow
 import io.github.yesman9692.errandy.safety.policy.AllowScope
+import io.github.yesman9692.errandy.safety.policy.AppRef
 import io.github.yesman9692.errandy.safety.policy.AskApps
 import io.github.yesman9692.errandy.safety.tools.PlanTool
 import io.github.yesman9692.errandy.safety.policy.SettingsSheet
@@ -428,21 +429,27 @@ internal object ApprovalViews {
         val t = ResSafetyTexts(kit.ctx)
         val names = ask.apps.map { PlanTool.sanitize(it.label, 40) }
         val single = ask.apps.size == 1
-        val title = if (single) t.get(R.string.safety_ask_app_title, names[0]) else t.get(R.string.safety_ask_app_title_n, ask.apps.size)
+        val title = if (!single) t.get(ask.title(), ask.apps.size) else if (AskApps.unnamed(ask.apps[0])) t.get(ask.title()) else t.get(ask.title(), names[0])
+        // 이름을 읽지 못한 시스템 항목은 꾸러미 이름을 작게 보인다
+        fun words(head: TextView, app: AppRef): View = if (!AskApps.unnamed(app)) head else LinearLayout(kit.ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(head); addView(kit.tv(PlanTool.sanitize(app.pkg, 80), 13f, 400, kit.p.sub), kit.lp(top = 2))
+        }
         if (single) {
             val row = LinearLayout(kit.ctx).apply { gravity = Gravity.CENTER_VERTICAL }
             row.addView(kit.appTile(ask.apps[0].pkg, names[0], 46, 13f).also { it.layoutParams = LinearLayout.LayoutParams(kit.dp(46f), kit.dp(46f)).apply { marginEnd = kit.dp(14f) } })
-            row.addView(kit.tv(title, 21f, 700).apply { isAccessibilityHeading = true }, LinearLayout.LayoutParams(0, -2, 1f))
+            row.addView(words(kit.tv(title, 21f, 700).apply { isAccessibilityHeading = true }, ask.apps[0]), LinearLayout.LayoutParams(0, -2, 1f))
             b.addView(row, kit.lp(top = 14))
         } else {
             b.addView(kit.tv(title, 21f, 700).apply { isAccessibilityHeading = true }, kit.lp(top = 14))
             ask.apps.forEachIndexed { i, app ->
                 val row = LinearLayout(kit.ctx).apply { gravity = Gravity.CENTER_VERTICAL }
                 row.addView(kit.appTile(app.pkg, names[i], 32, 9f).also { it.layoutParams = LinearLayout.LayoutParams(kit.dp(32f), kit.dp(32f)).apply { marginEnd = kit.dp(12f) } })
-                row.addView(kit.tv(names[i], 16f, 600), LinearLayout.LayoutParams(0, -2, 1f))
+                row.addView(words(kit.tv(if (AskApps.unnamed(app)) t.get(R.string.safety_bl_sys_item) else names[i], 16f, 600), app), LinearLayout.LayoutParams(0, -2, 1f))
                 b.addView(row, kit.lp(top = if (i == 0) 12 else 8))
             }
         }
+        ask.sub()?.let { b.addView(kit.tv(t.get(it), 15f), kit.lp(top = 12)) }
         val card = kit.card()
         fun section(label: Int): LinearLayout = LinearLayout(kit.ctx).apply {
             orientation = LinearLayout.VERTICAL; setPadding(kit.dp(16f), kit.dp(13f), kit.dp(16f), kit.dp(14f))
@@ -457,11 +464,7 @@ internal object ApprovalViews {
             val at = who.indexOf('(')
             if (at > 0) s.setSpan(android.text.style.ForegroundColorSpan(kit.p.sub), at, who.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }, 15f), kit.lp(top = 4))
-        val what = when {
-            ask.viewOnly -> if (single) R.string.safety_ask_app_what_view else R.string.safety_ask_app_what_view_n
-            else -> if (single) R.string.safety_ask_app_what_v else R.string.safety_ask_app_what_v_n
-        }
-        section(R.string.safety_ask_app_what).addView(kit.tv(bold(t.get(what)), 15f), kit.lp(top = 4))
+        section(R.string.safety_ask_app_what).addView(kit.tv(bold(t.get(ask.what())), 15f), kit.lp(top = 4))
 
         // 아래 고정: 고른 기간의 뜻(스크롤해도 늘 보인다)
         val until = kit.tv("", 14f)
@@ -492,8 +495,8 @@ internal object ApprovalViews {
 
         // [자세히]: 덜 급한 것만 접는다
         val detail = LinearLayout(kit.ctx).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE }
-        detail.addView(kit.tv(t.get(R.string.safety_ask_app_more_plan), 13f), kit.lp(start = 2, end = 2))
-        detail.addView(kit.tv(t.get(R.string.safety_ask_app_more_no), 13f), kit.lp(top = 6, start = 2, end = 2))
+        detail.addView(kit.tv(t.get(ask.morePlan()), 13f), kit.lp(start = 2, end = 2))
+        detail.addView(kit.tv(t.get(ask.moreNo()), 13f), kit.lp(top = 6, start = 2, end = 2))
         val head = LinearLayout(kit.ctx).apply { gravity = Gravity.CENTER_VERTICAL }
         head.addView(kit.tv(t.get(R.string.safety_ask_app_more), 13.5f, 700, kit.p.sub), LinearLayout.LayoutParams(0, -2, 1f))
         lateinit var toggle: TextView

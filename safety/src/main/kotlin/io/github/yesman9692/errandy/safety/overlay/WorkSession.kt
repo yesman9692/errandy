@@ -219,12 +219,27 @@ object WorkSession {
         commandEnd(null)
     }
 
+    /** 막힌 앱을 허용할지 여쭤보는 창이 떴다(null)·닫혔다(결과). 앱 이름은 적지 않는다. */
+    fun hereAsk(result: io.github.yesman9692.errandy.safety.policy.PolicyEngine.HereResult?) {
+        val s = svc ?: return
+        if (result == null) { shadeWaitBegin(s.appString(R.string.safety_overlay_here_wait)); return }
+        shadeWaitEnd()
+        when (result) {
+            io.github.yesman9692.errandy.safety.policy.PolicyEngine.HereResult.REFUSED, io.github.yesman9692.errandy.safety.policy.PolicyEngine.HereResult.NO_ANSWER -> note(s.appString(R.string.safety_overlay_here_no))
+            else -> note("")
+        }
+    }
+
     /** Dispatcher가 알리는 오류 결과(사전 거절 포함). 작은 창이 떠 있는 작업 중일 때만 반영한다. */
     fun commandBlocked(errorCode: String) {
         if (!active || handoffOn) return
         val engine = io.github.yesman9692.errandy.safety.policy.PolicyRuntime.engineOrNull
         // 막힘 안내(④ 강화): 폰이 아는 이유만 — 엔진이 거부할 때 정해 둔 이유(alpha.5 FR-016: 거부 뒤에 화면을 다시 판정하지 않는다), 앱 열기 거절은 차단·미허용일 때만
         val reason = engine?.lastBlockReason
+        if (reason == io.github.yesman9692.errandy.contracts.DenyCauses.APP_REFUSED || reason == io.github.yesman9692.errandy.contracts.DenyCauses.APP_NO_ANSWER) {
+            svc?.let { note(it.appString(R.string.safety_overlay_here_no)) } // 여쭤본 답이다. 일반 막힘 글로 덮지 않는다
+            return
+        }
         machine.failed(errorCode, reason, io.github.yesman9692.errandy.safety.tools.screen.ClickAudit.lastRefusalBlocked)
         if (running.get() == 0) { main.removeCallbacks(moodTick); main.post(moodTick) }
     }

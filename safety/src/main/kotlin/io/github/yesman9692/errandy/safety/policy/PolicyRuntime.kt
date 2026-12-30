@@ -144,6 +144,7 @@ object PolicyRuntime {
             val text = if (amount != null) t.get(R.string.safety_notif_plan_used_amount, kind.label(t), t.money(amount), label) else t.get(R.string.safety_notif_plan_used, kind.label(t), label)
             PlanUseNotifier.post(app, 7300 + planNotifySeq.getAndIncrement() % 50, t.get(R.string.safety_notif_plan_used_title), text)
         }
+        engine.onHereAsk = { io.github.yesman9692.errandy.safety.overlay.WorkSession.hereAsk(it) }
         engine.onPlanChanged = { io.github.yesman9692.errandy.safety.overlay.WorkSession.planChanged(engine); io.github.yesman9692.errandy.safety.SafetyHooks.onPlanStatusChanged() }
         inst = Instances(engine, Dispatcher(engine, audit = { android.util.Log.i("SafetyAudit", it) }, onActivity = { io.github.yesman9692.errandy.safety.overlay.WorkSession.touch() }, onBlocked = { io.github.yesman9692.errandy.safety.overlay.WorkSession.commandBlocked(it) },
             shade = io.github.yesman9692.errandy.safety.tools.screen.AndroidShadeEnv(engine)), NotificationPolicy(store, knobs, bl), store,

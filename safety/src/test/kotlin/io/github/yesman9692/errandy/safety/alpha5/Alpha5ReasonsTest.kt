@@ -95,12 +95,12 @@ class Alpha5ReasonsTest {
         assertNull((runSuspend { Env().apply { engine.stopNow() }.engine.check(tap()) } as Decision.Deny).cause)
     }
 
-    // ───────── 13개 값이 모두 어딘가에서 실제로 쓰인다 ─────────
-    @Test fun `AC-009 닫힌 값 13개가 모두 safety 소스의 어느 자리에서 쓰인다`() {
+    // ───────── 15개 값이 모두 어딘가에서 실제로 쓰인다 ─────────
+    @Test fun `AC-009 닫힌 값 15개가 모두 safety 소스의 어느 자리에서 쓰인다`() {
         val root = File("src/main/kotlin/io/github/yesman9692/errandy/safety")
         val code = root.walkTopDown().filter { it.isFile && it.extension == "kt" }.joinToString("\n") { io.github.yesman9692.errandy.contracts.testing.I18nChecks.stripKotlinComments(it.readText()) }
         val constNames = mapOf(DenyCauses.NOTICE_PANEL to "NOTICE_PANEL", DenyCauses.SYSTEM_UI_COVERING to "SYSTEM_UI_COVERING", DenyCauses.PROTECTED_SCREEN to "PROTECTED_SCREEN",
-            DenyCauses.BLOCKED_APP to "BLOCKED_APP", DenyCauses.UNKNOWN_WINDOW to "UNKNOWN_WINDOW", DenyCauses.SCREEN_UNAVAILABLE to "SCREEN_UNAVAILABLE", DenyCauses.OVERLAY_IN_PATH to "OVERLAY_IN_PATH",
+            DenyCauses.BLOCKED_APP to "BLOCKED_APP", DenyCauses.APP_REFUSED to "APP_REFUSED", DenyCauses.APP_NO_ANSWER to "APP_NO_ANSWER", DenyCauses.UNKNOWN_WINDOW to "UNKNOWN_WINDOW", DenyCauses.SCREEN_UNAVAILABLE to "SCREEN_UNAVAILABLE", DenyCauses.OVERLAY_IN_PATH to "OVERLAY_IN_PATH",
             DenyCauses.OTHER_WINDOW_IN_PATH to "OTHER_WINDOW_IN_PATH", DenyCauses.TURNED_OFF to "TURNED_OFF", DenyCauses.HUMAN_ONLY to "HUMAN_ONLY", DenyCauses.TOOL_DISABLED to "TOOL_DISABLED",
             DenyCauses.SCREENSHOT_OFF to "SCREENSHOT_OFF", DenyCauses.POLICY to "POLICY")
         assertEquals(DenyCauses.ALL, constNames.keys)

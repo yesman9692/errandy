@@ -39,7 +39,7 @@ class Alpha5McpTest {
     // ---- A5-AC-008 ----
     @Test fun `CAUSE_HELP covers exactly the closed list, in English, with a next sentence each`() {
         assertEquals(DenyCauses.ALL, Texts.CAUSE_HELP.keys)
-        for ((k, v) in Texts.CAUSE_HELP) { assertTrue(v.all { it.code < 0x1100 }, k); assertTrue(v.length in 20..300, k); assertFalse("\n" in v, k) }
+        for ((k, v) in Texts.CAUSE_HELP) { assertTrue(v.all { it.code < 0x1100 }, k); assertTrue(v.length in 20..400, k); assertFalse("\n" in v, k) }
     }
 
     // ---- A5-AC-009 (mcp side: every cause renders reason + its next) ----

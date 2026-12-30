@@ -149,6 +149,10 @@ object DenyCauses {
     const val SYSTEM_UI_COVERING = "system_ui_covering"
     const val PROTECTED_SCREEN = "protected_screen"
     const val BLOCKED_APP = "blocked_app"
+    /** 화면을 막고 있는 앱을 허용할지 폰이 여쭤봤고, 사용자가 거절했다. */
+    const val APP_REFUSED = "app_refused"
+    /** 여쭤봤는데 아무도 답하지 않았다. */
+    const val APP_NO_ANSWER = "app_no_answer"
     const val UNKNOWN_WINDOW = "unknown_window"
     const val SCREEN_UNAVAILABLE = "screen_unavailable"
     const val OVERLAY_IN_PATH = "overlay_in_path"
@@ -161,7 +165,7 @@ object DenyCauses {
     const val POLICY = "policy"
 
     val ALL: Set<String> = linkedSetOf(
-        NOTICE_PANEL, SYSTEM_UI_COVERING, PROTECTED_SCREEN, BLOCKED_APP, UNKNOWN_WINDOW, SCREEN_UNAVAILABLE, OVERLAY_IN_PATH,
+        NOTICE_PANEL, SYSTEM_UI_COVERING, PROTECTED_SCREEN, BLOCKED_APP, APP_REFUSED, APP_NO_ANSWER, UNKNOWN_WINDOW, SCREEN_UNAVAILABLE, OVERLAY_IN_PATH,
         OTHER_WINDOW_IN_PATH, HUMAN_ONLY, TURNED_OFF, TOOL_DISABLED, SCREENSHOT_OFF, POLICY,
     )
     const val DETAIL_PREFIX = "reason="

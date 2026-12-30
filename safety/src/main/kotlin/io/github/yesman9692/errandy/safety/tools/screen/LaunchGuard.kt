@@ -290,6 +290,27 @@ object LaunchWatch {
             io.github.yesman9692.errandy.safety.policy.HereAsk.Decision.Clear, io.github.yesman9692.errandy.safety.policy.HereAsk.Decision.AsBefore -> false
         }
 
+    /** 누르기 직후 막힌 앱이 앞에 와서 여쭤본 결과. [cause]는 거부할 까닭(닫힌 값), 없으면 원래 결과를 그대로 낸다. */
+    internal class AfterPress(val allowed: Boolean, val cause: String?)
+
+    /**
+     * 누르기 직후 막힌 앱이 앞에 왔을 때: 그 자리에서 여쭤보고 답을 기다린다. null = 지금까지처럼 홈으로 보내고 거부한다(은행·결제·인증 앱 등).
+     * [seen]은 방금 본 앱 창들이다. 앱 이름은 결과에 담지 않는다.
+     */
+    internal suspend fun askAfterPress(engine: io.github.yesman9692.errandy.safety.policy.PolicyEngine, seen: Collection<String>): AfterPress? {
+        if (seen.any { engine.isBlockedPackage(it) && io.github.yesman9692.errandy.safety.policy.HereAsk.neverHere(it, engine.appLabel(it)) }) return null
+        val D = io.github.yesman9692.errandy.contracts.DenyCauses
+        return when (engine.askHere()) {
+            io.github.yesman9692.errandy.safety.policy.PolicyEngine.HereResult.ALLOWED -> AfterPress(true, null)
+            io.github.yesman9692.errandy.safety.policy.PolicyEngine.HereResult.CLEARED -> AfterPress(false, null)
+            io.github.yesman9692.errandy.safety.policy.PolicyEngine.HereResult.REFUSED -> AfterPress(false, D.APP_REFUSED)
+            io.github.yesman9692.errandy.safety.policy.PolicyEngine.HereResult.NO_ANSWER -> AfterPress(false, D.APP_NO_ANSWER)
+            // 여쭤보지 않기로 했거나 못 띄웠다. 누르기는 이미 나갔으므로 "누르지 않았다"로 읽힐 blocked_app 대신 policy
+            io.github.yesman9692.errandy.safety.policy.PolicyEngine.HereResult.LEFT -> AfterPress(false, engine.hereCause().takeIf { it != D.BLOCKED_APP } ?: D.POLICY)
+            io.github.yesman9692.errandy.safety.policy.PolicyEngine.HereResult.AS_BEFORE -> null
+        }
+    }
+
     private fun handle(svc: AgentAccessibilityService, pkg: String?, attempt: Int) {
         val engine = io.github.yesman9692.errandy.safety.policy.PolicyRuntime.engineOrNull ?: return
         val now = android.os.SystemClock.elapsedRealtime()

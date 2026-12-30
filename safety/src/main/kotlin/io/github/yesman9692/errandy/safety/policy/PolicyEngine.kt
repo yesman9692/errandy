@@ -610,6 +610,14 @@ class PolicyEngine(
     /** 폰이 읽은 앱 이름(없으면 패키지 이름). 조립이 채운다. */
     @Volatile var appLabel: (String) -> String = { it }
 
+    /** 지금 보이는 창 가운데 앱 창 유형의 패키지들(모르면 null). 조립이 채운다. 창에 적는 글을 고르는 데만 쓴다. */
+    @Volatile var appWindows: () -> Collection<String>? = { null }
+    /** 적을 앱이 하나이고 다른 앱 위에 뜬 작은 창인가. */
+    private fun floating(apps: List<AppRef>): Boolean {
+        val on = try { appWindows() } catch (_: Exception) { null } ?: return false
+        return apps.size == 1 && on.none { PackageNames.normalize(it) == PackageNames.normalize(apps[0].pkg) }
+    }
+
     /** 앱 허용 목록이 바뀌었다. 막힌 자리에서 허용한 것만 하던 계획을 남긴다. */
     fun onAllowListChanged(why: AllowChange) { if (why != AllowChange.HERE) endPlan(PlanEnd.SETTINGS) }
 
@@ -629,6 +637,12 @@ class PolicyEngine(
 
     /** [askHere]의 끝. [CLEARED]는 기다리는 사이 막힌 앱이 사라진 것, [LEFT]·[AS_BEFORE]는 여쭤보지 않은 것이다. */
     enum class HereResult { ALLOWED, REFUSED, NO_ANSWER, CLEARED, LEFT, AS_BEFORE }
+
+    /** 여쭤보는 창이 뜨고(null) 닫힐 때(결과) 불린다. 작은 창의 글에만 쓴다. */
+    @Volatile var onHereAsk: ((HereResult?) -> Unit)? = null
+    private fun fireHereAsk(r: HereResult?) { try { onHereAsk?.invoke(r) } catch (_: Exception) {} }
+    /** 답 없이 닫힌 여쭤보는 창의 수. 그 창을 기다리던 읽기가 곧바로 또 창을 띄우지 않게 Dispatcher가 비교한다. */
+    @Volatile var hereNoAnswers: Int = 0; private set
 
     private var hereFlight: kotlinx.coroutines.CompletableDeferred<HereResult>? = null
 
@@ -667,13 +681,15 @@ class PolicyEngine(
             if (approvalPending) return HereResult.LEFT
             approvalPending = true; appAsk = true
         }
+        var out = HereResult.LEFT
+        fireHereAsk(null)
         try {
-            val outcome = try { presenter.presentSettings(SettingsSheet.here(apps, knobs.readOnly, commandClientName), approvalTimeoutOverrideMs ?: knobs.approvalTimeoutMs) }
+            val outcome = try { presenter.presentSettings(SettingsSheet.here(apps, knobs.readOnly, commandClientName, floating(apps)), approvalTimeoutOverrideMs ?: knobs.approvalTimeoutMs) }
                 catch (e: kotlin.coroutines.cancellation.CancellationException) { throw e } catch (e: Exception) { ApprovalOutcome.POLICY_BLOCKED }
             val scope = try { presenter.takeAllowScope() } catch (_: Exception) { null } // 꺼내면 비워진다
             try { presenter.takeDenyReason() } catch (_: Exception) {}
             if (isStopped()) return HereResult.LEFT
-            return when (outcome) {
+            out = when (outcome) {
                 ApprovalOutcome.APPROVED -> {
                     // 기간은 사람이 고른 값. 값이 비면 가장 좁은 "이번 작업만"
                     blockList.allowVerified(apps, scope ?: AllowScope.TASK, AllowChange.HERE)
@@ -681,11 +697,13 @@ class PolicyEngine(
                     HereResult.ALLOWED
                 }
                 ApprovalOutcome.DENIED -> { hereAsk.noteRefused(apps.map { it.pkg }, task); HereResult.REFUSED }
-                ApprovalOutcome.TIMEOUT -> { hereAsk.noteTimeout(apps.map { it.pkg }, task); HereResult.NO_ANSWER }
+                ApprovalOutcome.TIMEOUT -> { hereAsk.noteTimeout(apps.map { it.pkg }, task); hereNoAnswers++; HereResult.NO_ANSWER }
                 else -> HereResult.LEFT // 정지·취소·창을 못 띄움: 답이 아니다
             }
+            return out
         } finally {
             synchronized(lock) { approvalPending = false; appAsk = false }
+            fireHereAsk(out)
         }
     }
 

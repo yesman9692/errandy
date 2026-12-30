@@ -106,18 +106,21 @@ object ScreenRuntime {
     }
 
     /**
-     * 동작 직후 장면을 새로 한 번 읽어 차단 앱이 보이면 홈으로 나간다(0.2.7 C-2 ①). 기다리지 않는다(0.2.8 M-14): 늦게 뜨는 앱·스플래시 뒤 화면은 이벤트 감시([LaunchWatch])가 잡는다.
+     * 동작 직후 장면을 새로 한 번 읽어 차단 앱이 보이면 그 자리에서 여쭤보고, 여쭤볼 수 없는 앱이면 홈으로 나간다(0.2.7 C-2 ①). 화면이 바뀌기를 기다리지 않는다(0.2.8 M-14): 늦게 뜨는 앱·스플래시 뒤 화면은 이벤트 감시([LaunchWatch])가 잡는다.
      * 동작 전에는 없던 패키지 모르는 앱 창은 되튕기지 않고 감시에 맡긴다(H-5 ①).
      */
-    private suspend fun postCheck(svc: AgentAccessibilityService, policy: PolicyGate, tool: String, unknownBefore: Boolean): Boolean {
+    private suspend fun postCheck(svc: AgentAccessibilityService, policy: PolicyGate, tool: String, unknownBefore: Boolean): LaunchWatch.AfterPress? {
         // 가벼운 창 점검(노드 수·조각·위젯 훑기 없음): 동작마다 도는 검사라 싸야 한다(0.2.8 M-14). 못 읽으면 감시에 맡긴다.
         val scene = QuickScene.of(svc.quickWindowPackages())
-        if (PostActionGuard.verdict(scene, { policy.isBlockedPackage(it) }, unknownBefore) != PostActionGuard.Verdict.BOUNCE) return false
+        if (PostActionGuard.verdict(scene, { policy.isBlockedPackage(it) }, unknownBefore) != PostActionGuard.Verdict.BOUNCE) return null
+        PolicyRuntime.engineOrNull?.let { engine ->
+            LaunchWatch.askAfterPress(engine, scene.bouncePackages)?.let { LaunchWatch.arm(); return it } // 창이 떠 있던 만큼 감시를 다시 연다
+        }
         LaunchWatch.markBounced()
         svc.global(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME)
         LaunchWatch.toast(svc)
         try { policy.check(ActionRequest(tool, null, Risk.BLOCKED, "동작 뒤 차단 앱이 화면에 나타남 - 홈으로 나감")) } catch (_: Exception) {} // i18n:log
-        return true
+        return LaunchWatch.AfterPress(false, DenyCauses.POLICY) // 되튕김은 차단 목록에 따라 달라지므로 policy 하나로
     }
 
     suspend fun runTool(name: String, operating: Boolean, policy: PolicyGate, body: suspend (ToolCtx) -> JSONObject): ToolResult {
@@ -154,8 +157,9 @@ object ScreenRuntime {
             // 0.2.8 L-10: 도구가 예외로 끝나도 사후 검사는 돈다(눌렀는데 실패로 끝난 동작이 앱을 열었을 수 있다)
             if (shadeSignal) return result // 동작을 보낸 적이 없으니 사후 검사도 없다
             if (operating && !ctx.skipPostCheck && !svc.isKeyguardLockedNow()) { // 잠금 중에는 사후 되튕김도 하지 않는다(0.2.11 M-22)
-                val bounced = try { postCheck(svc, policy, name, ctx.unknownBefore ?: false) } catch (e: Exception) { false }
-                if (bounced) return ToolResult(false, JSONObject().put("message", DenyCauses.detail(DenyCauses.POLICY)), ErrorCode.DENIED) // 되튕김은 차단 목록에 따라 달라지므로 policy 하나로
+                val after = try { postCheck(svc, policy, name, ctx.unknownBefore ?: false) } catch (e: Exception) { null }
+                after?.cause?.let { return ToolResult(false, JSONObject().put("message", DenyCauses.detail(it)), ErrorCode.DENIED) }
+                if (after?.allowed == true && result.ok) result = ToolResult(true, (result.data ?: JSONObject()).put("app_allowed", true))
             }
             if (result.ok && LaunchWatch.consumeBounced()) result.data?.put(LaunchWatch.FLAG, true)
             // 가려진 화면 결과에는 이유를 싣는다(11번). 도구가 정한 값이 없으면 목록 의존 거부와 같은 policy로 뭉뚱그린다

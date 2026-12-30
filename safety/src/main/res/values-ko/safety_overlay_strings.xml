@@ -30,5 +30,7 @@
     <string name="safety_overlay_shade_wait">알림창이 닫히면 계속할게요</string>
     <string name="safety_overlay_shade_closing">알림창을 닫고 계속할게요</string>
     <string name="safety_overlay_shade_still">알림창을 올려 주시면 이어서 할게요</string>
+    <string name="safety_overlay_here_wait">이 앱을 허용할지 여쭤보고 있어요</string>
+    <string name="safety_overlay_here_no">허용 안 했어요. Claude는 못 봐요</string>
     <string name="safety_overlay_devopts">개발자 옵션이 켜져 있어요</string>
 </resources>

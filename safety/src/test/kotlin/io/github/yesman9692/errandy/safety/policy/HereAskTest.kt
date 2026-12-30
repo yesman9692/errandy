@@ -86,6 +86,73 @@ class HereAskTest {
         assertEquals(1, read.ran); assertEquals(0, tap.ran)
     }
 
+    // ───────── 명령이 왔을 때 막힌 앱이 앞에 있다 ─────────
+    private fun JSONObject.hiddenReason() = getJSONObject("result").also { assertTrue(it.getBoolean(ErrorCodes.HIDDEN_SCREEN)) }.getString("reason")
+    private fun Rig.answer(o: ApprovalOutcome) { win.reset(); win.scope = AllowScope.ALWAYS; win.answer.complete(o) }
+
+    @Test fun `B4 a read that meets a blocked app asks and then reads the same screen`() = run { r ->
+        val read = r.tool("phone_read_screen"); r.answer(ApprovalOutcome.APPROVED)
+        val out = r.call("phone_read_screen")
+        assertTrue(out.toString(), out.getBoolean("ok")); assertFalse(out.getJSONObject("result").has(ErrorCodes.HIDDEN_SCREEN))
+        assertEquals(1, read.ran); assertEquals(1, r.win.shown)
+    }
+
+    @Test fun `B5 a press that meets a blocked app asks but is not made even when allowed`() = run { r ->
+        val tap = r.tool("phone_tap"); r.answer(ApprovalOutcome.APPROVED)
+        assertEquals(ErrorCodes.STALE_SCREEN, r.call("phone_tap").optString("error"))
+        assertEquals(0, tap.ran); assertFalse(r.bl.isBlocked(memo))
+    }
+
+    @Test fun `refusing gives the closed reason to reads and presses without asking twice`() = run { r ->
+        val read = r.tool("phone_read_screen"); val tap = r.tool("phone_tap"); r.answer(ApprovalOutcome.DENIED)
+        assertEquals(DenyCauses.APP_REFUSED, r.call("phone_read_screen").hiddenReason())
+        val p = r.call("phone_tap")
+        assertEquals(ErrorCodes.DENIED_BY_POLICY, p.optString("error")); assertEquals("reason=app_refused", p.optString("detail"))
+        assertFalse(p.toString().contains(memo))
+        assertEquals(1, r.win.shown); assertEquals(0, read.ran + tap.ran)
+    }
+
+    @Test fun `a read that waited through an unanswered window does not open another at once`() = run { r ->
+        r.tool("phone_read_screen")
+        val asking = async(Dispatchers.IO) { r.engine.askHere() }
+        r.win.opened.await()
+        val waiting = async(Dispatchers.IO) { r.call("phone_read_screen") }
+        delay(200); r.win.answer.complete(ApprovalOutcome.TIMEOUT); asking.await()
+        assertEquals(DenyCauses.APP_NO_ANSWER, waiting.await().hiddenReason())
+        assertEquals(1, r.win.shown)
+    }
+
+    @Test fun `bank apps are refused on arrival without a window`() = run { r ->
+        r.tool("phone_read_screen"); r.show(bank)
+        assertEquals(DenyCauses.BLOCKED_APP, r.call("phone_read_screen").hiddenReason()); assertEquals(0, r.win.shown)
+    }
+
+    @Test fun `a wait that meets a blocked app midway asks and starts over`() = run { r ->
+        r.show("com.kakao.talk"); r.bl.allowVerified(listOf(AppRef("com.kakao.talk", "톡", false, false)), AllowScope.ALWAYS)
+        var ran = 0
+        r.tools["phone_wait"] = object : io.github.yesman9692.errandy.safety.tools.PhoneTool {
+            override val name = "phone_wait"; override val tier = Tier.FULL
+            override suspend fun run(args: JSONObject, policy: io.github.yesman9692.errandy.safety.tools.PolicyGate): io.github.yesman9692.errandy.safety.tools.ToolResult {
+                if (++ran == 1) { r.show(memo); return io.github.yesman9692.errandy.safety.tools.ToolResult(true, JSONObject().put("hidden_screen", true).put("reason", DenyCauses.BLOCKED_APP)) }
+                return io.github.yesman9692.errandy.safety.tools.ToolResult(true, JSONObject().put("found", true))
+            }
+        }
+        r.answer(ApprovalOutcome.APPROVED)
+        assertTrue(r.call("phone_wait").getJSONObject("result").getBoolean("found")); assertEquals(2, ran)
+    }
+
+    // ───────── 누른 직후 ─────────
+    @Test fun `right after a press the answer decides the result and bank apps still go home`() = run { r ->
+        r.answer(ApprovalOutcome.DENIED)
+        assertEquals(DenyCauses.APP_REFUSED, LaunchWatch.askAfterPress(r.engine, listOf(memo))!!.cause)
+        assertEquals("다시 묻지 않고 같은 까닭", DenyCauses.APP_REFUSED, LaunchWatch.askAfterPress(r.engine, listOf(memo))!!.cause)
+        r.show(shop); r.answer(ApprovalOutcome.TIMEOUT)
+        assertEquals(DenyCauses.APP_NO_ANSWER, LaunchWatch.askAfterPress(r.engine, listOf(shop))!!.cause)
+        r.answer(ApprovalOutcome.APPROVED)
+        LaunchWatch.askAfterPress(r.engine, listOf(shop))!!.let { assertTrue(it.allowed); assertEquals(null, it.cause) }
+        r.show(bank); assertEquals(null, LaunchWatch.askAfterPress(r.engine, listOf(bank)))
+    }
+
     @Test fun `other approval windows still refuse reads at once`() = run { r ->
         r.show("com.kakao.talk"); r.tool("phone_read_screen")
         val other = async(Dispatchers.IO) { r.engine.requestSettingsApproval(SettingsSheet.here(emptyList(), false)) }
@@ -108,7 +175,7 @@ class HereAskTest {
 
     @Test fun `B7 a refusal lasts for the task and not longer`() = run { r ->
         assertEquals(HereResult.REFUSED, r.ask(ApprovalOutcome.DENIED))
-        assertEquals(APP_REFUSED, r.engine.hereCause())
+        assertEquals(DenyCauses.APP_REFUSED, r.engine.hereCause())
         assertEquals(HereResult.LEFT, r.ask(ApprovalOutcome.APPROVED)); assertEquals(1, r.win.shown)
         r.engine.tasks.taskEnded()
         assertEquals("작업 밖이면 지금까지처럼", HereResult.AS_BEFORE, r.ask(ApprovalOutcome.APPROVED))
@@ -118,7 +185,7 @@ class HereAskTest {
     }
 
     @Test fun `an unanswered window is asked once more and then not again`() = run { r ->
-        assertEquals(HereResult.NO_ANSWER, r.ask(ApprovalOutcome.TIMEOUT)); assertEquals(APP_NO_ANSWER, r.engine.hereCause())
+        assertEquals(HereResult.NO_ANSWER, r.ask(ApprovalOutcome.TIMEOUT)); assertEquals(DenyCauses.APP_NO_ANSWER, r.engine.hereCause())
         assertEquals(HereResult.NO_ANSWER, r.ask(ApprovalOutcome.TIMEOUT))
         assertEquals(HereResult.LEFT, r.ask(ApprovalOutcome.APPROVED)); assertEquals(2, r.win.shown)
     }

@@ -82,13 +82,13 @@ internal object Texts {
         E.DENIED_BY_POLICY to "The phone's safety policy refused this. See reason and next. Unless next says to retry, do not retry the same way; if only a human can do it, use phone_handoff.",
         E.APPROVAL_DENIED to "The user declined on the phone. Nothing was done. Do not ask again; ask the user what to do. If detail says reason=wrong_recipient, amount_too_high, not_now or other_way, that is the reason the user picked on the approval window.",
         E.APPROVAL_TIMEOUT to "The user did not approve in time. Nothing was done.",
-        E.APPROVAL_PENDING to "An approval window is open on the phone; other commands wait until it closes.",
+        E.APPROVAL_PENDING to "An approval window is open on the phone; other commands wait until it closes. Screen reads wait by themselves when the window is only asking about an app.",
         E.LOCKED to "The phone is locked or the screen is off. Ask the user to unlock it: use phone_handoff reason=locked.",
         E.STOPPED_BY_USER to "The user pressed emergency stop. Only the user can resume it in the Errandy app.",
         E.HIDDEN_SCREEN to "The screen is hidden from you right now (see reason). Only leaving (home, back) works here.", // 오류 경로가 코드를 머리말로 붙인다(L-1: 머리말 중복 방지)
         E.BLOCKLIST_UNCONFIRMED to "The user has not saved which apps Errandy may use. Ask the user to finish this in the Errandy app.",
         E.RATE_LIMITED to "Too many actions too quickly. Wait a little and try again.",
-        E.BUSY to "The phone is handling another command. Try again shortly.",
+        E.BUSY to "The phone is handling another command. Screen reads wait for each other; a press or typing does not. Try again when the earlier call returns.",
         E.UNKNOWN_COMMAND to "The phone app does not know this command (app version mismatch). Ask the user to update Errandy.",
         E.PERMISSION_MISSING to "The phone lacks a permission this needs. Ask the user to grant it in the Errandy app.",
         E.INTERNAL_ERROR to "The phone hit an internal error. Nothing is known to have happened; check the screen before retrying.",
@@ -150,9 +150,11 @@ internal object Texts {
     /** `denied_by_policy`·`hidden_screen`의 `reason` 값 -> 다음에 할 일(alpha.5 11번). [io.github.yesman9692.errandy.contracts.DenyCauses.ALL]의 모든 값에 있어야 한다(시험이 확인). */
     val CAUSE_HELP: Map<String, String> = mapOf(
         D.NOTICE_PANEL to "The notification shade or a large banner is open. The phone waited about 30 seconds and it is still there. If you opened it, call phone_navigate back to close it. Otherwise ask the user to close it, then call again.",
-        D.SYSTEM_UI_COVERING to "A system window (notification shade, fingerprint prompt, dialog) covers the screen. Call again once in a few seconds; if it stays and it is the app's fingerprint or PIN check, use phone_handoff reason=auth, otherwise reason=protected_screen.",
+        D.SYSTEM_UI_COVERING to "A system window (notification shade, fingerprint prompt, dialog) covers the screen. If you opened the notification shade, call phone_navigate back to close it. Call again once in a few seconds; if it stays and it is the app's fingerprint or PIN check, use phone_handoff reason=auth, otherwise reason=protected_screen.",
         D.PROTECTED_SCREEN to "This is a protected screen: Errandy can neither read nor tap it. Going home or opening another app works; if the user must do it, use phone_handoff reason=protected_screen.",
-        D.BLOCKED_APP to "An app Errandy may not use is on the screen. Do not try another way." + ASK_APP,
+        D.BLOCKED_APP to "An app Errandy may not use is on the screen, and the phone could not ask the user about it here (for example a bank, payment or sign-in app). Do not try another way or request it with phone_settings: use phone_handoff reason=blocked_app.",
+        D.APP_REFUSED to "The phone asked the user about the app on the screen and they said no. It will not ask again during this task, so do not request it with phone_settings either. If you had just pressed something, that press did go through: do not press again. Go home or open another app, or use phone_handoff reason=blocked_app so the user can do this step.",
+        D.APP_NO_ANSWER to "The phone asked the user about the app on the screen and nobody answered. If you had just pressed something, that press did go through: do not press again. Tell the user in chat, or use phone_handoff reason=blocked_app.",
         D.UNKNOWN_WINDOW to "A window whose app is unknown is in front, often during a transition. Read the screen again in a moment; if it stays, hand off.",
         D.SCREEN_UNAVAILABLE to "The phone could not read its windows. Accessibility may be off (e.g. after an app update): check phone_status. If accessibility is false, ask the user in chat to open Errandy and turn it on, then retry. If true, try once more; if it repeats, ask them to check Errandy's accessibility service.",
         D.OVERLAY_IN_PATH to "Errandy's floating window is in the way and could not move aside. Use a point or path away from it. If there is none, ask the user to drag it away.",
@@ -178,6 +180,8 @@ internal object Texts {
     /** 넘겨주기 `done`(답 없음·self·auto)에 붙는 안내(alpha.6 A6-FR-016). */
     const val HANDOFF_DONE_NEXT =
         "next: The user's step is done. Read the screen, then continue the task from where you stopped without stopping to report in chat; call phone_finish when it is all done."
+    /** 누른 뒤 나온 막힌 앱을 사용자가 그 자리에서 허용했다(`app_allowed:true`). */
+    const val APP_ALLOWED = "The user just allowed the app that appeared. Read the screen and continue."
     /** 저절로 이어 가기(`by:"auto"`)로 끝났을 때 `next:` 줄 뒤에 붙는다: 아직 PIN·비밀번호·지문을 묻는 화면이면 다시 넘기라는 뜻(재심사 H-4). */
     const val HANDOFF_AUTO_AGAIN = "If the screen still asks for a PIN, password or fingerprint, hand off again with phone_handoff reason=auth."
     /** 묻기 카드 답(yes·no·choice)이 있는 `done`에 붙는 안내. */

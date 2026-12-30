@@ -390,8 +390,31 @@ class SettingsRequestLimiter(private val clock: () -> Long) {
 /** 설정 변경 창의 줄 하나. [from]·[to]가 null이면 앱 허용·빼기 줄(값 없이 이름만). [indent]는 맡길 정도에 딸린 손잡이. [alert]는 금융·의심 앱(장밋빛 작은 글). */
 data class SettingsRow(val name: Text, val from: Text?, val to: Text?, val loosen: Boolean, val note: Text? = null, val alert: Boolean = false, val indent: Boolean = false)
 
-/** Claude가 안 고른 앱만 열어 달라고 한 창(기획서 6.3, 시안 51)에 그릴 것. [viewOnly] = 맡긴 정도가 "보기만". */
-data class AskApps(val apps: List<AppRef>, val viewOnly: Boolean)
+/**
+ * 막힌 앱을 허용할지 여쭤보는 창에 그릴 것. [viewOnly] = 맡긴 정도가 "보기만".
+ * [here]면 그 앱이 화면에 나온 자리에서 폰이 여쭤보는 창이고(계획이 이어진다), 아니면 Claude가 먼저 여쭤본 창이다. [floating]은 그 앱이 다른 앱 위에 뜬 작은 창이다.
+ */
+data class AskApps(val apps: List<AppRef>, val viewOnly: Boolean, val here: Boolean = false, val floating: Boolean = false) {
+    /** 적힌 앱이 모두 보조 화면이면 "화면"만이라고 적는다(알림은 보내지 않는다). 보통 앱이 하나라도 섞이면 "화면과 알림"이다. */
+    val screenOnly: Boolean get() = apps.all { HelperScreens.isHelper(it.pkg) }
+    fun title(): Int = when { apps.size > 1 -> R.string.safety_ask_app_title_n; unnamed(apps[0]) -> R.string.safety_ask_app_title_sys; else -> R.string.safety_ask_app_title }
+    fun what(): Int = if (apps.size == 1) {
+        if (screenOnly) (if (viewOnly) R.string.safety_ask_app_what_scr_view else R.string.safety_ask_app_what_scr)
+        else (if (viewOnly) R.string.safety_ask_app_what_view else R.string.safety_ask_app_what_v)
+    } else {
+        if (screenOnly) (if (viewOnly) R.string.safety_ask_app_what_scr_view_n else R.string.safety_ask_app_what_scr_n)
+        else (if (viewOnly) R.string.safety_ask_app_what_view_n else R.string.safety_ask_app_what_v_n)
+    }
+    /** 제목 아래 한 줄. Claude가 먼저 여쭤본 창에는 없다. */
+    fun sub(): Int? = when { !here -> null; floating -> R.string.safety_here_sub_float; apps.size > 1 -> R.string.safety_here_sub_n; else -> R.string.safety_here_sub }
+    fun morePlan(): Int = if (here) R.string.safety_here_more_plan else R.string.safety_ask_app_more_plan
+    fun moreNo(): Int = if (apps.size > 1) (if (here) R.string.safety_here_more_no_n else R.string.safety_ask_app_more_no_n) else (if (here) R.string.safety_here_more_no else R.string.safety_ask_app_more_no)
+
+    companion object {
+        /** 이름을 읽지 못해 꾸러미 이름뿐인 항목인가. */
+        fun unnamed(a: AppRef): Boolean = a.label == a.pkg
+    }
+}
 
 /** 설정 변경 창의 내용(폰이 만든 글). [requester]가 있으면 "비서의 요청 — 연결 기기 ○○", 없으면 사람이 화면에서 바꾸는 것. */
 class SettingsSheet(
@@ -411,7 +434,7 @@ class SettingsSheet(
     val allowDefault: AllowScope? = null,
     /** 지문 경고가 있을 때의 안내(13.4). 있으면 "작업 승인은 끝나요" 상자 대신 보여 준다. */
     val footer: Text? = null,
-    /** 있으면 "○○을 Claude에게 열어 줄까요?" 창으로 그린다(6.3). 없으면 지금의 설정 변경 창. 지문·판정은 같다. */
+    /** 있으면 "○○ 앱이 막혀 있어요. Claude에게 허용할까요?" 창으로 그린다(6.3). 없으면 지금의 설정 변경 창. 지문·판정은 같다. */
     val ask: AskApps? = null,
 ) {
     /** Claude가 지문을 줄여 달라고 한 창에만 붙는 한 줄(시안 33, L-13). 사람이 직접 바꿀 때는 없다. */

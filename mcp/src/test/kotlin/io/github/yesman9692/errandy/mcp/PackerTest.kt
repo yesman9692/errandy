@@ -48,6 +48,13 @@ class PackerTest {
     }
 
     @Test
+    fun `allowing the app on the spot tells Claude to read again`() {
+        val tap = ToolRoute.Core(C.TAP, JsonObject(emptyMap()))
+        assertEquals(Texts.APP_ALLOWED, texts(packer.pack(tap, CoreResult.Ok("{\"done\":true,\"app_allowed\":true}"))).last())
+        assertFalse(Texts.APP_ALLOWED in texts(packer.pack(tap, CoreResult.Ok("{\"done\":true}"))))
+    }
+
+    @Test
     fun `every golden case packs as spec 4-2 says`() {
         val cases = Golden.all().filter { it.command != "status" && it.command in C.ALL }
         assertTrue(cases.size > 190, "golden cases: ${cases.size}")

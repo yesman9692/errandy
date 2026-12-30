@@ -56,10 +56,15 @@ internal class Packer(private val nonce: () -> String = ::randomNonce) {
     private val actionCommands = setOf(C.TAP, C.LONG_PRESS, C.GESTURE, C.TYPE)
     private val warnCommands = setOf(C.OPEN_APP, C.SETTINGS_REQUEST)
 
-    fun pack(route: ToolRoute.Core, r: CoreResult): ToolOutput = withHandoffResult(listOf(r), when (r) {
+    fun pack(route: ToolRoute.Core, r: CoreResult): ToolOutput = withHandoffResult(listOf(r), withAppAllowed(r, when (r) {
         is CoreResult.Err -> error(r.code, r.detail)
         is CoreResult.Ok -> packOk(route, r)
-    })
+    }))
+
+    /** 누른 뒤 나온 막힌 앱을 사용자가 그 자리에서 허용했으면(`app_allowed:true`) 다시 읽고 이어 가라는 고정 글을 따로 덧붙인다. */
+    private fun withAppAllowed(r: CoreResult, out: ToolOutput): ToolOutput =
+        if (r !is CoreResult.Ok || !parse(r.json).flag("app_allowed")) out
+        else ToolOutput(out.content + ToolOutput.textBlock(Texts.APP_ALLOWED), out.isError, out.quiet)
 
     /**
      * 넘겨주기 "한 번 전달"(H-FR-010): 안전 코어가 정상 결과에 `handoff_result:"done"`을 실었으면 **어느 포장 경로든**(표식으로 바뀐 안내·스크린샷·외부 글 머리말 안쪽)

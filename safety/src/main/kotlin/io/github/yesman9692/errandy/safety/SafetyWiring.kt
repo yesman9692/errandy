@@ -34,6 +34,7 @@ object SafetyWiring {
         val engine = PolicyRuntime.engine
         engine.blockList.onChanged = { why -> io.github.yesman9692.errandy.safety.tools.screen.BlockedLabels.invalidate(); engine.onAllowListChanged(why) }
         engine.appLabel = { io.github.yesman9692.errandy.safety.policy.InstalledApps.labelOf(app, it) }
+        engine.appWindows = { io.github.yesman9692.errandy.safety.access.AgentAccessibilityService.instance?.quickWindowPackages()?.filter { it.second }?.mapNotNull { it.first } }
         engine.probe = AccessibilityScreenProbe
         AccessibilityScreenProbe.deviceLocked = { isDeviceLocked(app) }
 
