@@ -16,6 +16,10 @@ import io.github.yesman9692.errandy.safety.tools.ShadeRules
 import io.github.yesman9692.errandy.safety.tools.ShadeWait
 import io.github.yesman9692.errandy.safety.tools.ShadeWaiter
 
+/** 알림창만 닫는다. 안드로이드 12 이상은 알림창 닫기 동작, 11은 뒤로 가기(알림창이 열려 있으면 알림창이 받는다). */
+internal fun closeShade(svc: AgentAccessibilityService): Boolean =
+    svc.global(if (Build.VERSION.SDK_INT >= 31) AccessibilityService.GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE else AccessibilityService.GLOBAL_ACTION_BACK)
+
 /**
  * 알림창 기다림의 안드로이드 쪽 바깥 세계(alpha.5 10번). 기다리는 동안은 **창 목록(모양·패키지)만** 본다 - 화면 글·노드 글·사진은 읽지 않는다(Scene의 보호 화면 판정을 쓰지 않는다).
  * 걷힌 뒤의 판정은 Dispatcher가 같은 명령을 preflight부터 다시 실행하면서 새 장면으로 한다.
@@ -55,6 +59,7 @@ class AndroidShadeEnv(private val engine: PolicyEngine) : ShadeEnv {
 
     override fun showWait() { AgentAccessibilityService.instance?.let { WorkSession.shadeWaitBegin(it.appString(R.string.safety_overlay_shade_wait)) } }
     override fun showClosing() { AgentAccessibilityService.instance?.let { WorkSession.shadeWaitText(it.appString(R.string.safety_overlay_shade_closing)) } }
+    override fun showStill() { AgentAccessibilityService.instance?.let { WorkSession.shadeWaitText(it.appString(R.string.safety_overlay_shade_still)) } }
     override fun finished() { WorkSession.shadeWaitEnd() }
 
     /** API 31 이상 ∧ 잠금 아님 ∧ 지금 앞에 차단·모르는 앱 창이 없음 ∧ 폰 전체 60초에 1회. 앞의 조건을 먼저 보고 마지막에만 한도를 센다. */

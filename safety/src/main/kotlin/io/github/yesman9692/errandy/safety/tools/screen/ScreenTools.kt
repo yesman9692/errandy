@@ -1206,9 +1206,19 @@ class GlobalTool : ScreenTool("phone_global", operating = true) {
         val scene = c.scene()
         val sum = c.texts.get(mapOf("back" to R.string.safety_sum_global_back, "home" to R.string.safety_sum_global_home, "recents" to R.string.safety_sum_global_recents, "notifications" to R.string.safety_sum_global_notifications).getValue(which))
         WorkSession.note(sum)
-        c.authorize(Auth(ScreenAction.GLOBAL, name, scene, scene.primaryPackage, sum, label = which, globalName = which))
+        val shade = io.github.yesman9692.errandy.safety.tools.ShadeWait
+        val back = BackRules.decide(which, resumed = c.policy.shadeResumeKey() != null, shadeBlocks = noticeHides(scene, c.notices) || scene.systemUiCovering,
+            panelOpen = scene.noticePanelOpen, openedByClaude = shade.claudeOpenedStillOpen(android.os.SystemClock.elapsedRealtime()))
+        // 사용자가 연 알림창이 걷힐 때까지 기다린 뒤로: 알림창을 닫으려던 것이라 아래 앱에서 한 번 더 누르지 않는다
+        if (back == BackRules.Act.SKIP) { c.guard(); c.policy.clearShadeResume(); return JSONObject().put("done", true) }
+        c.authorize(Auth(ScreenAction.GLOBAL, name, scene, scene.primaryPackage, sum, label = which, globalName = which).also { it.closesShade = back == BackRules.Act.CLOSE_SHADE })
         c.guard()
         c.dispatched = true
+        if (back == BackRules.Act.CLOSE_SHADE) {
+            if (!closeShade(c.svc)) throw ToolException(ErrorCode.ACTION_FAILED)
+            for (i in 0 until SHADE_CLOSE_LOOKS) { c.sleepSettle(); if (!c.scene().noticePanelOpen) { shade.noteClosed(); break } }
+            return JSONObject().put("done", true)
+        }
         if (!c.svc.global(id)) throw ToolException(ErrorCode.ACTION_FAILED)
         if (which == "notifications") io.github.yesman9692.errandy.safety.tools.ShadeWait.noteOpenedByClaude(android.os.SystemClock.elapsedRealtime()) // Claude가 연 알림창은 기다리지도 닫지도 않는다(10번)
         // 0.2.7 H-4: 최근 앱을 열면 홈·다른 앱으로 바뀔 때까지 최근 앱 화면(보호 화면)으로 추적한다. 홈 동작은 추적을 푼다.
@@ -1216,6 +1226,25 @@ class GlobalTool : ScreenTool("phone_global", operating = true) {
         if (which == "home") { Recents.state.clear(); c.skipPostCheck = true }
         c.sleepSettle()
         return JSONObject().put("done", true)
+    }
+}
+
+/** 알림창 닫기를 보낸 뒤 걷혔는지 보는 횟수(한 번에 150ms). */
+private const val SHADE_CLOSE_LOOKS = 7
+
+/** `back`이 알림창 앞에서 할 일(순수 함수). */
+internal object BackRules {
+    enum class Act { PRESS, CLOSE_SHADE, SKIP }
+
+    /**
+     * @param resumed 알림창을 기다린 뒤 다시 실행한 것인가. @param shadeBlocks 알림창·시스템 창이 아직 막고 있나(그러면 관문이 거부한다).
+     * @param panelOpen 알림창이 보이나. @param openedByClaude Claude가 연 알림창이 아직 닫힌 적 없나.
+     */
+    fun decide(which: String, resumed: Boolean, shadeBlocks: Boolean, panelOpen: Boolean, openedByClaude: Boolean): Act = when {
+        which != "back" -> Act.PRESS
+        resumed && !shadeBlocks -> Act.SKIP
+        panelOpen && openedByClaude -> Act.CLOSE_SHADE
+        else -> Act.PRESS
     }
 }
 

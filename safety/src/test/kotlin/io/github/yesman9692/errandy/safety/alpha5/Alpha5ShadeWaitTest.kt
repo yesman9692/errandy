@@ -51,7 +51,7 @@ class Alpha5ShadeWaitTest {
     // ───────── 가짜 바깥 세계 ─────────
     private class FakeShade(var blockedUntil: Long? = null) : ShadeEnv {
         var t = 0L
-        var waitShown = 0; var closingShown = 0; var dismissCalls = 0; var finishedCalls = 0; var stillCalls = 0
+        var waitShown = 0; var closingShown = 0; var stillShown = 0; var dismissCalls = 0; var finishedCalls = 0; var stillCalls = 0
         var waitAt = -1L; var closingAt = -1L; var dismissAt = -1L
         var canDismiss = true; var dismissClears = true; var cleared = false
         var interruptAt: Long? = null; var interruptKind = ShadeWaiter.Interrupt.STOPPED
@@ -67,6 +67,7 @@ class Alpha5ShadeWaitTest {
         override fun interrupted() = interruptAt?.takeIf { t >= it }?.let { interruptKind }
         override fun showWait() { waitShown++; waitAt = t }
         override fun showClosing() { closingShown++; closingAt = t }
+        override fun showStill() { stillShown++ }
         override fun takeDismiss() = canDismiss
         override fun dismiss(): Boolean { dismissCalls++; dismissAt = t; if (dismissClears) cleared = true; return true }
         override fun finished() { finishedCalls++ }
@@ -91,16 +92,16 @@ class Alpha5ShadeWaitTest {
         assertTrue("닫기는 시작 8초(±0.3초) 뒤 정확히 1번: ${f.dismissAt}", f.dismissAt in 7_700..8_300)
     }
 
-    @Test fun `닫기를 못 하는 환경(API 30·60초 한도·잠금)이면 닫지 않고 8초 뒤 StillBlocked`() {
+    @Test fun `닫기를 못 하는 환경(API 30·60초 한도·잠금)이면 닫지 않고 30초까지 지켜본 뒤 StillBlocked`() {
         val f = FakeShade(blockedUntil = null).apply { canDismiss = false }
         assertEquals(ShadeWaiter.Outcome.StillBlocked, ShadeWaiter(f).run())
-        assertEquals(0, f.dismissCalls); assertTrue(f.t >= 8_000)
+        assertEquals(0, f.dismissCalls); assertEquals(1, f.stillShown); assertTrue("30초: ${f.t}", f.t in 30_000..30_500)
     }
 
     @Test fun `닫아도 그대로면 StillBlocked - 닫기는 한 번뿐`() {
         val f = FakeShade(blockedUntil = null).apply { dismissClears = false }
         assertEquals(ShadeWaiter.Outcome.StillBlocked, ShadeWaiter(f).run())
-        assertEquals(1, f.dismissCalls)
+        assertEquals(1, f.dismissCalls); assertEquals(1, f.stillShown); assertTrue(f.t in 30_000..30_500)
     }
 
     @Test fun `기다리는 중 정지·일시정지는 500ms 안에 끝나고 닫기는 보내지 않는다`() {
@@ -298,6 +299,64 @@ class Alpha5ShadeWaitTest {
         assertEquals(0, r2.fake.dismissCalls)
         assertEquals("거부는 이때만 기록·막힘 표시", listOf(ErrorCodes.DENIED_BY_POLICY), r2.blockedCodes)
         val lb = r2.e.engine.lastBlockJson()!!; assertEquals("notice_panel", lb.getString("reason"))
+    }
+
+    // ───────── 30초까지 기다리기(N1·N3·N4) ─────────
+    @Test fun `N1 닫기 한도에 걸려도 20초에 알림창을 올리면 같은 명령이 이어진다`() {
+        val r = Rig(clearAt = 20_000).also { it.fake.canDismiss = false }
+        val res = r.send()
+        assertTrue(res.toString(), res.getBoolean("ok")); assertEquals(2, r.tool.runs); assertEquals(1, r.tool.done)
+        assertEquals(0, r.fake.dismissCalls); assertEquals("올려 달라는 글 한 번", 1, r.fake.stillShown)
+        assertTrue("걷히면 곧 이어진다: ${r.fake.t}", r.fake.t in 20_000..20_250)
+        assertTrue(r.blockedCodes.isEmpty())
+    }
+
+    @Test fun `N1 닫아 봤는데 안 걷혔어도 그 뒤에 걷히면 이어진다 - 닫기는 한 번뿐`() {
+        val r = Rig(clearAt = 15_000).also { it.fake.dismissClears = false }
+        val res = r.send()
+        assertTrue(res.toString(), res.getBoolean("ok")); assertEquals(1, r.fake.dismissCalls); assertEquals(1, r.fake.stillShown)
+    }
+
+    @Test fun `N1 닫기로 걷히면 올려 달라는 글은 나오지 않는다`() {
+        val f = FakeShade(blockedUntil = null)
+        assertEquals(ShadeWaiter.Outcome.Cleared, ShadeWaiter(f).run()); assertEquals(0, f.stillShown); assertTrue(f.t < 9_000)
+    }
+
+    @Test fun `N3 닫지 못하고 더 기다리는 중에도 정지·일시정지가 바로 먹는다`() {
+        for (kind in ShadeWaiter.Interrupt.values()) {
+            val f = FakeShade(blockedUntil = null).apply { canDismiss = false; interruptAt = 20_000; interruptKind = kind }
+            assertEquals(ShadeWaiter.Outcome.Interrupted(kind), ShadeWaiter(f).run())
+            assertTrue("${f.t}", f.t in 20_000..20_250); assertEquals(1, f.finishedCalls)
+        }
+        val r = Rig(clearAt = null).also { it.fake.canDismiss = false; it.fake.interruptAt = 20_000 }
+        r.fake.onSleep = { t -> if (t >= 20_000) r.e.engine.stopNow() }
+        assertEquals(ErrorCodes.STOPPED_BY_USER, r.send().getString("error")); assertEquals(1, r.tool.runs)
+    }
+
+    @Test fun `N4 더 기다리는 사이 아래 화면이 바뀌면 누르지 않고 stale_screen`() {
+        val r = Rig(clearAt = 20_000).also { it.fake.canDismiss = false }
+        r.fake.onSleep = { t -> if (t >= 15_000) r.fake.key = ShadeSceneKey(setOf("com.q.shop"), setOf(22), 22) }
+        assertStaleWithoutSecondRun(r, r.send())
+    }
+
+    // ───────── 뒤로 가기 ─────────
+    private fun back(scene: SceneFacts, closes: Boolean): Throwable? = try {
+        val a = Auth(ScreenAction.GLOBAL, "phone_global", scene, scene.primaryPackage, "x", label = "back", globalName = "back").also { it.closesShade = closes }
+        runSuspend { authorizeWithShade(Spy(Env().engine), a, FakeNotice(true), {}, TestTexts.ko, no, { }) { scene } }; null
+    } catch (t: Throwable) { t }
+
+    @Test fun `N2 Claude가 연 알림창을 닫는 뒤로는 관문을 지난다 - 다른 것이 막고 있으면 그대로 거부`() {
+        assertNull(back(FakeScene(noticePanelOpen = true), closes = true))
+        assertNull(back(FakeScene(protectedHit = true, systemUiCovering = true, noticePanelOpen = true), closes = true))
+        assertEquals("reason=notice_panel", (back(FakeScene(noticePanelOpen = true), closes = false) as ToolException).message)
+        assertEquals("reason=blocked_app", (back(FakeScene(visiblePackages = listOf("com.kbstar.kbbank"), noticePanelOpen = true), closes = true) as ToolException).message)
+        assertEquals("reason=unknown_window", (back(FakeScene(unknownApp = true, noticePanelOpen = true), closes = true) as ToolException).message)
+        assertTrue(back(FakeScene(protectedHit = true, noticePanelOpen = true), closes = true) is ToolException)
+    }
+
+    @Test fun `Claude가 연 알림창을 닫으면 표시가 지워져 다음 알림창은 다시 기다린다`() {
+        ShadeWait.noteOpenedByClaude(1_000); assertTrue(ShadeWait.claudeOpenedStillOpen(2_000)); assertFalse(ShadeWait.canWait(true, false, 2_000))
+        ShadeWait.noteClosed(); assertFalse(ShadeWait.claudeOpenedStillOpen(2_000)); assertTrue(ShadeWait.canWait(true, false, 2_000))
     }
 
     @Test fun `AC-005 e2e - 기다리는 중 정지를 누르면 stopped_by_user로 끝나고 다시 실행하지 않는다`() {

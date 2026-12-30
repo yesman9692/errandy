@@ -1,5 +1,10 @@
 package io.github.yesman9692.errandy.safety.tools.screen
 
+import android.os.Looper
+import android.view.accessibility.AccessibilityWindowInfo
+import io.github.yesman9692.errandy.safety.access.AgentAccessibilityService
+import io.github.yesman9692.errandy.safety.access.Win
+
 /**
  * 시스템 보호 화면(5.4 1b) 판별 — 자기 앱, 권한 요청·설치 관리자·생체인증 창, 설정의 접근성·기기 관리·앱 설치·개발자 옵션.
  * 정책 관문이 같은 판정을 하더라도 접근성 쪽에서 한 번 더 막는다(이중 방어). 목록에서 뺄 수 없다.
@@ -127,6 +132,7 @@ object SystemProtection {
  *     후보는 [CANDIDATE_MS]만 유지한다(홈 이벤트가 클래스를 안 줘서 잘못 걸려도 오래 막히지 않게).
  * 풀리는 때: 다른 앱 패키지의 창 전환(유예 [GRACE_MS] 뒤), 홈 동작([clear]), 시간 제한. 확정 상태는 런처 이벤트로 풀지 않는다(런처 이벤트는 최근 앱 화면 자체의 것일 수 있다).
  * 후보 상태는 홈 클래스 런처 이벤트로도 풀린다. 사람이 직접 최근 앱을 연 경우는 기존 클래스 판정이 따로 잡는다.
+ * 신호를 놓쳐도 풀리게: 표시를 믿기 전에 지금 창을 본다([activeNow]). 유예 안에 앱으로 돌아왔거나 이미 앞에 있던 앱은 새 신호를 내지 않아, 신호만 보면 최대 5분 남는다.
  */
 class RecentsState(private val clock: () -> Long = { System.currentTimeMillis() }) {
     companion object {
@@ -135,6 +141,8 @@ class RecentsState(private val clock: () -> Long = { System.currentTimeMillis() 
         const val MAX_MS = 5 * 60_000L
         const val CANDIDATE_MS = 30_000L
         const val APP_TO_LAUNCHER_MS = 3_000L
+        /** 앱이 앞에 있는지 두 번 볼 때의 간격(최근 앱으로 드나드는 움직임 중에 잘못 풀지 않게). */
+        const val LOOK_GAP_MS = 300L
         /** 상태를 알리려고 창 목록에 끼워 넣는 클래스 표식(정책 쪽이 보호 화면으로 읽는다) */
         const val TRACKED_CLASS = "RecentsActivity(tracked)"
 
@@ -150,15 +158,27 @@ class RecentsState(private val clock: () -> Long = { System.currentTimeMillis() 
             val simple = cls.substringAfterLast('.').substringBefore('$')
             return simple.equals("Launcher", true) || simple.endsWith("LauncherActivity", true) || simple.endsWith("HomeActivity", true) || simple.equals("Home", true)
         }
+
+        /** 지금 창 목록이 "앱이 앞에 있다"인가: 어느 앱인지 아는 활성 앱 창이 있고(런처·시스템 UI·Errandy 아님) 가장자리 조각이 아닌 런처 창이 하나도 없다. */
+        fun appInFront(wins: List<FrontLook>): Boolean {
+            fun norm(p: String?) = p?.trim()?.lowercase()
+            if (wins.any { !it.sliver && norm(it.pkg) in SystemProtection.LAUNCHER_PACKAGES }) return false
+            return wins.any { w ->
+                val p = norm(w.pkg)
+                w.isApp && w.active && !w.sliver && !p.isNullOrEmpty() && p != SystemProtection.SYSTEM_UI_PACKAGE && p != SystemProtection.OWN_PACKAGE.lowercase()
+            }
+        }
     }
     @Volatile private var armedAt = 0L
     @Volatile private var candidate = false
     /** 클래스로 확정한 상태(도구가 연 것이 아님): 홈 클래스 이벤트로 풀린다. */
     @Volatile private var byClass = false
     @Volatile private var lastAppAt = 0L
+    /** 최근 앱 요청·런처 신호가 올 때마다 는다. 두 번 보는 사이에 달라졌으면 풀지 않는다. */
+    @Volatile private var launcherSeq = 0
 
-    fun onRecentsRequested() { armedAt = clock(); candidate = false; byClass = false }
-    fun clear() { armedAt = 0L; candidate = false; byClass = false; lastAppAt = 0L }
+    @Synchronized fun onRecentsRequested() { armedAt = clock(); candidate = false; byClass = false; launcherSeq++ }
+    @Synchronized fun clear() { armedAt = 0L; candidate = false; byClass = false; lastAppAt = 0L }
 
     fun active(): Boolean {
         val a = armedAt
@@ -167,13 +187,35 @@ class RecentsState(private val clock: () -> Long = { System.currentTimeMillis() 
         return true
     }
 
+    /**
+     * [active]를 믿기 전에 지금 창을 본다: 앱이 앞에 있는 것이 [LOOK_GAP_MS] 간격으로 두 번 이어서 맞으면 표시를 풀고 false.
+     * [first]는 부르는 쪽이 이미 읽어 판정에 쓰는 창 목록이다(그 목록에 런처 창이 있으면 풀지 않는다). [again]은 새로 읽은 목록(못 읽으면 null = 그대로 막음).
+     * [mayWait]가 false(메인 스레드)면 기다리지 않고 막힌 채로 둔다.
+     */
+    fun activeNow(first: List<FrontLook>, mayWait: Boolean, sleep: (Long) -> Unit, again: () -> List<FrontLook>?): Boolean {
+        if (!active()) return false
+        val seq = launcherSeq
+        if (!mayWait || !appInFront(first)) return true
+        sleep(LOOK_GAP_MS)
+        val second = again() ?: return active()
+        if (appInFront(second)) release(seq)
+        return active()
+    }
+
+    @Synchronized private fun release(seq: Int) {
+        if (seq != launcherSeq) return
+        clear()
+        lastAppAt = clock() // 앱이 앞에 있었다: 이어서 런처가 오면 지금처럼 후보로 본다
+    }
+
     /** 창 전환 이벤트. */
-    fun onWindowEvent(pkg: String?, cls: String?) {
+    @Synchronized fun onWindowEvent(pkg: String?, cls: String?) {
         if (pkg == null) return
         val p = pkg.trim().lowercase()
         if (p == SystemProtection.SYSTEM_UI_PACKAGE || p == SystemProtection.OWN_PACKAGE) return
         val now = clock()
         if (p in SystemProtection.LAUNCHER_PACKAGES) {
+            launcherSeq++
             if (armedAt != 0L) {
                 if ((candidate || byClass) && isHomeClass(cls)) clear() // 후보·클래스 확정은 홈 클래스가 확인되면 푼다
                 return
@@ -189,9 +231,21 @@ class RecentsState(private val clock: () -> Long = { System.currentTimeMillis() 
     }
 }
 
+/** 최근 앱 표시를 풀지 볼 때 쓰는 창 하나의 모양(안드로이드 클래스 없음). [isApp] = 앱 유형 창, [sliver] = 가장자리 조각. */
+data class FrontLook(val pkg: String?, val isApp: Boolean, val active: Boolean, val sliver: Boolean)
+
 /** 프로세스 하나에 하나뿐인 최근 앱 상태. */
 object Recents {
     val state = RecentsState()
+
+    private fun looks(wins: List<Win>) = wins.map { FrontLook(it.pkg, it.type == AccessibilityWindowInfo.TYPE_APPLICATION, it.active, it.sliver) }
+
+    /** 최근 앱 화면으로 봐야 하나. [wins]는 부르는 쪽이 판정에 쓰는 바로 그 창 목록(조각 포함해도 된다). */
+    fun showing(svc: AgentAccessibilityService, wins: List<Win>): Boolean {
+        if (!state.active()) return false
+        val mayWait = Looper.myLooper() != Looper.getMainLooper()
+        return state.activeNow(looks(wins), mayWait, { Thread.sleep(it) }) { svc.readWindowsOrNull()?.let(::looks) }
+    }
 }
 
 

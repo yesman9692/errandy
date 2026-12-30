@@ -29,5 +29,6 @@
     <string name="safety_overlay_plan_ended">Plan approval ended</string>
     <string name="safety_overlay_shade_wait">Continuing once the shade closes</string>
     <string name="safety_overlay_shade_closing">Closing the shade to continue</string>
+    <string name="safety_overlay_shade_still">Swipe the shade up and I\'ll continue</string>
     <string name="safety_overlay_devopts">Dev options on: bank app may refuse</string>
 </resources>

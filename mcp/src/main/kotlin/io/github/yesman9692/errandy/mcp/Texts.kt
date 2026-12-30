@@ -149,7 +149,7 @@ internal object Texts {
 
     /** `denied_by_policy`·`hidden_screen`의 `reason` 값 -> 다음에 할 일(alpha.5 11번). [io.github.yesman9692.errandy.contracts.DenyCauses.ALL]의 모든 값에 있어야 한다(시험이 확인). */
     val CAUSE_HELP: Map<String, String> = mapOf(
-        D.NOTICE_PANEL to "The notification shade or a large banner is open, and the phone waited but it did not close. Ask the user to close it, then call again. If you opened it yourself, use phone_notifications instead.",
+        D.NOTICE_PANEL to "The notification shade or a large banner is open. The phone waited about 30 seconds and it is still there. If you opened it, call phone_navigate back to close it. Otherwise ask the user to close it, then call again.",
         D.SYSTEM_UI_COVERING to "A system window (notification shade, fingerprint prompt, dialog) covers the screen. Call again once in a few seconds; if it stays and it is the app's fingerprint or PIN check, use phone_handoff reason=auth, otherwise reason=protected_screen.",
         D.PROTECTED_SCREEN to "This is a protected screen: Errandy can neither read nor tap it. Going home or opening another app works; if the user must do it, use phone_handoff reason=protected_screen.",
         D.BLOCKED_APP to "An app Errandy may not use is on the screen. Do not try another way." + ASK_APP,

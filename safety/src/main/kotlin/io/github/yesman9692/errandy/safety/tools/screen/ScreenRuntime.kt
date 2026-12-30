@@ -253,8 +253,11 @@ class Scene(val svc: AgentAccessibilityService, val wins: List<Win>, private val
     /** 시스템 보호 화면(5.4 1b)이 보이는가 */
     /** 최근 앱 화면인가: phone_global("recents") 뒤 추적 상태(0.2.7 H-4) 또는 클래스 판정. 이 화면에서는 홈과 뒤로만 된다. */
     override val recentsScreen: Boolean by lazy {
-        Recents.state.active() || shapeRecents || appWins.any { SystemProtection.isRecentsScreen(it.pkg, AgentAccessibilityService.lastClassOf(it.pkg)) }
+        recentsTracked || shapeRecents || appWins.any { SystemProtection.isRecentsScreen(it.pkg, AgentAccessibilityService.lastClassOf(it.pkg)) }
     }
+
+    /** 최근 앱 추적 표시. 이 장면의 창 목록으로 앱이 앞에 있는 것이 확인되면 푼다([Recents.showing]). */
+    private val recentsTracked: Boolean by lazy { Recents.showing(svc, wins) }
 
     /**
      * 런처 창의 노드 모양이 최근 앱 화면 같은가(0.2.9 M-17, 보수적). 매 호출마다 훑지 않게 같은 창은 짧게 기억한다.
@@ -279,7 +282,7 @@ class Scene(val svc: AgentAccessibilityService, val wins: List<Win>, private val
 
     /** 보호 화면 판정이 걸린 갈래 이름(폰 로컬 기록 전용 - PC로 가는 응답에는 없다, alpha.5 FR-015). 걸리지 않았으면 null. 첫 번째로 걸린 갈래 하나. */
     override val protectedBranch: String? by lazy {
-        if (Recents.state.active()) return@lazy "recents_track"
+        if (recentsTracked) return@lazy "recents_track"
         if (shapeRecents) return@lazy "launcher_shape"
         if (ownFlag) return@lazy "own_flag"
         val extra = setOf(svc.getString(io.github.yesman9692.errandy.safety.R.string.a_a11y_label).lowercase())
@@ -385,6 +388,8 @@ class Auth(
     var composeRead: (() -> SendText)? = null
     /** 돈 창에서 [지문으로 …]을 누른 순간, 누를 요소가 아직 같은 요소인가. 모르면 null(같다고 본다). */
     var pressStillSame: (() -> Boolean)? = null
+    /** Claude가 연 알림창만 닫는 `back`이다(아래 앱은 뒤로 가지 않는다). 알림창 때문에 막힌 화면에서도 된다. */
+    var closesShade: Boolean = false
 
     /** 좌표로 나가는 동작(좌표 탭·밀기·방향 스크롤·글자 입력·뒤로)은 알림창 기다림 뒤 같은 화면인지 창 지문까지 본다(리뷰 H-1). 번호 누르기는 낡은 번호표 검사(verifyHandle)가 따로 있다. */
     val needsSceneFingerprint: Boolean get() = when (action) {
@@ -709,15 +714,17 @@ suspend fun authorizeWithHook(
     shade: ShadeGate? = null, onHidden: ((String) -> Unit)? = null,
 ): Boolean {
     val isHome = a.action == ScreenAction.GLOBAL && a.globalName == "home"
-    // 0.2.5: 가려진·보호·모르는 화면에서도 홈과 앱 열기는 된다. 둘 다 그 화면을 읽지도 조작하지도 않고 빠져나가거나 다른 앱을 띄울 뿐이다.
-    // 열려는 앱이 차단·보호 앱이면 아래 정책 관문(check)과 도구의 앱 찾기가 그대로 막는다.
-    // 0.2.7 H-4: 최근 앱 화면에서는 뒤로도 나가는 동작이다(최근 앱 화면을 닫는다)
-    val leaving = isHome || a.action == ScreenAction.OPEN_APP || (a.action == ScreenAction.GLOBAL && a.globalName == "back" && a.scene.recentsScreen)
     if (a.action in ENTRANCE_ACTIONS && SystemProtection.isDevEntrance(a.pkg, a.label)) throw deniedBy(DenyCauses.HUMAN_ONLY) // M-16 ②
     val unknown = a.scene.unknownApp
     val visibleBlocked = a.scene.visiblePackages.any { policy.isBlockedPackage(it) }
     val noticeBlocks = noticeHides(a.scene, notices)
     val blocked = unknown || visibleBlocked || noticeBlocks
+    // Claude가 연 알림창을 닫는 뒤로: 막는 것이 알림창뿐일 때만 나가는 동작으로 본다(차단 앱·모르는 창·다른 보호 화면은 그대로 막는다)
+    val closingShade = a.closesShade && !unknown && !visibleBlocked && !a.scene.protectedHitExceptSystemUi
+    // 0.2.5: 가려진·보호·모르는 화면에서도 홈과 앱 열기는 된다. 둘 다 그 화면을 읽지도 조작하지도 않고 빠져나가거나 다른 앱을 띄울 뿐이다.
+    // 열려는 앱이 차단·보호 앱이면 아래 정책 관문(check)과 도구의 앱 찾기가 그대로 막는다.
+    // 0.2.7 H-4: 최근 앱 화면에서는 뒤로도 나가는 동작이다(최근 앱 화면을 닫는다)
+    val leaving = isHome || a.action == ScreenAction.OPEN_APP || closingShade || (a.action == ScreenAction.GLOBAL && a.globalName == "back" && a.scene.recentsScreen)
     // 10번: 알림창(알림 노출 또는 시스템 UI 덮음) 때문에만 막혔고 아직 동작을 보내지 않았다면 거부하지 않고 기다린다. 기록(차단 화면)·K19·막힘 표시보다 먼저 던진다.
     if (!leaving && shade != null && (noticeBlocks || a.scene.systemUiCovering) &&
         io.github.yesman9692.errandy.safety.tools.ShadeRules.shadeOnly(unknown, visibleBlocked, noticeBlocks, a.scene.systemUiCovering, a.scene.protectedHitExceptSystemUi) &&

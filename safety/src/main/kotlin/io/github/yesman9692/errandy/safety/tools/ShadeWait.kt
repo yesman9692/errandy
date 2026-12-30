@@ -69,8 +69,10 @@ object ShadeWait {
     const val POLL_MS = 250L
     /** 이만큼 기다려도 그대로면 작은 창이 "알림창을 닫고 계속할게요"로 바뀐다. */
     const val NOTICE_AFTER_MS = 3_000L
-    /** 안내 뒤 5초 더(합계 8초) 기다려도 그대로면 알림창을 한 번 접는다. */
-    const val TOTAL_MS = 8_000L
+    /** 안내 뒤 5초 더(합계 8초) 기다려도 그대로면 알림창을 한 번 접어 본다. */
+    const val DISMISS_AT_MS = 8_000L
+    /** 접지 못했거나 접어도 그대로면 여기까지 더 지켜본다. 40초에 표 번호로 바뀌기 전에 한 번에 끝나는 길이다. */
+    const val TOTAL_MS = 30_000L
     const val AFTER_DISMISS_MS = 500L
     /** 알림창 닫기는 폰 전체로 이 시간에 한 번까지. */
     const val DISMISS_LIMIT_MS = 60_000L
@@ -91,6 +93,9 @@ object ShadeWait {
 
     /** Claude가 알림창을 열었다(GlobalTool notifications 성공). */
     fun noteOpenedByClaude(nowMs: Long) = synchronized(lock) { openedAt = nowMs; closedSinceOpen = false }
+
+    /** Claude가 연 알림창을 닫았다: "Claude가 열었다" 표시를 지운다. */
+    fun noteClosed() = synchronized(lock) { openedAt = null; closedSinceOpen = false }
 
     /** 장면을 읽을 때마다 알림창이 보이는지 알린다. Claude가 연 알림창이 한 번이라도 닫혔으면 그 예외는 풀린다. */
     fun observe(panelOpen: Boolean, nowMs: Long) = synchronized(lock) {
@@ -139,9 +144,10 @@ interface ShadeEnv {
     fun sceneKey(): ShadeSceneKey? = null
     /** 정지 또는 일시정지가 눌렸나. 없으면 null. */
     fun interrupted(): ShadeWaiter.Interrupt?
-    /** 작은 창 문구: 기다림 시작 / 3초 뒤. */
+    /** 작은 창 문구: 기다림 시작 / 3초 뒤 / 닫지 못했을 때. */
     fun showWait()
     fun showClosing()
+    fun showStill()
     /** 알림창을 닫아도 되나(API 31 이상 ∧ 폰 전체 60초에 1회 ∧ 잠금 아님 ∧ 지금 앞에 차단·모르는 앱 창 없음). 되면 한도를 센다. */
     fun takeDismiss(): Boolean
     fun dismiss(): Boolean
@@ -167,23 +173,24 @@ class ShadeWaiter(private val env: ShadeEnv) {
             val t0 = env.now()
             env.showWait()
             var noticeShown = false
+            var dismissTried = false
             while (true) {
                 env.interrupted()?.let { return Outcome.Interrupted(it) }
                 if (!env.stillBlocked()) return if (sameScene(startKey)) Outcome.Cleared else Outcome.SceneChanged
                 val el = env.now() - t0
                 if (el >= ShadeWait.NOTICE_AFTER_MS && !noticeShown) { env.showClosing(); noticeShown = true }
-                if (el >= ShadeWait.TOTAL_MS) break
-                env.sleep(minOf(ShadeWait.POLL_MS, ShadeWait.TOTAL_MS - el))
+                if (el >= ShadeWait.TOTAL_MS) return Outcome.StillBlocked
+                if (el >= ShadeWait.DISMISS_AT_MS && !dismissTried) {
+                    // 8초를 기다렸는데도 그대로: 알림창을 한 번만 접어 본다(사용자가 알림을 보는 중일 수 있어 바로 닫지 않았다)
+                    dismissTried = true
+                    if (!sameScene(startKey)) return Outcome.SceneChanged // 사용자가 그사이 다른 앱으로 옮겼으면 알림창을 닫지 않는다
+                    if (env.takeDismiss()) { env.dismiss(); env.sleep(ShadeWait.AFTER_DISMISS_MS) }
+                    env.interrupted()?.let { return Outcome.Interrupted(it) }
+                    if (env.stillBlocked()) env.showStill() // 닫지 못했다: 올려 달라고 하고 30초까지 더 지켜본다
+                    continue
+                }
+                env.sleep(minOf(ShadeWait.POLL_MS, (if (dismissTried) ShadeWait.TOTAL_MS else ShadeWait.DISMISS_AT_MS) - el))
             }
-            // 8초를 기다렸는데도 그대로: 알림창을 한 번만 접는다(사용자가 알림을 보는 중일 수 있어 바로 닫지 않았다)
-            env.interrupted()?.let { return Outcome.Interrupted(it) }
-            if (!sameScene(startKey)) return Outcome.SceneChanged // 사용자가 그사이 다른 앱으로 옮겼으면 알림창을 닫지 않는다
-            if (!env.takeDismiss()) return Outcome.StillBlocked
-            env.dismiss()
-            env.sleep(ShadeWait.AFTER_DISMISS_MS)
-            env.interrupted()?.let { return Outcome.Interrupted(it) }
-            if (!sameScene(startKey)) return Outcome.SceneChanged
-            return if (!env.stillBlocked()) Outcome.Cleared else Outcome.StillBlocked
         } finally {
             env.finished()
         }
