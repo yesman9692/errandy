@@ -63,7 +63,7 @@ class TextsTest {
     /** 접근성 동의 글에 읽는 것·가는 곳·안 읽는 것·저장이 있다(M-5). */
     @Test fun consentSaysWhatIsReadWhereItGoesAndWhatIsNot() {
         val t = Consent.plainText(T)
-        for (part in listOf("화면에 보이는 글", "알림", "연결 통로", "Claude", "비밀번호 칸", "허용하지 않은 앱 화면은 가려서 보냅니다", "따로 두지 않아요")) {
+        for (part in listOf("화면에 보이는 글", "알림", "연결 통로", "Claude", "비밀번호 칸", "허용하지 않은 앱도 이름은 알려 줘요. 은행 앱도 같아요", "이런 앱의 화면은 보내지 않고 이름만 알려요", "따로 두지 않아요")) {
             assertTrue(part, t.contains(part))
         }
         assertEquals("동의하고 설정 열기", Consent.button(T))
