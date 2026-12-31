@@ -3,6 +3,7 @@ package io.github.yesman9692.errandy.safety.core
 import io.github.yesman9692.errandy.contracts.MoneyValue
 import io.github.yesman9692.errandy.contracts.ActivityEntry
 import io.github.yesman9692.errandy.contracts.ActivityLog
+import io.github.yesman9692.errandy.contracts.BlockedInfo
 import io.github.yesman9692.errandy.contracts.ClientId
 import io.github.yesman9692.errandy.contracts.CoreCall
 import io.github.yesman9692.errandy.contracts.CoreResult
@@ -199,6 +200,7 @@ class SafetyCoreImpl(
         } catch (_: Exception) { false }
         /** 작업 기록의 결과 글자. 설정에서 꺼 둔 일로 멈춘 것은 따로 보인다(기획 7.7). */
         internal fun outcomeOf(res: CoreResult): String = when (res) { is CoreResult.Ok -> if (isMarkerOnly(res)) "ok_marker" else "ok"; is CoreResult.Err -> if (res.code == ErrorCodes.DENIED_BY_POLICY && res.detail == DenyCauses.detail(DenyCauses.TURNED_OFF)) DenyCauses.TURNED_OFF else res.code }
+        private fun names(a: org.json.JSONArray?): List<String> = if (a == null) emptyList() else (0 until a.length()).map { a.optString(it) }.filter { it.isNotBlank() }
         /** 옛 응답 프레임 → 계약 결과. 순수 함수(시험 대상). */
         fun toCoreResult(command: String, frame: JSONObject): CoreResult {
             if (frame.optBoolean("ok")) {
@@ -220,7 +222,7 @@ class SafetyCoreImpl(
                 if (head in ErrorCodes.ALL) { code = head; if (detail == null) detail = raw.substring(i + 1).trim() }
             }
             if (code !in ErrorCodes.ALL) { code = ErrorCodes.INTERNAL_ERROR; detail = null } // 알 수 없는 코드는 내보내지 않는다
-            return CoreResult.Err(code, ErrorDetail.clean(detail))
+            return CoreResult.Err(code, ErrorDetail.clean(detail), names(frame.optJSONArray(BlockedInfo.APPS)), frame.optString(BlockedInfo.PRESS).takeIf { it in BlockedInfo.PRESS_VALUES })
         }
     }
 }

@@ -1,5 +1,6 @@
 package io.github.yesman9692.errandy.mcp
 
+import io.github.yesman9692.errandy.contracts.BlockedInfo
 import io.github.yesman9692.errandy.contracts.CoreResult
 import io.github.yesman9692.errandy.contracts.DenyCauses
 import io.github.yesman9692.errandy.contracts.ErrorCodes
@@ -56,10 +57,24 @@ internal class Packer(private val nonce: () -> String = ::randomNonce) {
     private val actionCommands = setOf(C.TAP, C.LONG_PRESS, C.GESTURE, C.TYPE)
     private val warnCommands = setOf(C.OPEN_APP, C.SETTINGS_REQUEST)
 
-    fun pack(route: ToolRoute.Core, r: CoreResult): ToolOutput = withHandoffResult(listOf(r), withAppAllowed(r, when (r) {
+    fun pack(route: ToolRoute.Core, r: CoreResult): ToolOutput = withAppNames(appNames(r), withHandoffResult(listOf(r), withAppAllowed(r, when (r) {
         is CoreResult.Err -> error(r.code, r.detail)
-        is CoreResult.Ok -> packOk(route, r)
-    }))
+        is CoreResult.Ok -> packOk(route, withoutAppNames(r))
+    })))
+
+    /** 막힌 앱의 이름은 앱이 스스로 붙인 외부 글이다. 어느 포장 경로든 평문에서 빼고, 외부 글 묶음 하나로 따로 덧붙인다. */
+    private fun appNames(r: CoreResult): JsonObject = when (r) {
+        is CoreResult.Err -> JsonObject(if (r.blockedApps.isEmpty()) emptyMap() else mapOf(BlockedInfo.APPS to JsonArray(r.blockedApps.map(::JsonPrimitive))))
+        is CoreResult.Ok -> JsonObject(parse(r.json).filterKeys { it in NAME_KEYS })
+    }
+
+    private fun withoutAppNames(r: CoreResult.Ok): CoreResult.Ok {
+        val o = parse(r.json)
+        return if (NAME_KEYS.none { it in o }) r else CoreResult.Ok(compact(JsonObject(o - NAME_KEYS)), r.image)
+    }
+
+    private fun withAppNames(names: JsonObject, out: ToolOutput): ToolOutput =
+        if (names.isEmpty()) out else ToolOutput(out.content + ToolOutput.textBlock(wrapExternal(names)), out.isError, out.quiet)
 
     /** 누른 뒤 나온 막힌 앱을 사용자가 그 자리에서 허용했으면(`app_allowed:true`) 다시 읽고 이어 가라는 고정 글을 따로 덧붙인다. */
     private fun withAppAllowed(r: CoreResult, out: ToolOutput): ToolOutput =
@@ -151,7 +166,7 @@ internal class Packer(private val nonce: () -> String = ::randomNonce) {
         if (marker) return read
         val w = parse(wait.json)
         return if (then.command == C.SCREENSHOT) {
-            ToolOutput(listOf(ToolOutput.textBlock("wait: " + compact(w))) + read.content, read.isError)
+            withAppNames(appNames(wait), ToolOutput(listOf(ToolOutput.textBlock("wait: " + compact(JsonObject(w - NAME_KEYS)))) + read.content, read.isError))
         } else {
             ToolOutput.text(wrapExternal(JsonObject(mapOf("wait" to w, "screen" to a))))
         }
@@ -222,6 +237,7 @@ internal class Packer(private val nonce: () -> String = ::randomNonce) {
     }
 
     companion object {
+        private val NAME_KEYS = setOf(BlockedInfo.APPS, BlockedInfo.BOUNCED_APPS)
         private val rnd = SecureRandom()
         fun randomNonce(): String = buildString { repeat(4) { append("%02x".format(rnd.nextInt(256))) } }
 

@@ -60,8 +60,25 @@ sealed interface CoreResult {
      * 고정 문장, 인자 검사 이유(어느 인자가 왜 — Claude가 보낸 값 일부를 되돌려 적을 수 있음), 권한·예외 종류 이름까지.
      * ⛔ 화면 글·알림 글·앱 이름·받는 사람 같은 폰 밖에서 온 글은 넣지 않는다(그래서 :mcp는 detail을 외부 글 머리말 없이 싣는다).
      * 옛 앱의 직행 도구는 "코드: 설명" 한 문자열로 보냈다 — 새 판은 code와 detail로 나눈다(기준 예시 파일이 그 꼴).
+     *
+     * [blockedApps]는 화면을 막은(또는 누르려던) 막힌 앱의 이름이다. 앱이 스스로 붙인 **외부 글**이라 [detail]과 따로 두고, :mcp는 외부 글 묶음 안에만 싣는다.
+     * [press]는 이 호출의 누르기가 나갔나([BlockedInfo.NOT_SENT]·[BlockedInfo.SENT]). 누르기가 아니거나 알 수 없으면 null.
      */
-    data class Err(val code: String, val detail: String? = null) : CoreResult
+    data class Err(val code: String, val detail: String? = null, val blockedApps: List<String> = emptyList(), val press: String? = null) : CoreResult
+}
+
+/** 막힌 앱 때문에 막힌 응답에 싣는 칸과 값. */
+object BlockedInfo {
+    /** 화면을 막은(또는 누르려던) 막힌 앱의 이름 목록. */
+    const val APPS = "blocked_apps"
+    /** 홈으로 되튕긴 앱의 이름 목록(`bounced_blocked_app:true`와 함께). */
+    const val BOUNCED_APPS = "bounced_apps"
+    const val PRESS = "press"
+    /** 관문에서 멈춰 아무것도 누르거나 입력하지 않았다. */
+    const val NOT_SENT = "not_sent"
+    /** 누르기는 나갔고, 그 직후 막힌 앱이 떴다. */
+    const val SENT = "sent"
+    val PRESS_VALUES: Set<String> = setOf(NOT_SENT, SENT)
 }
 
 /** 스크린샷 JPEG(가로 1080 이하, V-FR-018). */
