@@ -62,6 +62,7 @@ class ToolCtx(val svc: AgentAccessibilityService, val epoch: Int, val policy: Po
     }
     fun scene(): Scene = Scene(svc, svc.readWindows(), policy).also {
         if (unknownBefore == null) unknownBefore = it.unknownApp
+        it.titledApps // 읽기·밀기 때 본 제목도 기억해 둔다([TitledWindows])
         io.github.yesman9692.errandy.safety.tools.ShadeWait.observe(it.noticePanelOpen, android.os.SystemClock.elapsedRealtime()) // Claude가 연 알림창이 닫혔는지 지켜본다(10번)
     }
     /** 누르기를 실제로 보냈다. [dispatched]와 달리 보내기 직전의 확인에서 멈춘 것은 세지 않는다(응답의 `press`). */
@@ -324,8 +325,16 @@ class Scene(val svc: AgentAccessibilityService, val wins: List<Win>, private val
         w.pkg?.trim()?.lowercase() != SystemProtection.SETTINGS_PACKAGE && SystemProtection.isProtectedSettings(svc.settingsHeaders(w), null)
 
     override fun blockedAppsInTitle(pkg: String?): List<String> =
-        if (!LaunchSurfaces.isSettingsLike(pkg) || blockedLabels.isEmpty()) emptyList()
-        else appWins.filter { it.pkg == pkg }.flatMap { LaunchSurfaces.namedApps(svc.settingsHeaders(it), blockedLabels) }.distinct()
+        titledApps.filter { it.first == pkg }.flatMap { it.second }.distinct()
+
+    /** 설정 계열 창의 패키지와, 그 제목에 지금 있거나 전에 있었던 막힌 앱들. */
+    internal val titledApps: List<Pair<String, List<String>>> by lazy {
+        val gate = policy ?: return@lazy emptyList()
+        appWins.mapNotNull { w ->
+            val p = w.pkg?.takeIf { LaunchSurfaces.isSettingsLike(it) } ?: return@mapNotNull null
+            p to TitledWindows.shared.look(w.id, p, LaunchSurfaces.namedApps(svc.settingsHeaders(w), blockedLabels), gate::isBlockedPackage)
+        }
+    }
 
     /** Claude에게 가는 화면 읽기 결과용 앱 이름: 이름을 모르면 영어 고정 글(로캘을 타지 않음). */
     fun appLabel(pkg: String?): String = AppNames.labelForClaude(svc, pkg)
@@ -579,7 +588,7 @@ interface SceneFacts {
      * 가림(hidden_screen)은 [visiblePackages]를 그대로 쓰므로 오버레이 창에도 계속 적용된다. 기본값은 [visiblePackages](닫힌 쪽).
      */
     val bouncePackages: List<String> get() = visiblePackages
-    /** [pkg]가 설정 계열 화면이고 그 제목에 막힌 앱 이름이 있으면 그 앱들의 패키지. */
+    /** [pkg]가 설정 계열 화면이고 그 창의 제목에 막힌 앱 이름이 있거나 있었으면 그 앱들의 패키지. */
     fun blockedAppsInTitle(pkg: String?): List<String> = emptyList()
     /** 승인 창 첫 줄에 보일 앱 이름(실기 보완 4). 모르면 null(그때는 패키지 이름을 보인다). */
     fun displayLabel(pkg: String?): String? = null

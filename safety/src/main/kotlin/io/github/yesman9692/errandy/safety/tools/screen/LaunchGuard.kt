@@ -71,6 +71,30 @@ object LaunchSurfaces {
 }
 
 /**
+ * 제목에 막힌 앱 이름이 있었던 설정 창들. "앱 정보"를 밀면 이름은 위로 사라지고 [강제 중지]·[삭제]는 남으므로, 한 번 맞은 창은 제목이 안 보여도 누르기를 계속 거부한다.
+ * 하위 화면에 들어가면 창이 목록에서 잠깐 빠지므로 빠졌다고 지우지 않는다. 최근에 본 [MAX]개만 기억하고, 허용된 앱은 볼 때 지운다.
+ */
+internal class TitledWindows {
+    private val seen = object : LinkedHashMap<Pair<Int, String>, Set<String>>(MAX, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Pair<Int, String>, Set<String>>): Boolean = size > MAX
+    }
+
+    /** 창 [winId]([pkg])의 지금 제목에서 [named]가 맞았다(없으면 빈 목록). 이 창에서 거부할 막힌 앱들: 지금 제목의 앱, 없으면 전에 맞았던 앱. */
+    @Synchronized fun look(winId: Int, pkg: String, named: List<String>, blocked: (String) -> Boolean): List<String> {
+        val key = winId to pkg
+        val now = named.filter(blocked)
+        val all = (seen[key].orEmpty() + now).filterTo(LinkedHashSet(), blocked)
+        if (all.isEmpty()) seen.remove(key) else seen[key] = all
+        return now.ifEmpty { all.toList() }
+    }
+
+    companion object {
+        const val MAX = 16
+        val shared = TitledWindows()
+    }
+}
+
+/**
  * 앱 이름 일치 (0.2.8 L-13). 이름이 글에 "단어"로 들어 있을 때만 일치한다: 앞은 글자·숫자가 아니어야 하고, 뒤도 글자·숫자가 아니거나 한글 조사(을·를·이·가·은·는·에·의·로·으로·에서)여야 한다.
  * "토스"는 "토스를 열어줘"에 일치하고 "토스트"에는 안 맞는다. "PASS"는 "Passwords"·"1Password"에 안 맞는다. 이름 길이 하한은 두지 않는다(2자 "토스"도 막힌다).
  */

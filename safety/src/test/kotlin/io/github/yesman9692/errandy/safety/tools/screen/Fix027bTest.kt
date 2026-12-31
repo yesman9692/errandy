@@ -223,6 +223,33 @@ class Fix027bTest {
         assertFalse(auth(e, act(ScreenAction.GLOBAL, "back", "back"))); assertFalse(auth(e, act(ScreenAction.GLOBAL, "home", "home")))
     }
 
+    @Test fun settingsWindowStaysRefusedAfterItsTitleScrollsAway() {
+        val t = TitledWindows(); val settings = "com.android.settings"; val shop = "com.a.shop"
+        val blocked = hashSetOf(bank, shop)
+        fun look(id: Int, vararg named: String, pkg: String = settings) = t.look(id, pkg, named.toList()) { it in blocked }
+        assertEquals("맞은 적 없는 창", emptyList<String>(), look(1))
+        assertEquals(listOf(bank), look(1, bank))
+        assertEquals("제목이 밀려 사라져도", listOf(bank), look(1))
+        assertEquals("다른 설정 창은 막지 않는다", emptyList<String>(), look(2))
+        assertEquals("번호가 같아도 다른 앱의 창이면 아니다", emptyList<String>(), look(1, pkg = "com.google.android.gms"))
+        assertEquals("하위 화면에 다녀와도", listOf(bank), look(1))
+        assertEquals("한 창에서 다른 앱의 화면으로 바뀌면 지금 제목의 앱", listOf(shop), look(1, shop))
+        assertEquals(listOf(bank, shop), look(1))
+        blocked -= bank
+        assertEquals("허용한 앱은 빠진다", listOf(shop), look(1))
+        blocked += bank; assertEquals("빠진 뒤에는 다시 맞아야 한다", listOf(shop), look(1))
+        blocked.clear(); assertEquals(emptyList<String>(), look(1)); assertEquals("오래된 이름 목록으로도 허용한 앱은 안 막는다", emptyList<String>(), look(1, bank))
+    }
+
+    @Test fun onlyTheLatestTitledWindowsAreKept() {
+        val t = TitledWindows(); fun look(id: Int, vararg named: String) = t.look(id, "com.android.settings", named.toList()) { true }
+        for (i in 0 until TitledWindows.MAX) look(i, bank)
+        look(0) // 다시 본 창은 최근 것이 된다
+        for (i in 100 until 200) look(i) // 맞지 않은 창은 자리를 차지하지 않는다
+        look(50, bank)
+        assertEquals(listOf(bank), look(0)); assertEquals("가장 오래된 하나만 빠진다", emptyList<String>(), look(1)); assertEquals(listOf(bank), look(2))
+    }
+
     @Test fun f1_theGateNamesExactlyTheAppsThatBlockedIt() {
         val e = Env(); val two = Scene2(listOf("com.kakao.talk", bank))
         val x = try { auth(e, Auth(ScreenAction.TAP, "phone_tap", two, "com.kakao.talk", "s")); null } catch (t: ToolException) { t }
