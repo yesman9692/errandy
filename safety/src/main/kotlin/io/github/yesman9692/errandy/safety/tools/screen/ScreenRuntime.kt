@@ -286,13 +286,13 @@ class Scene(val svc: AgentAccessibilityService, val wins: List<Win>, private val
      */
     private val shapeRecents: Boolean by lazy {
         val (dw, dh) = svc.displaySize()
-        // 0.2.12: 화면 클래스가 홈으로 확인되면 노드 모양 판정을 쓰지 않는다(실측 클래스: com.sec.android.app.launcher.Launcher). 최근 앱은 클래스 표지가 확정이다.
-        appWins.filter { SystemProtection.isLauncherPackage(it.pkg) && !RecentsState.isHomeClass(AgentAccessibilityService.lastClassOf(it.pkg)) }.any { w ->
+        // 화면 클래스가 홈이면 작업 카드 표지만 본다(실측 클래스: com.sec.android.app.launcher.Launcher)
+        appWins.filter { SystemProtection.isLauncherPackage(it.pkg) }.any { w ->
             // 0.2.10 L-23: 기억 키에 창 번호뿐 아니라 장면 변화(노드 수·영역·화면 클래스)를 넣는다
             val key = ShapeKey(w.id, w.nodeCount, w.bounds.left, w.bounds.top, w.bounds.right, w.bounds.bottom, AgentAccessibilityService.lastClassOf(w.pkg))
             val cached = shapeCache
             if (cached != null && cached.first == key && System.currentTimeMillis() - cached.second < SHAPE_TTL_MS) cached.third
-            else RecentsShape.looks(NodeReader.shapeNodes(w), w.pkg, dw, dh).also { shapeCache = Triple(key, System.currentTimeMillis(), it) }
+            else RecentsShape.looks(NodeReader.shapeNodes(w), w.pkg, dw, dh, RecentsState.isHomeClass(AgentAccessibilityService.lastClassOf(w.pkg))).also { shapeCache = Triple(key, System.currentTimeMillis(), it) }
         }
     }
 

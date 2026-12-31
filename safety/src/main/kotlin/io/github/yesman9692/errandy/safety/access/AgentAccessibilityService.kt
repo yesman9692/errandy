@@ -133,7 +133,7 @@ class AgentAccessibilityService : AccessibilityService() {
         windowPkgs.learn(event.windowId, pkg)
         val cls = event.className?.toString()
         if (cls != null && cls.contains('.') && !cls.startsWith("android.")) lastClass[pkg] = cls
-        io.github.yesman9692.errandy.safety.tools.screen.Recents.state.onWindowEvent(pkg, cls) // 최근 앱 화면 추적(0.2.7 H-4)
+        io.github.yesman9692.errandy.safety.tools.screen.Recents.onWindowEvent(this, pkg, cls) // 최근 앱 화면 추적(0.2.7 H-4)
         WorkSession.onWindowStateChanged(pkg)
         io.github.yesman9692.errandy.safety.tools.screen.LaunchWatch.onWindowEvent(this, pkg) // WorkSession이 사용자 전환을 먼저 판정한 뒤에 본다
     }

@@ -137,14 +137,12 @@ object SystemProtection {
  *  2) 후보: 다른 앱 창이 앞에 있다가([APP_TO_LAUNCHER_MS] 안) 런처 창이 앞으로 왔는데 그 클래스가 "홈 화면 클래스"로 확인되지 않을 때 - 제스처로 최근 앱에 들어간 경우를 보수적으로 잡는다.
  *     근거: 홈으로 간 것은 LauncherActivity 같은 홈 클래스 이벤트를 내므로 그것은 후보로 보지 않아 일반 홈 화면 사용은 막히지 않는다. 클래스를 모르거나 최근 앱 낱말이면 후보다.
  *     후보는 [CANDIDATE_MS]만 유지한다(홈 이벤트가 클래스를 안 줘서 잘못 걸려도 오래 막히지 않게).
- * 풀리는 때: 다른 앱 패키지의 창 전환(유예 [GRACE_MS] 뒤), 홈 동작([clear]), 시간 제한(도구로 연 것은 런처 창이 보이는 동안 시간으로 풀지 않는다). 확정 상태는 런처 이벤트로 풀지 않는다(런처 이벤트는 최근 앱 화면 자체의 것일 수 있다).
+ * 풀리는 때: 지금 창에서 앱이 앞에 있는 것이 확인될 때([activeNow]), 홈 동작([clear]), 시간 제한(도구로 연 것은 런처 창이 보이는 동안 시간으로 풀지 않는다). 확정 상태는 런처 이벤트로 풀지 않는다(런처 이벤트는 최근 앱 화면 자체의 것일 수 있다).
  * 후보 상태는 홈 클래스 런처 이벤트로도 풀린다. 사람이 직접 최근 앱을 연 경우는 기존 클래스 판정이 따로 잡는다.
- * 신호를 놓쳐도 풀리게: 표시를 믿기 전에 지금 창을 본다([activeNow]). 유예 안에 앱으로 돌아왔거나 이미 앞에 있던 앱은 새 신호를 내지 않아, 신호만 보면 최대 5분 남는다.
+ * 앱의 창 신호만으로는 풀지 않는다: 최근 앱이 열린 뒤에 직전 앱의 신호가 늦게 오기도 하고, 앱으로 돌아와도 신호가 없기도 하다. 신호가 오면 잠시 뒤 지금 창을 보고([Recents.onWindowEvent]), 표시를 믿기 전에도 본다.
  */
 class RecentsState(private val clock: () -> Long = { System.currentTimeMillis() }) {
     companion object {
-        /** 요청 직후 전환 이벤트(최근 앱으로 들어가는 중)는 무시한다. */
-        const val GRACE_MS = 800L
         const val MAX_MS = 5 * 60_000L
         const val CANDIDATE_MS = 30_000L
         const val APP_TO_LAUNCHER_MS = 3_000L
@@ -226,8 +224,10 @@ class RecentsState(private val clock: () -> Long = { System.currentTimeMillis() 
         val now = clock()
         if (SystemProtection.isLauncherPackage(p)) {
             launcherSeq++
-            if (armedAt != 0L) {
+            if (active()) { // 시간이 지난 표시는 여기서 지워져 아래에서 새로 켜진다
                 if ((candidate || byClass) && isHomeClass(cls)) clear() // 후보·클래스 확정은 홈 클래스가 확인되면 푼다
+                else if (!byTool && isRecentsClass(cls)) { armedAt = now; candidate = false; byClass = true }
+                else if (candidate && lastAppAt > armedAt) armedAt = now // 앱에 갔다가 다시 왔다
                 return
             }
             if (isRecentsClass(cls)) { armedAt = now; candidate = false; byClass = true; lastAppAt = 0L; return } // 0.2.10: 클래스가 확정 표지
@@ -237,7 +237,6 @@ class RecentsState(private val clock: () -> Long = { System.currentTimeMillis() 
             return
         }
         lastAppAt = now
-        if (armedAt != 0L && now - armedAt >= GRACE_MS) { armedAt = 0L; candidate = false; byTool = false }
     }
 }
 
@@ -274,6 +273,18 @@ data class FrontLook(val pkg: String?, val isApp: Boolean, val active: Boolean, 
 object Recents {
     val state = RecentsState()
 
+    private const val LOOK_AFTER_MS = 500L
+    private val looker = java.util.concurrent.Executors.newSingleThreadScheduledExecutor { r -> Thread(r, "recents-look").apply { isDaemon = true } }
+    private var look: java.util.concurrent.ScheduledFuture<*>? = null
+
+    /** 창 전환 이벤트(메인 스레드). 표시가 켜져 있는데 앱의 신호가 오면, 화면이 바뀔 틈을 두고 지금 창을 보고 풀지 정한다. */
+    fun onWindowEvent(svc: AgentAccessibilityService, pkg: String, cls: String?) {
+        state.onWindowEvent(pkg, cls)
+        if (SystemProtection.isLauncherPackage(pkg) || !state.active()) return
+        look?.cancel(false)
+        look = looker.schedule({ try { svc.readWindowsOrNull()?.let { showing(svc, it) } } catch (_: Exception) {} }, LOOK_AFTER_MS, java.util.concurrent.TimeUnit.MILLISECONDS)
+    }
+
     private fun looks(wins: List<Win>) = wins.map { FrontLook(it.pkg, it.type == AccessibilityWindowInfo.TYPE_APPLICATION, it.active, it.sliver) }
 
     /** 최근 앱 화면으로 봐야 하나. [wins]는 부르는 쪽이 판정에 쓰는 바로 그 창 목록(조각 포함해도 된다). */
@@ -292,20 +303,26 @@ data class ShapeNode(val className: String, val viewId: String, val width: Int, 
  * 최근 앱 화면의 노드 모양 판정 (0.2.9 M-17). 클래스 이름만 보면 One UI의 실제 클래스가 다를 때 놓치므로 모양을 더한다. 판정은 보수적이다(확실하지 않으면 false -> 기존 30초 후보 규칙이 맡는다).
  *  1) 작업 카드/최근 앱 컨테이너 표지: 클래스·창 패키지 자신의 뷰 아이디에 taskview·recentsview·overview 낱말.
  *  2) 큰 카드 노드(가로 25%·세로 30% 이상)가 서로 다른 가로 위치에 2개 이상.
+ * 창 클래스가 홈이면([homeClass]) 큰 작업 카드 표지만 본다: 픽셀 런처는 최근 앱도 홈과 같은 클래스라 클래스로는 가를 수 없다.
  * [실기 확인: One UI 9 최근 앱 화면의 실제 노드 모양] - 진단용 [summary]를 phone_status block_window로 받아 기준을 다듬는다.
  */
 object RecentsShape {
     private val CLASS_WORDS = listOf("taskview", "recentsview", "overviewpanel", "recentsactivity")
     private val ID_WORDS = listOf("task_view", "recents_view", "overview", "snapshot")
+    private val CARD_IDS = listOf("task_view", "snapshot")
 
     /** 큰 카드: 가로 25%·세로 30% 이상. 홈 화면의 페이지 컨테이너처럼 화면을 거의 다 덮는 노드(가로 90%·세로 70% 이상)는 카드가 아니다(0.2.12 실측: 홈에서도 cards=16). */
     private fun isCard(n: ShapeNode, dw: Int, dh: Int) =
         n.width * 4 >= dw && n.height * 10 >= dh * 3 && !(n.width * 10 >= dw * 9 && n.height * 10 >= dh * 7)
     private fun isIcon(n: ShapeNode, dw: Int, dh: Int) = n.clickable && n.hasText && n.width * 4 < dw && n.height * 6 < dh
 
-    fun looks(nodes: List<ShapeNode>, windowPkg: String?, dw: Int, dh: Int): Boolean {
+    fun looks(nodes: List<ShapeNode>, windowPkg: String?, dw: Int, dh: Int, homeClass: Boolean = false): Boolean {
         if (dw <= 0 || dh <= 0) return false
         val pkg = (windowPkg ?: "").trim().lowercase()
+        if (homeClass) return nodes.any { n ->
+            n.width * 4 >= dw && n.height * 10 >= dh * 3 &&
+                (n.className.contains("TaskView", true) || (pkg.isNotEmpty() && n.viewId.lowercase().let { it.startsWith("$pkg:id/") && CARD_IDS.any { w -> it.contains(w) } }))
+        }
         val marker = nodes.any { n ->
             val c = n.className.lowercase(); val id = n.viewId.lowercase()
             CLASS_WORDS.any { c.contains(it) } || (pkg.isNotEmpty() && id.startsWith("$pkg:id/") && ID_WORDS.any { id.contains(it) })

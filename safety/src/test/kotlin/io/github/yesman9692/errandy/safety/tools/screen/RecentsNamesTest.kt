@@ -103,4 +103,44 @@ class RecentsNamesTest {
         assertTrue(r.activeNow(listOf(win(other, true)), true, { c.t += it }) { listOf(win(other, true)) })
         c.t += RecentsState.MAX_MS; assertTrue(r.look(listOf(win(other, true))))
     }
+
+    // ───────── 앱의 늦은 창 신호 ─────────
+    @Test fun `직전 앱의 늦은 창 신호로는 풀지 않는다 - 런처 창이 보인다`() {
+        for (late in listOf(100L, 900L, 2_000L)) {
+            val c = Clock(); val r = RecentsState(c)
+            r.onWindowEvent("com.kakao.talk", "a.B"); c.t += 200; r.onRecentsRequested()
+            r.onWindowEvent(fixed, "com.google.android.apps.nexuslauncher.NexusLauncherActivity")
+            c.t += late; r.onWindowEvent("com.kakao.talk", "a.B")
+            assertTrue("$late", r.activeNow(listOf(win(fixed, true)), true, { c.t += it }) { listOf(win(fixed, true)) })
+            // 정말 앱으로 돌아왔으면 창을 보고 푼다
+            assertFalse("$late", r.activeNow(listOf(win("com.kakao.talk", true)), true, { c.t += it }) { listOf(win("com.kakao.talk", true)) })
+        }
+    }
+
+    @Test fun `표시가 남은 채 다시 최근 앱에 가면 시간을 새로 센다`() {
+        val c = Clock(); val r = RecentsState(c)
+        r.onWindowEvent(fixed, recentsClass); c.t += RecentsState.MAX_MS - 1_000; r.onWindowEvent("com.kakao.talk", "a.B"); r.onWindowEvent(fixed, recentsClass)
+        c.t += RecentsState.MAX_MS - 1_000; assertTrue(r.active())
+        c.t += 2_000; r.onWindowEvent(fixed, recentsClass); assertTrue("시간이 지난 표시가 새 표시를 막지 않는다", r.active())
+        val q = RecentsState(c); q.onWindowEvent("com.kakao.talk", "a.B"); c.t += 100; q.onWindowEvent(fixed, null); assertTrue(q.active())
+        c.t += RecentsState.CANDIDATE_MS - 100; q.onWindowEvent("com.kakao.talk", "a.B"); c.t += 50; q.onWindowEvent(fixed, null)
+        c.t += RecentsState.CANDIDATE_MS - 100; assertTrue("후보도 같다", q.active())
+    }
+
+    @Test fun `손으로 연 최근 앱 - 홈과 클래스가 같은 런처는 큰 작업 카드로 알아본다`() {
+        val px = "com.google.android.apps.nexuslauncher"
+        fun n(id: String, w: Int, h: Int, cls: String = "android.view.View") = ShapeNode(cls, id, w, h, 100, true, true)
+        fun looks(vararg n: ShapeNode) = RecentsShape.looks(n.toList(), px, 1080, 2340, homeClass = true)
+        assertTrue(looks(n("$px:id/snapshot", 760, 1500))); assertTrue(looks(n("", 760, 1500, "com.android.quickstep.views.TaskView")))
+        assertFalse("작은 것", looks(n("$px:id/snapshot", 100, 100))); assertFalse("다른 앱의 아이디", looks(n("com.q.widget:id/snapshot", 760, 1500)))
+        assertFalse("홈의 큰 칸과 숨은 최근 앱 틀", looks(n("$px:id/workspace", 1080, 2000), n("$px:id/overview_panel", 1080, 2340), n("", 600, 900), n("", 500, 900)))
+        val src = java.io.File("src/main/kotlin/io/github/yesman9692/errandy/safety/tools/screen/ScreenRuntime.kt").readText()
+        assertFalse("홈 클래스라고 건너뛰지 않는다", src.contains("!RecentsState.isHomeClass("))
+    }
+
+    @Test fun `손으로 연 최근 앱도 앱의 늦은 신호로는 풀지 않는다`() {
+        val c = Clock(); val r = RecentsState(c)
+        r.onWindowEvent(fixed, recentsClass); c.t += 1_000; r.onWindowEvent("com.kakao.talk", "a.B")
+        assertTrue(r.activeNow(listOf(win(fixed, true)), true, { c.t += it }) { listOf(win(fixed, true)) })
+    }
 }

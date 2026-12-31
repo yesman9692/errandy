@@ -122,6 +122,8 @@ class Fix027bTest {
     }
 
     // ---------- H-4: 최근 앱 화면 추적 ----------
+    /** 앱이 앞에 온 뒤 지금 창을 본다. 앱의 신호만으로는 풀리지 않는다. */
+    private fun RecentsState.lookAtApp(c: Clock): Boolean { assertTrue("신호만으로는 안 풀린다", active()); val w = listOf(FrontLook(talk, isApp = true, active = true, sliver = false)); return activeNow(w, true, { c.t += it }) { w } }
     private class Clock(var t: Long = 1_000L) : () -> Long { override fun invoke() = t }
 
     @Test fun recentsTrackedUntilHomeOrAnotherApp() {
@@ -135,7 +137,7 @@ class Fix027bTest {
         r.onWindowEvent(launcher, null); assertTrue("클래스를 모르는 런처 이벤트는 유지(닫힌 쪽)", r.active())
         r.onWindowEvent(launcher, "com.sec.android.app.launcher.activities.LauncherActivity")
         assertTrue("0.2.8 M-11: 확정 상태는 런처 이벤트로 풀지 않는다", r.active())
-        r.onWindowEvent(talk, "com.kakao.talk.Main"); assertFalse("다른 앱 창 전환으로 푼다", r.active())
+        r.onWindowEvent(talk, "com.kakao.talk.Main"); assertFalse("앱이 앞에 있으면 푼다", r.lookAtApp(c))
     }
 
     @Test fun launcherAfterAppWithUnknownClassBecomesCandidateButHomeClassDoesNot() {
@@ -152,7 +154,7 @@ class Fix027bTest {
         r.onWindowEvent(talk, "com.kakao.talk.Main"); c.t += 300
         r.onWindowEvent(launcher, "com.android.quickstep.RecentsActivity"); assertTrue(r.active())
         c.t += RecentsState.CANDIDATE_MS + 1; assertTrue(r.active())
-        r.onWindowEvent(talk, "a.B"); assertFalse(r.active())
+        r.onWindowEvent(talk, "a.B"); assertFalse(r.lookAtApp(c))
         // 클래스를 모르는 후보는 짧게만 유지
         c.t += 300; r.onWindowEvent(launcher, null); assertTrue(r.active())
         c.t += RecentsState.CANDIDATE_MS + 1; assertFalse(r.active())
@@ -177,7 +179,7 @@ class Fix027bTest {
 
     @Test fun recentsClearsWhenAnotherAppOrHomeAction() {
         val c = Clock(); val r = RecentsState(c)
-        r.onRecentsRequested(); c.t += 2_000; r.onWindowEvent(talk, "com.kakao.talk.Main"); assertFalse(r.active())
+        r.onRecentsRequested(); c.t += 2_000; r.onWindowEvent(talk, "com.kakao.talk.Main"); assertFalse(r.lookAtApp(c))
         r.onRecentsRequested(); r.clear(); assertFalse(r.active())
         r.onRecentsRequested(); c.t += RecentsState.MAX_MS + 1; assertTrue("도구로 연 표시는 시간만으로 풀지 않는다", r.active())
     }

@@ -16,10 +16,10 @@ class RecentsReleaseTest {
     private fun app(pkg: String? = pay, active: Boolean = true) = FrontLook(pkg, isApp = true, active = active, sliver = false)
     private fun home(sliver: Boolean = false, active: Boolean = false) = FrontLook(launcher, isApp = true, active = active, sliver = sliver)
 
-    /** 사람이 최근 앱을 열자마자 앱을 누른 상태: 앱 신호가 유예 안에 와서 버려졌다. */
+    /** 사람이 최근 앱을 열자마자 앱을 누른 상태: 앱 신호는 왔지만 아직 창을 보지 않았다. */
     private fun stuck(c: Clock) = RecentsState(c).also {
         it.onWindowEvent(launcher, "com.android.quickstep.RecentsActivity")
-        c.t += 400; it.onWindowEvent(pay, "a.B"); assertTrue("유예 안이라 신호로는 안 풀린다", it.active())
+        c.t += 400; it.onWindowEvent(pay, "a.B"); assertTrue("신호로는 안 풀린다", it.active())
         c.t += 10_000; assertTrue("새 신호가 없으면 남는다", it.active())
     }
 
