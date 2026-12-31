@@ -1,7 +1,7 @@
 {
   "command": "status",
   "case": "ok_blocked_app",
-  "description": "차단 앱이 보임 — 앱 이름 없이 hidden_screen·block_reason만(StatusRules가 foreground를 null로)",
+  "description": "차단 앱이 보임 — hidden_screen·block_reason과 그 앱의 이름(blocked_apps)만(StatusRules가 foreground를 null로)",
   "source": "net/AgentRuntime.kt statusJson + policy/PolicyEngine.kt statusJson + policy/StatusRules.kt + policy/DevStatus.kt",
   "args": {},
   "result": {
@@ -15,6 +15,7 @@
       "hidden_screen": true,
       "foreground": null,
       "block_reason": "blocked_app",
+      "blocked_apps": ["예시은행"],
       "knobs": {
         "K1": "outbound",
         "K2": "default",

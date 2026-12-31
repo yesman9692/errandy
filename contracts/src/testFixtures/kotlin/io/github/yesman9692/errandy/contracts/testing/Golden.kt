@@ -68,7 +68,8 @@ object Golden {
                 }
                 CoreResult.Ok(MiniJson.stringify(r["json"] ?: emptyMap<String, Any?>()), img)
             }
-            "err" -> CoreResult.Err(r["code"] as? String ?: error("$path: code 없음"), r["detail"] as? String)
+            "err" -> CoreResult.Err(r["code"] as? String ?: error("$path: code 없음"), r["detail"] as? String,
+                (r["blocked_apps"] as? List<String>).orEmpty(), r["press"] as? String)
             else -> error("$path: result.kind는 ok 또는 err")
         }
         return GoldenCase(

@@ -1,7 +1,7 @@
 {
   "command": "tap",
   "case": "ok_bounced_blocked_app",
-  "description": "이벤트 감시가 차단 앱을 되튕긴 뒤 처음 나간 화면 도구 결과 — bounced_blocked_app 깃발(앱 이름 없음)",
+  "description": "이벤트 감시가 차단 앱을 되튕긴 뒤 처음 나간 화면 도구 결과 — bounced_blocked_app 깃발과 그 앱의 이름(bounced_apps)",
   "source": "tools/screen/ScreenRuntime.kt runTool (LaunchWatch.FLAG)",
   "args": {
     "index": 3
@@ -11,7 +11,8 @@
     "json": {
       "done": true,
       "changed": true,
-      "bounced_blocked_app": true
+      "bounced_blocked_app": true,
+      "bounced_apps": ["예시은행"]
     }
   }
 }

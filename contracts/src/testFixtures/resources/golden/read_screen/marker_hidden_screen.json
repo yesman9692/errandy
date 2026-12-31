@@ -1,14 +1,15 @@
 {
   "command": "read_screen",
   "case": "marker_hidden_screen",
-  "description": "차단 앱·모르는 창·알림창이 보임(preflight HiddenRead 또는 도구 hidden()) — 이 키 하나뿐",
+  "description": "차단 앱·모르는 창·알림창이 보임(preflight HiddenRead 또는 도구 hidden()) — 까닭이 막힌 앱이면 그 이름(blocked_apps)도",
   "source": "tools/Dispatcher.kt handle (Preflight.HiddenRead) / tools/screen/ScreenTools.kt ReadScreenTool.exec",
   "args": {},
   "result": {
     "kind": "ok",
     "json": {
       "hidden_screen": true,
-      "reason": "blocked_app"
+      "reason": "blocked_app",
+      "blocked_apps": ["예시은행", "예시메모"]
     },
     "marker": "hidden_screen"
   }

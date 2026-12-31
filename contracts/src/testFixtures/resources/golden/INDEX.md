@@ -52,7 +52,7 @@
 | `plan_rejected` | plan | `plan_rejected`·`key`·`reason` | 오류 `plan_rejected`로 바꿈 |
 | `ambiguous` | open_app, plan | `ambiguous`·`candidates[{app,package}]`(최대 8)·`message` | 오류 `app_ambiguous`로 바꿈 |
 | `ambiguous_selector` | tap, long_press | `ambiguous_selector`·`done:false`·`candidates[{index,kind,text,hint}]`(최대 8) | 오류 `ambiguous_selector`로 바꿈(후보는 외부 글 머리말) |
-| `hidden_screen` | read_screen, screenshot, wait | `{"hidden_screen": true}` 하나뿐 | 글 안내(오류 아님). 조작 명령은 표식이 아니라 `denied_by_policy` 오류 |
+| `hidden_screen` | read_screen, screenshot, wait | `hidden_screen: true`와 `reason`, 까닭이 막힌 앱이면 그 이름 `blocked_apps` | 글 안내(오류 아님). 조작 명령은 표식이 아니라 `denied_by_policy` 오류 |
 | `claude_app_foreground` | read_screen, screenshot, wait | `claude_app_foreground`·`message`, 직전 앱이 있으면 `last_app_available`·`hint` | 글 안내 |
 | `no_nodes` | read_screen / tap·long_press·gesture·type | 읽기: `node_count:0`·`screen:""`·`hint` / 조작: `changed:null`·`no_nodes:true` | 안내 덧붙임 |
 

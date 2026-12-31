@@ -1,7 +1,7 @@
 {
   "command": "tap",
   "case": "err_denied_by_policy_blocked_screen",
-  "description": "차단 앱이 화면에 보이는데 조작 명령 — 앱 이름 없이 detail 없는 거부(읽기 명령이면 hidden_screen 표식)",
+  "description": "차단 앱이 화면에 보이는데 조작 명령 — 까닭은 detail에, 앱 이름은 blocked_apps에 따로, 관문에서 멈췄으니 press=not_sent(읽기 명령이면 hidden_screen 표식)",
   "source": "policy/PolicyEngine.kt preflight (ScreenVerdict.Hidden)",
   "args": {
     "index": 3
@@ -9,6 +9,8 @@
   "result": {
     "kind": "err",
     "code": "denied_by_policy",
-    "detail": null
+    "detail": "reason=blocked_app",
+    "blocked_apps": ["예시은행"],
+    "press": "not_sent"
   }
 }

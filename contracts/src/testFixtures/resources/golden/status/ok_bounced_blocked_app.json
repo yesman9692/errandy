@@ -1,7 +1,7 @@
 {
   "command": "status",
   "case": "ok_bounced_blocked_app",
-  "description": "이벤트 감시가 차단 앱을 되튕긴 직후 한 번만 실리는 깃발(앱 이름 없음)",
+  "description": "이벤트 감시가 차단 앱을 되튕긴 직후 한 번만 실리는 깃발과 그 앱의 이름(bounced_apps)",
   "source": "net/AgentRuntime.kt statusJson + policy/PolicyEngine.kt statusJson + policy/StatusRules.kt + policy/DevStatus.kt",
   "args": {},
   "result": {
@@ -15,6 +15,7 @@
       "hidden_screen": false,
       "foreground": "com.example.memo",
       "bounced_blocked_app": true,
+      "bounced_apps": ["예시은행"],
       "knobs": {
         "K1": "outbound",
         "K2": "default",

@@ -152,9 +152,9 @@ internal object Texts {
         D.NOTICE_PANEL to "The notification shade or a large banner is open. The phone waited about 30 seconds and it is still there. If you opened it, call phone_navigate back to close it. Otherwise ask the user to close it, then call again.",
         D.SYSTEM_UI_COVERING to "A system window (notification shade, fingerprint prompt, dialog) covers the screen. If you opened the notification shade, call phone_navigate back to close it. Call again once in a few seconds; if it stays and it is the app's fingerprint or PIN check, use phone_handoff reason=auth, otherwise reason=protected_screen.",
         D.PROTECTED_SCREEN to "This is a protected screen: Errandy can neither read nor tap it. Going home or opening another app works; if the user must do it, use phone_handoff reason=protected_screen.",
-        D.BLOCKED_APP to "An app Errandy may not use is on the screen, and the phone could not ask the user about it here (for example a bank, payment or sign-in app). Do not try another way or request it with phone_settings: use phone_handoff reason=blocked_app.",
-        D.APP_REFUSED to "The phone asked the user about the app on the screen and they said no. It will not ask again during this task, so do not request it with phone_settings either. If you had just pressed something, that press did go through: do not press again. Go home or open another app, or use phone_handoff reason=blocked_app so the user can do this step.",
-        D.APP_NO_ANSWER to "The phone asked the user about the app on the screen and nobody answered. If you had just pressed something, that press did go through: do not press again. Tell the user in chat, or use phone_handoff reason=blocked_app.",
+        D.BLOCKED_APP to "An app Errandy may not use is on the screen (see blocked_apps), and the phone did not ask the user about it. Often it is a bank, payment or sign-in app. Do not try another way or request it with phone_settings. If the user must do this step, use phone_handoff reason=blocked_app; otherwise go home.",
+        D.APP_REFUSED to "The phone asked the user about the app on the screen (see blocked_apps) and they said no. It will not ask again for now, so do not request it with phone_settings either. Go home or open another app, or use phone_handoff reason=blocked_app so the user can do this step.",
+        D.APP_NO_ANSWER to "The phone asked the user about the app on the screen (see blocked_apps) and nobody answered. Tell the user in chat, or use phone_handoff reason=blocked_app.",
         D.UNKNOWN_WINDOW to "A window whose app is unknown is in front, often during a transition. Read the screen again in a moment; if it stays, hand off.",
         D.SCREEN_UNAVAILABLE to "The phone could not read its windows. Accessibility may be off (e.g. after an app update): check phone_status. If accessibility is false, ask the user in chat to open Errandy and turn it on, then retry. If true, try once more; if it repeats, ask them to check Errandy's accessibility service.",
         D.OVERLAY_IN_PATH to "Errandy's floating window is in the way and could not move aside. Use a point or path away from it. If there is none, ask the user to drag it away.",
@@ -165,6 +165,12 @@ internal object Texts {
         D.SCREENSHOT_OFF to "Screenshots are turned off by the user. Use phone_screen mode=text.",
         D.RECENTS_PHOTO to "No screenshots of the recent apps screen: it shows previews of other apps. Read it with phone_screen mode=text, or open an app with phone_navigate open_app.",
         D.POLICY to "Errandy may not use this target. Do not retry another way." + ASK_APP,
+    )
+
+    /** 막힌 앱 때문에 끝난 누르기가 나갔는지([io.github.yesman9692.errandy.contracts.BlockedInfo.PRESS]의 값) -> 고정 글. */
+    val PRESS_HELP: Map<String, String> = mapOf(
+        io.github.yesman9692.errandy.contracts.BlockedInfo.NOT_SENT to "This call pressed nothing.",
+        io.github.yesman9692.errandy.contracts.BlockedInfo.SENT to "The press did go through before this app appeared: do not press again.",
     )
 
     /** 세션 첫 `phone_status`·첫 `open_app`(그리고 `phone_finish` 뒤 첫 `open_app`) 결과에 한 번 붙는 규칙 블록(alpha.6 A6-FR-017, 도구 목록 한도 밖). instructions가 모델에 안 들어가는 경우의 대비. */

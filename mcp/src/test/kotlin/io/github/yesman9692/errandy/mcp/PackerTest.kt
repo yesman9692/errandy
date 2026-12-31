@@ -75,6 +75,17 @@ class PackerTest {
     }
 
     @Test
+    fun `F7 only the press field says whether the press went out`() {
+        val tap = ToolRoute.Core(C.TAP, JsonObject(emptyMap()))
+        fun of(cause: String, press: String?) = texts(packer.pack(tap, CoreResult.Err("denied_by_policy", "reason=$cause", listOf("Bank"), press)))[0]
+        assertTrue(of("blocked_app", "not_sent").endsWith("\npress: not_sent. This call pressed nothing."))
+        assertTrue(of("app_refused", "sent").endsWith("\npress: sent. The press did go through before this app appeared: do not press again."))
+        for (c in listOf("blocked_app", "app_refused", "app_no_answer")) assertFalse(of(c, null).let { "press" in it.substringAfter("next:") || "pressed" in it }, of(c, null))
+        assertFalse("press:" in of("blocked_app", "something else"))
+        assertEquals(io.github.yesman9692.errandy.contracts.BlockedInfo.PRESS_VALUES, Texts.PRESS_HELP.keys)
+    }
+
+    @Test
     fun `every golden case packs as spec 4-2 says`() {
         val cases = Golden.all().filter { it.command != "status" && it.command in C.ALL }
         assertTrue(cases.size > 190, "golden cases: ${cases.size}")
@@ -88,9 +99,10 @@ class PackerTest {
                     assertTrue(t[0].startsWith("${r.code}: ${Texts.help(r.code)}"), "$what → ${t[0]}")
                     val d = r.detail?.let { Packer.cleanDetail(it) }?.takeIf { it.isNotEmpty() }
                     val cause = if (r.code == ErrorCodes.DENIED_BY_POLICY) io.github.yesman9692.errandy.contracts.DenyCauses.parse(r.detail) else null
+                    val press = r.press?.let { "\npress: $it. ${Texts.PRESS_HELP.getValue(it)}" }.orEmpty()
                     when {
                         // alpha.5(11번): 폰이 정확히 reason=<닫힌 값>만 보냈으면 detail 대신 reason·next 두 줄
-                        cause != null -> assertTrue(t[0].endsWith("\nreason: $cause\nnext: ${Texts.CAUSE_HELP.getValue(cause)}") && !t[0].contains("\ndetail:"), "$what → ${t[0]}")
+                        cause != null -> assertTrue(t[0].endsWith("\nreason: $cause\nnext: ${Texts.CAUSE_HELP.getValue(cause)}$press") && !t[0].contains("\ndetail:"), "$what → ${t[0]}")
                         d != null -> assertTrue(t[0].endsWith("\ndetail: $d"), what)
                         else -> assertFalse(t[0].contains("\ndetail:"), what)
                     }
@@ -115,7 +127,11 @@ class PackerTest {
                         assertFalse(out.isError, what)
                         // alpha.5: 폰이 닫힌 목록 안의 reason을 실었으면 reason·next 두 줄이 붙는다
                         val rs = Json.parseToJsonElement(r.json).jsonObject["reason"]?.jsonPrimitive?.content
-                        assertEquals(listOf(Texts.HIDDEN_SCREEN + (rs?.let { "\nreason: $it\nnext: ${Texts.CAUSE_HELP.getValue(it)}" } ?: "")), t, what)
+                        assertEquals(listOf(Texts.HIDDEN_SCREEN + (rs?.let { "\nreason: $it\nnext: ${Texts.CAUSE_HELP.getValue(it)}" } ?: "")), t.take(1), what)
+                        // 막힌 앱의 이름은 외부 글 묶음 하나로 따로
+                        val named = Json.parseToJsonElement(r.json).jsonObject["blocked_apps"]
+                        assertEquals(if (named == null) 1 else 2, t.size, what)
+                        if (named != null) assertEquals(named, unwrap(t[1])!!.second["blocked_apps"], what)
                         assertTrue(out.content.none { it["type"]!!.jsonPrimitive.content == "image" }, what)   // V-AC-019
                     }
                     "claude_app_foreground" -> {   // 4.2.1: 오류로(검수 L-5), message·hint는 detail
@@ -140,12 +156,16 @@ class PackerTest {
                             assertEquals(Json.parseToJsonElement(r.json), unwrap(t.single())!!.second, what)
                         else -> {
                             assertFalse(out.isError, what)
-                            assertEquals(Json.parseToJsonElement(r.json), Json.parseToJsonElement(t.first()), what)
+                            // 되튕긴 앱의 이름은 외부 글 묶음 하나로 따로
+                            val whole = Json.parseToJsonElement(r.json).jsonObject
+                            val bounced = whole["bounced_apps"]
+                            assertEquals(kotlinx.serialization.json.JsonObject(whole - "bounced_apps"), Json.parseToJsonElement(t.first()), what)
                             // alpha.6: 넘겨주기 done에는 `next:` 안내, 화면 저장에는 `saved:` 안내가 한 블록 더 붙는다. 그 밖에는 추가 블록이 없다
                             val handoffDone = g.command == C.HANDOFF && Json.parseToJsonElement(r.json).jsonObject["handoff"]?.jsonPrimitive?.content == "done"
                             when {
                                 handoffDone -> assertEquals(listOf((if (r.json.contains("\"answer\":\"yes\"") || r.json.contains("\"answer\":\"choice\"")) Texts.HANDOFF_ANSWER_NEXT else Texts.HANDOFF_DONE_NEXT) + (if (r.json.contains("\"by\":\"auto\"")) " " + Texts.HANDOFF_AUTO_AGAIN else "")), t.drop(1), what)
                                 g.command == C.CAPTURE -> assertEquals(listOf(Texts.CAPTURE_SAVED), t.drop(1), what)
+                                bounced != null -> { assertEquals(2, t.size, what); assertEquals(bounced, unwrap(t[1])!!.second["bounced_apps"], what) }
                                 else -> assertEquals(emptyList(), t.drop(1), what)
                             }
                         }
@@ -213,7 +233,8 @@ class PackerTest {
         assertFalse(packer.waitNeedsFollowUp(Golden.load("wait", "err_no_target_window").result))
         // 이어 읽은 화면이 표식이면 그 안내만
         val hidden = packer.packWaitThen(ToolRoute.Core(C.READ_SCREEN, JsonObject(emptyMap())), w, Golden.load("read_screen", "marker_hidden_screen").result)
-        assertEquals(listOf(Texts.HIDDEN_SCREEN + "\nreason: blocked_app\nnext: ${Texts.CAUSE_HELP.getValue("blocked_app")}"), texts(hidden))
+        assertEquals(listOf(Texts.HIDDEN_SCREEN + "\nreason: blocked_app\nnext: ${Texts.CAUSE_HELP.getValue("blocked_app")}"), texts(hidden).take(1))
+        assertFalse("wait" in unwrap(texts(hidden).last())!!.second)
     }
 
     @Test

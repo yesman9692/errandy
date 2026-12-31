@@ -58,7 +58,7 @@ internal class Packer(private val nonce: () -> String = ::randomNonce) {
     private val warnCommands = setOf(C.OPEN_APP, C.SETTINGS_REQUEST)
 
     fun pack(route: ToolRoute.Core, r: CoreResult): ToolOutput = withAppNames(appNames(r), withHandoffResult(listOf(r), withAppAllowed(r, when (r) {
-        is CoreResult.Err -> error(r.code, r.detail)
+        is CoreResult.Err -> error(r.code, r.detail, r.press)
         is CoreResult.Ok -> packOk(route, withoutAppNames(r))
     })))
 
@@ -188,14 +188,16 @@ internal class Packer(private val nonce: () -> String = ::randomNonce) {
     fun pending(ticket: String): ToolOutput =
         ToolOutput.text(compact(buildJsonObject { put("pending", true); put("ticket", ticket); put("hint", Texts.PENDING_HINT) }))
 
-    fun error(code: String, detail: String?): ToolOutput {
+    /** [press]: 누르기가 나갔는지(닫힌 값). 값에 맞는 고정 글을 한 줄로 붙인다. */
+    fun error(code: String, detail: String?, press: String? = null): ToolOutput {
+        val pressLine = Texts.PRESS_HELP[press]?.let { "\npress: $press. $it" }.orEmpty()
         // 11번: 폰이 정확히 `reason=<닫힌 목록의 값>`만 보냈을 때는 detail 대신 reason·next 두 줄. 그 밖의 모양(목록 밖 값·줄바꿈 섞임)은 지금처럼 detail로.
         val cause = if (code == ErrorCodes.DENIED_BY_POLICY) DenyCauses.parse(detail) else null
-        if (cause != null) return ToolOutput.text("$code: ${Texts.help(code)}" + causeLines(cause), isError = true)
+        if (cause != null) return ToolOutput.text("$code: ${Texts.help(code)}" + causeLines(cause) + pressLine, isError = true)
         val d = detail?.let(::cleanDetail)?.takeIf { it.isNotEmpty() }
         // 카드 글 검사에 걸렸으면 한 번에 고쳐 쓰도록 되는 것과 안 되는 것을 알린다(검사는 그대로)
         val next = if (code == ErrorCodes.BAD_ARGS && d != null && Texts.CARD_TEXT_REJECTS.any { it in d }) "\nnext: ${Texts.CARD_TEXT_HELP}" else ""
-        return ToolOutput.text("$code: ${Texts.help(code)}" + next + (if (d != null) "\ndetail: $d" else ""), isError = true)
+        return ToolOutput.text("$code: ${Texts.help(code)}" + next + (if (d != null) "\ndetail: $d" else "") + pressLine, isError = true)
     }
 
     private fun errorWithExternal(code: String, detail: String?, external: JsonObject): ToolOutput {
