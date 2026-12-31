@@ -327,12 +327,19 @@ class Scene(val svc: AgentAccessibilityService, val wins: List<Win>, private val
     override fun blockedAppsInTitle(pkg: String?): List<String> =
         titledApps.filter { it.first == pkg }.flatMap { it.second }.distinct()
 
+    /** 이 폰의 앱 이름들. 설정 앱 자신의 이름은 제목으로도 쓰이므로 뺀다. */
+    private fun appNamesExcept(pkg: String): Set<String> =
+        try { launchableApps(svc).filter { it.first != pkg }.map { LauncherAllow.normLabel(it.second) }.toSet() } catch (e: Exception) { emptySet() }
+
     /** 설정 계열 창의 패키지와, 그 제목에 지금 있거나 전에 있었던 막힌 앱들. */
     internal val titledApps: List<Pair<String, List<String>>> by lazy {
         val gate = policy ?: return@lazy emptyList()
         appWins.mapNotNull { w ->
             val p = w.pkg?.takeIf { LaunchSurfaces.isSettingsLike(it) } ?: return@mapNotNull null
-            p to TitledWindows.shared.look(w.id, p, LaunchSurfaces.namedApps(svc.settingsHeaders(w), blockedLabels), gate::isBlockedPackage)
+            // 이미 아는 창이면 앱 이름을 모두 읽어 견주지 않는다(장면마다 부른다)
+            val named = if (TitledWindows.shared.knows(w.id, p)) LaunchSurfaces.namedApps(svc.settingsHeaders(w), blockedLabels)
+            else LaunchSurfaces.titledApps(svc.settingsTexts(w), blockedLabels) { appNamesExcept(p) }
+            p to TitledWindows.shared.look(w.id, p, named, gate::isBlockedPackage)
         }
     }
 
@@ -420,6 +427,8 @@ class Auth(
     var composeRead: (() -> SendText)? = null
     /** 돈 창에서 [지문으로 …]을 누른 순간, 누를 요소가 아직 같은 요소인가. 모르면 null(같다고 본다). */
     var pressStillSame: (() -> Boolean)? = null
+    /** 설정 계열 화면에서 누르는 자리와 같은 줄의 글([NodeReader.rowNames]). */
+    var rowNames: List<String> = emptyList()
     /** 최근 앱 화면에서 눌리는 요소의 이름들. 없으면 [names]와 [label]을 본다. */
     var cardNames: List<String>? = null
     /** 최근 앱 화면에서 카드를 넘기는 밀기다(누르기가 아니다). */
@@ -666,10 +675,10 @@ suspend fun ToolCtx.authorize(a: Auth): Boolean {
     }
     // 0.2.7 C-2 ②: 런처·공유 시트·최근 앱에서 차단 앱 이름을 누르면 미리 거부(까닭은 policy, 맞아떨어진 막힌 앱의 이름을 함께)
     if (!a.turnsCards && (a.action == ScreenAction.TAP || a.action == ScreenAction.LONG_PRESS || a.action == ScreenAction.GESTURE_TAP || a.action == ScreenAction.GESTURE_SWIPE) &&
-        LaunchSurfaces.rejectsClick(a.pkg, a.label, BlockedLabels.collect(svc, policy))
+        LaunchSurfaces.rejectsPress(a.pkg, a.label, a.rowNames, BlockedLabels.collect(svc, policy))
     ) {
         try { policy.check(ActionRequest(a.tool, a.pkg, Risk.BLOCKED, "차단 앱 열기 시도")) } catch (_: Exception) {} // i18n:log
-        throw deniedBy(DenyCauses.POLICY, LaunchSurfaces.namedApps(listOfNotNull(a.label), BlockedLabels.byLabel(svc, policy)))
+        throw deniedBy(DenyCauses.POLICY, LaunchSurfaces.namedApps(listOfNotNull(a.label) + a.rowNames, BlockedLabels.byLabel(svc, policy)))
     }
     val shade = ShadeGate { io.github.yesman9692.errandy.safety.tools.ShadeWait.canWait(policy.shadeWaitArmed(), dispatched, android.os.SystemClock.elapsedRealtime()) }
     fillReaders(a)

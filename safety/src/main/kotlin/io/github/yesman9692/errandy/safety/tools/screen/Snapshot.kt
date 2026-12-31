@@ -441,19 +441,24 @@ object NodeReader {
     }
 
     /**
-     * 설정 계열 화면의 글자 없는 요소(스위치 등)의 같은 줄 글자(0.2.9 L-17, 0.2.10 L-24): 줄 = 클릭 가능한 첫 조상(없으면 부모). 그 조상 하나에서 멈춘다 -
-     * 더 위로 올라가 다른 줄의 글자까지 섞지 않는다. 줄의 자기 글자와 형제들의 글자를 모은다. 비밀번호 칸은 뺀다.
+     * 설정 계열 화면의 글자 없는 요소(스위치 등)의 같은 줄 글자(0.2.9 L-17, 0.2.10 L-24). 줄은 [LaunchSurfaces.rowOf]가 고른다 - 다른 줄의 글자까지 섞지 않는다.
+     * 줄의 자기 글자와 형제들의 글자를 모은다. 비밀번호 칸은 뺀다.
      */
     fun rowLabel(n: AccessibilityNodeInfo): String {
-        var row: AccessibilityNodeInfo? = n.parent
-        var cur = row
-        var depth = 0
-        while (cur != null && depth < 3) {
-            if (cur.isClickable) { row = cur; break }
-            cur = cur.parent
-            depth++
-        }
-        val r = row ?: return ""
+        val own = nodeText(n)
+        val row = LaunchSurfaces.rowOf(n, { it.parent }, { it.isClickable }, { it.isScrollable }) { r -> rowParts(r, n).any { it != own } } ?: return ""
+        return ScreenTextFormatter.clip(rowParts(row, n).distinct().joinToString(" / "), 120)
+    }
+
+    /** 설정 계열 화면에서 [n]을 누를 때 함께 볼 같은 줄의 글. 볼 것이 없으면 빈 목록. */
+    fun rowNames(n: AccessibilityNodeInfo?, label: String, win: Win?): List<String> {
+        if (n == null || win == null || !LaunchSurfaces.isSettingsLike(win.pkg)) return emptyList()
+        val r = Rect().also { n.getBoundsInScreen(it) }
+        val checkable = n.isCheckable || (0 until n.childCount).any { n.getChild(it)?.isCheckable == true }
+        return if (LaunchSurfaces.needsRow(label, checkable, r.width(), win.bounds.width())) listOf(rowLabel(n)).filter { it.isNotEmpty() } else emptyList()
+    }
+
+    private fun rowParts(r: AccessibilityNodeInfo, n: AccessibilityNodeInfo): List<String> {
         val parts = ArrayList<String>(6)
         nodeText(r).takeIf { it.isNotEmpty() }?.let { parts += it }
         for (i in 0 until r.childCount) {
@@ -464,7 +469,7 @@ object NodeReader {
             if (t.isNotEmpty()) parts += t else collectInner(c, 0, parts, null)
             if (parts.size >= 6) break
         }
-        return ScreenTextFormatter.clip(parts.distinct().joinToString(" / "), 120)
+        return parts
     }
 
     /** 가로로 스크롤하는 동작(왼쪽·오른쪽)을 가진 요소인가(0.2.8 M-12). */

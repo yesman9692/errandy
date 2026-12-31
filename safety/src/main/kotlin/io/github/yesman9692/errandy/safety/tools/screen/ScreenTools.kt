@@ -321,8 +321,10 @@ class ReadScreenTool : ScreenTool("phone_read_screen", operating = false) {
 }
 
 /** 실행할 수 있는 설치 앱의 (패키지, 이름). */
-private fun launchableApps(c: ToolCtx): List<Pair<String, String>> {
-    val pm = c.svc.packageManager
+private fun launchableApps(c: ToolCtx): List<Pair<String, String>> = launchableApps(c.svc)
+
+internal fun launchableApps(ctx: android.content.Context): List<Pair<String, String>> {
+    val pm = ctx.packageManager
     return pm.queryIntentActivities(android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_LAUNCHER), 0)
         .map { it.activityInfo.packageName to it.loadLabel(pm).toString() }
 }
@@ -404,6 +406,7 @@ class TapTool(toolName: String, private val long: Boolean) : ScreenTool(toolName
         val auth = Auth(action, name, scene, h.pkg, sum, label = label, does = d.does, amount = d.amount, value = d.value, to = d.to).also {
             it.names = pieces.ifEmpty { label.split(" / ").map { s -> s.trim() }.filter { s -> s.isNotEmpty() } }
             it.buttonBox = boxOf(activated)
+            it.rowNames = NodeReader.rowNames(activated, label, scene.wins.firstOrNull { w -> w.id == h.windowId })
             val first = h
             it.pressStillSame = { stillSame(first) } // 돈 창에서 [지문으로 …]을 누른 순간 누를 요소가 그대로인가
             it.textScene = { WindowText.read(c.scene().targets, first.pkg, first.windowId) }
@@ -1126,11 +1129,16 @@ private suspend fun ToolCtx.guardedStroke(
     val matched = checkSpot(look, isSwipe, win.pkg, before, x1, y1, x2, y2, ErrorCode.BAD_ARGS)
     val label = matched ?: before.view.label // 27절 B: 작은 창에는 맞은 요소의 이름
     val action = if (before.swipe) ScreenAction.GESTURE_SWIPE else ScreenAction.GESTURE_TAP
+    // 좌표 누름도 같은 줄의 글로 막힌 앱인지 본다. 화면이 읽은 이름과 맞은 이름이 다르면 둘 다 본다
+    fun rowOf(w: io.github.yesman9692.errandy.safety.access.Win, v: Viewed): List<String> =
+        if (v.swipe || !LaunchSurfaces.isSettingsLike(w.pkg)) emptyList() else (listOf(v.view.label) + NodeReader.rowNames(v.node, v.view.label, w)).filter { it.isNotEmpty() }
+    val rowNames = rowOf(win, before)
     val sum = summaryFor(texts, scene, win.pkg, describe(before.swipe, label))
     WorkSession.note(sum)
     val auth = Auth(action, tool, scene, win.pkg, sum, label = label, does = doesArgs?.does, amount = doesArgs?.amount, value = doesArgs?.value, to = doesArgs?.to).also {
         it.names = before.groups.flatten().filter { s -> s.isNotBlank() }.distinct()
         it.buttonBox = boxOf(before.node)
+        it.rowNames = rowNames
         it.turnsCards = turnsCards
         if (scene.recentsScreen) it.cardNames = before.node?.let { n -> NodeReader.nameGroups(n).flatten() + NodeReader.labelOf(n) }.orEmpty() // 바깥 칸의 이름은 빼고 눌리는 요소만
         it.textScene = { WindowText.read(scene().targets, win.pkg, win.id) }
@@ -1160,7 +1168,7 @@ private suspend fun ToolCtx.guardedStroke(
     }
     GestureTarget.requireSame(before.view, after.view)
     checkSpot(look, isSwipe, nowWin.pkg, after, x1, y1, x2, y2, ErrorCode.TARGET_CHANGED) // 승인 창을 거친 뒤에도 누르기 직전에 다시
-    if (after.swipe != before.swipe) throw ToolException(ErrorCode.TARGET_CHANGED, "The element at that spot changed during approval")
+    if (after.swipe != before.swipe || rowOf(nowWin, after) != rowNames) throw ToolException(ErrorCode.TARGET_CHANGED, "The element at that spot changed during approval")
     dispatched = true
     pressed = true
     policy.notePressing()

@@ -243,6 +243,54 @@ class Fix027bTest {
         blocked.clear(); assertEquals(emptyList<String>(), look(1)); assertEquals("오래된 이름 목록으로도 허용한 앱은 안 막는다", emptyList<String>(), look(1, bank))
     }
 
+    private val names = mapOf("kb스타뱅킹" to setOf(bank), "토스" to setOf("viva.republica.toss"))
+    private val phoneApps = setOf("kb스타뱅킹", "토스", "카카오톡", "galaxy store", "시계")
+    private fun titled(vararg t: SettingsText) = LaunchSurfaces.titledApps(t.toList(), names) { phoneApps }
+    private fun plain(s: String, top: Boolean = false, id: String? = null, visible: Boolean = true) = SettingsText(s, top, false, id, visible)
+    private fun row(s: String, id: String? = null) = SettingsText(s, false, true, id)
+
+    @Test fun appInfoIsRecognizedWhereverTheNameSits() {
+        assertEquals("위쪽 제목", listOf(bank), titled(plain("KB스타뱅킹 알림", top = true)))
+        val head = plain("App info", top = true)
+        // 작은 화면·큰 글씨: 이름이 위쪽을 벗어난다. 줄 안의 다른 앱 이름(스토어)은 목록의 증거가 아니다
+        assertEquals(listOf(bank), titled(head, plain(" KB스타뱅킹 ", id = "s:id/entity_header_title"), plain("버전 1.2"), row("강제 중지"), row("삭제"), row("Galaxy Store", "android:id/summary")))
+        assertEquals("접힌 제목과 큰 제목이 함께", listOf(bank), titled(plain("KB스타뱅킹"), plain("KB스타뱅킹"), row("강제 중지")))
+        assertEquals("허용한 앱의 정보", emptyList<String>(), titled(head, plain("카카오톡"), row("강제 중지")))
+        assertEquals("글 속의 이름은 제목이 아니다", emptyList<String>(), titled(head, plain("KB스타뱅킹에서 설치한 앱")))
+        assertEquals("안 보이는 글", emptyList<String>(), titled(head, plain("KB스타뱅킹", visible = false)))
+    }
+
+    @Test fun appListsAreNotTakenForOneAppsPage() {
+        val head = plain("앱", top = true)
+        assertEquals("누를 수 있는 줄", emptyList<String>(), titled(head, row("카카오톡"), row("KB스타뱅킹"), row("시계")))
+        assertEquals("누를 수 없는 줄", emptyList<String>(), titled(head, plain("카카오톡"), plain("KB스타뱅킹")))
+        assertEquals("막힌 앱만 둘", emptyList<String>(), titled(head, plain("토스"), plain("KB스타뱅킹")))
+        assertEquals("막힌 앱 줄만 꺼져 있어도", emptyList<String>(), titled(head, row("카카오톡", "android:id/title"), plain("KB스타뱅킹", id = "android:id/title")))
+        assertEquals("이름을 읽을 일이 없으면 앱 목록도 읽지 않는다", emptyList<String>(), LaunchSurfaces.titledApps(listOf(head, plain("소리")), names) { error("불렀다") })
+    }
+
+    @Test fun aSwitchWithoutANameIsJudgedByItsRow() {
+        val settings = "com.android.settings"
+        for (label in listOf("", "켜짐", null)) assertTrue("$label", LaunchSurfaces.rejectsPress(settings, label, listOf("KB스타뱅킹 / 매일 3개"), names.keys))
+        assertFalse(LaunchSurfaces.rejectsPress(settings, "", listOf("카카오톡 / 매일 3개"), names.keys))
+        assertTrue("이름이 있으면 전처럼", LaunchSurfaces.rejectsPress(settings, "KB스타뱅킹", emptyList(), names.keys))
+        assertFalse("설정 계열이 아니면 줄을 보지 않는다", LaunchSurfaces.rejectsPress(talk, "", listOf("KB스타뱅킹"), names.keys))
+        assertTrue(LaunchSurfaces.needsRow("", false, 1000, 1080)); assertTrue(LaunchSurfaces.needsRow("켜짐", true, 150, 1080))
+        assertFalse("줄 전체가 스위치면 이름을 스스로 갖는다", LaunchSurfaces.needsRow("카카오톡", true, 1000, 1080)); assertFalse(LaunchSurfaces.needsRow("강제 중지", false, 300, 1080))
+    }
+
+    private class V(val clickable: Boolean = false, val scrolls: Boolean = false, val named: Boolean = false, val up: V? = null)
+    @Test fun theRowIsFoundThroughAFrameButNeverTheWholeList() {
+        fun row(v: V) = LaunchSurfaces.rowOf(v, { it.up }, { it.clickable }, { it.scrolls }, { it.named })
+        val list = V(scrolls = true, named = true)
+        val line = V(clickable = true, named = true, up = list); assertEquals(line, row(V(up = line)))
+        assertEquals("글이 있는 안쪽 칸보다 누를 수 있는 줄", line, row(V(up = V(named = true, up = line))))
+        val still = V(named = true, up = list)
+        assertEquals("누를 수 있는 틀에 스위치만 있으면 그 바깥 줄", still, row(V(up = V(clickable = true, up = still))))
+        assertEquals("누를 수 없는 틀도", still, row(V(up = V(up = still))))
+        assertNull("목록 전체는 줄이 아니다", row(V(up = list))); assertNull(row(V(up = V(up = list)))); assertNull(row(V()))
+    }
+
     @Test fun onlyTheLatestTitledWindowsAreKept() {
         val t = TitledWindows(); fun look(id: Int, vararg named: String) = t.look(id, "com.android.settings", named.toList()) { true }
         for (i in 0 until TitledWindows.MAX) look(i, bank)

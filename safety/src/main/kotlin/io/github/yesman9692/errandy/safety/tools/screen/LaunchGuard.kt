@@ -12,6 +12,9 @@ import kotlin.coroutines.startCoroutine
  * 길: 런처 아이콘 탭, 공유 시트 대상 탭, 최근 앱 카드 탭, 링크·딥링크 탭(미리 판정 불가 -> [PostActionGuard]가 사후에 막는다), 어시스턴트·검색창에 앱 이름 입력.
  * 응답은 일반 거부(denied_by_policy, 까닭 policy)이고 맞아떨어진 막힌 앱의 이름을 `blocked_apps`에 싣는다.
  */
+/** 설정 계열 창의 글자 하나. [top]: 창 위쪽에 있다. [clickable]: 누를 수 있는 칸이거나 그 안이다. */
+internal class SettingsText(val text: String, val top: Boolean, val clickable: Boolean, val id: String? = null, val visible: Boolean = true)
+
 object LaunchSurfaces {
     /**
      * 앱을 띄우거나 앱 이름을 칠 수 있는 화면의 패키지(0.2.8 H-5 ③: 누르기·입력 사전 거부가 같은 집합을 쓴다).
@@ -63,6 +66,41 @@ object LaunchSurfaces {
     fun namedApps(texts: List<String>, labels: Map<String, Set<String>>): List<String> =
         labels.filterKeys { l -> texts.any { NameMatch.contains(it, l) } }.values.flatten().distinct()
 
+    /**
+     * 이 설정 화면이 다루는 막힌 앱들. 위쪽 제목에 이름이 들어 있거나, 자리와 상관없이 누를 수 없는 글 하나가 그 이름과 똑같으면 그 앱의 화면이다
+     * (작은 화면·큰 글씨에서는 "앱 정보"의 앱 이름이 위쪽을 벗어난다). 다른 앱의 이름도 같은 꼴로 보이면 앱 목록이므로 뒤의 규칙은 쓰지 않는다.
+     * [appNames]: 이 폰의 앱 이름들. 필요할 때만 부른다.
+     */
+    internal fun titledApps(texts: List<SettingsText>, labels: Map<String, Set<String>>, appNames: () -> Set<String>): List<String> {
+        if (labels.isEmpty()) return emptyList()
+        namedApps(texts.filter { it.top && !it.clickable }.map { it.text }, labels).takeIf { it.isNotEmpty() }?.let { return it }
+        val byName = labels.entries.groupBy({ LauncherAllow.normLabel(it.key) }, { it.value })
+        val seen = texts.filter { it.visible }.map { LauncherAllow.normLabel(it.text) to it }
+        val hits = seen.filter { (name, t) -> !t.clickable && name in byName }
+        val name = hits.map { it.first }.distinct().singleOrNull() ?: return emptyList()
+        // 누를 수 있는 줄의 이름은 같은 종류의 칸(같은 id)일 때만 목록의 증거로 센다: "앱 정보"에도 스토어 이름 같은 다른 앱 이름이 줄 안에 있다
+        val ids = hits.mapNotNull { it.second.id }.toSet()
+        val others = seen.filter { (n, t) -> n != name && (!t.clickable || t.id in ids) }.map { it.first }
+        if (others.isNotEmpty()) { val apps = appNames(); if (others.any { it in apps || it in byName }) return emptyList() }
+        return byName.getValue(name).flatten().distinct()
+    }
+
+    /** 누르려는 것의 이름([label])이나, 설정 계열 화면에서 같은 줄의 글([row])에 막힌 앱 이름이 있나. */
+    fun rejectsPress(pkg: String?, label: String?, row: List<String>, labels: Set<String>): Boolean =
+        rejectsClick(pkg, label, labels) || (isSettingsLike(pkg) && row.any { NameMatch.containsAny(it, labels) })
+
+    /** 같은 줄의 글까지 볼 누르기인가: 이름이 없거나, 줄 끝의 작은 스위치라 이름이 켜짐·꺼짐뿐일 수 있을 때. 줄 전체는 이름을 스스로 갖고 있다. */
+    fun needsRow(label: String, checkable: Boolean, width: Int, windowWidth: Int): Boolean = label.isBlank() || (checkable && width * 2 < windowWidth)
+
+    /**
+     * [n]과 같은 줄의 칸. 누를 수 있는 가까운 조상에 글이 있으면 그것, 없으면 글이 나올 때까지 몇 칸만 올라간다(스위치만 따로 감싼 틀이 있다).
+     * 스크롤되는 칸은 목록 전체이므로 거기서 멈춘다. [named]: 그 칸에 [n] 말고 다른 글이 있나.
+     */
+    fun <N : Any> rowOf(n: N, parent: (N) -> N?, clickable: (N) -> Boolean, scrolls: (N) -> Boolean, named: (N) -> Boolean): N? {
+        val up = generateSequence(parent(n), parent).take(4).takeWhile { !scrolls(it) }.toList()
+        return up.take(3).firstOrNull(clickable)?.takeIf(named) ?: up.firstOrNull(named)
+    }
+
     /** 쳐 넣으려는 글에 이름이 든 막힌 앱의 패키지들([rejectsTyped]와 같은 부분 일치). */
     fun typedApps(text: String?, labels: Map<String, Set<String>>): List<String> {
         val t = norm(text)
@@ -78,6 +116,9 @@ internal class TitledWindows {
     private val seen = object : LinkedHashMap<Pair<Int, String>, Set<String>>(MAX, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Pair<Int, String>, Set<String>>): Boolean = size > MAX
     }
+
+    /** 이미 기억한 창인가. */
+    @Synchronized fun knows(winId: Int, pkg: String): Boolean = (winId to pkg) in seen
 
     /** 창 [winId]([pkg])의 지금 제목에서 [named]가 맞았다(없으면 빈 목록). 이 창에서 거부할 막힌 앱들: 지금 제목의 앱, 없으면 전에 맞았던 앱. */
     @Synchronized fun look(winId: Int, pkg: String, named: List<String>, blocked: (String) -> Boolean): List<String> {

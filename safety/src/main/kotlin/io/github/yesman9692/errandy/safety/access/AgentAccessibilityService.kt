@@ -415,19 +415,22 @@ class AgentAccessibilityService : AccessibilityService() {
         return out
     }
     /** 설정 앱 창 위쪽의 "누를 수 없는" 제목 글자들 — 메뉴 항목("접근성" 줄)과 구분하려는 것 */
-    fun settingsHeaders(win: Win): List<String> {
+    fun settingsHeaders(win: Win): List<String> = settingsTexts(win, 150).filter { it.top && !it.clickable }.map { it.text }
+
+    /** 설정 계열 창의 글자들과 그 자리(위쪽인가, 누를 수 있는 칸 안인가). 제목 찾기용이라 [maxNodes]개까지만 훑는다. */
+    internal fun settingsTexts(win: Win, maxNodes: Int = 300): List<io.github.yesman9692.errandy.safety.tools.screen.SettingsText> {
         val root = win.root ?: return emptyList()
         val limitY = win.bounds.top + (win.bounds.height() * 0.35).toInt()
-        val out = ArrayList<String>()
+        val out = ArrayList<io.github.yesman9692.errandy.safety.tools.screen.SettingsText>()
         var visited = 0
         fun walk(n: AccessibilityNodeInfo, underClickable: Boolean, depth: Int) {
-            if (visited++ > 150 || depth > 25) return
+            if (visited++ > maxNodes || depth > 25) return
             val clickable = underClickable || n.isClickable
             val t = n.text?.toString()
-            if (!t.isNullOrBlank() && !clickable) {
+            if (!t.isNullOrBlank()) {
                 val r = Rect()
                 n.getBoundsInScreen(r)
-                if (r.top < limitY) out += t
+                out += io.github.yesman9692.errandy.safety.tools.screen.SettingsText(t, r.top < limitY, clickable, n.viewIdResourceName, n.isVisibleToUser)
             }
             for (i in 0 until n.childCount) {
                 val c = n.getChild(i) ?: continue
