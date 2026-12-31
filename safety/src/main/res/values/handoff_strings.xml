@@ -71,7 +71,7 @@
     <string name="h_why_blocked">This app isn\'t allowed, so Errandy can\'t see it</string>
     <string name="h_do_blocked">Do it yourself, then press [Done]</string>
     <string name="h_why_financial_hidden">Banking apps are hidden, so Errandy can\'t see it</string>
-    <string name="h_do_financial_hidden">Do it, then press [Done]. To hand it over, open it in Apps Claude can use</string>
+    <string name="h_do_financial_hidden">Do it, then press [Done]. To hand it over, allow it in Apps Claude can use</string>
     <string name="h_why_other">There is something Errandy can\'t do</string>
     <string name="h_do_other">Press [Done] when you finish</string>
 </resources>

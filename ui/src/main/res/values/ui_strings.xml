@@ -98,13 +98,13 @@
     <string name="ui_consent_title">Please review before turning on</string>
     <string name="ui_consent_button">Agree and open settings</string>
     <string name="ui_consent_reads_head">What it reads</string>
-    <string name="ui_consent_reads_body">Text and buttons on the screen, screenshots, names of apps you\'ve allowed, and phone status (model, Android version, lock, volume and so on). With permissions you turn on separately, also notifications, the song that\'s playing, calendar events and contacts. If Claude asks about an app by name, Errandy tells it whether the app is installed, even if you haven\'t allowed it. With helper screens on, it also sees file and photo pickers. In screen text and notifications, numbers that look like verification codes are hidden by default. Verification codes in screenshots are not hidden.</string>
+    <string name="ui_consent_reads_body">Text and buttons on the screen, screenshots, names of apps you\'ve allowed, and phone status (model, Android version, lock, volume and so on). With permissions you turn on separately, also notifications, the song that\'s playing, calendar events and contacts. Errandy also tells Claude the names of apps you haven\'t allowed, including bank apps: when one is blocking the screen, when it appears on the home screen, recent apps, share sheet or settings, or when Claude asks whether it is installed. With helper screens on, it also sees file and photo pickers. In screen text and notifications, numbers that look like verification codes are hidden by default. Verification codes in screenshots are not hidden.</string>
     <string name="ui_consent_does_head">What it does</string>
     <string name="ui_consent_does_body">Tapping, swiping and typing when Claude asks</string>
     <string name="ui_consent_goes_head">Where it goes</string>
     <string name="ui_consent_goes_body">Through the connection company you chose (ngrok or Cloudflare), to the Claude you connected. That company is in a position to see the contents.</string>
     <string name="ui_consent_not_head">What it doesn\'t read</string>
-    <string name="ui_consent_not_body">Password fields, and screens and notifications from apps you haven\'t allowed. Screens of apps you haven\'t allowed are hidden before they\'re sent.</string>
+    <string name="ui_consent_not_body">Password fields, and the screen contents and notifications of apps you haven\'t allowed. Their screens aren\'t sent, only their names.</string>
     <string name="ui_consent_store_head">Storage</string>
     <string name="ui_consent_store_body">Errandy doesn\'t keep what it reads on its own servers (it has none). It does pass through the tunnel provider and the Claude service.</string>
     <string name="ui_home_head_running">Standing by</string>
@@ -202,7 +202,7 @@
     <string name="ui_onb_promise_1_head">① Sending, paying, posting and deleting are asked first</string>
     <string name="ui_onb_promise_1_body">When Claude judges something is a payment, send, post or delete, Errandy asks you. Claude can misread, so please watch the important ones.</string>
     <string name="ui_onb_promise_2_head">② Money apps start blocked</string>
-    <string name="ui_onb_promise_2_body">Claude can\'t see or touch bank, payment and sign-in apps until you allow them in Errandy. Opening your bank app as usual doesn\'t allow it. (They\'re picked out by a known-app list and by name.)</string>
+    <string name="ui_onb_promise_2_body">Claude can\'t see the screens of bank, payment and sign-in apps or touch them until you allow them in Errandy. It can see their names. Opening your bank app as usual doesn\'t allow it. (They\'re picked out by a known-app list and by name.)</string>
     <string name="ui_onb_promise_3_head">③ You can stop it any time</string>
     <string name="ui_onb_promise_3_body">Press the small window on screen or the stop button on Home and it stops at once.</string>
     <string name="ui_onb_promises_ok">Got it</string>

@@ -24,6 +24,6 @@
     <string name="ui_tut_quit">그만하기</string>
     <string name="ui_tut_end">이제 원하는 심부름을 시켜 보세요</string>
     <string name="ui_tut_end_view">이제 화면이나 알림을 물어보세요</string>
-    <string name="ui_tut_end_opened">연 앱은 \'Claude가 다룰 앱\'에서 다시 막을 수 있어요.</string>
+    <string name="ui_tut_end_opened">허용한 앱은 \'Claude가 다룰 앱\'에서 다시 막을 수 있어요.</string>
     <string name="ui_st_tutorial">튜토리얼 다시 하기</string>
 </resources>

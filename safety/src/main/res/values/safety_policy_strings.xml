@@ -19,7 +19,7 @@
     <string name="safety_settings_warn_k7_off_rest">Claude will read verification codes in messages and notifications as they are</string>
     <string name="safety_settings_warn_k34_off_head">Turns off blocking of newly installed apps</string>
     <string name="safety_settings_warn_k34_off_rest">Claude will be able to use new apps without your permission</string>
-    <string name="safety_settings_confirm_open_app">Open \'%1$s\' to Claude</string>
+    <string name="safety_settings_confirm_open_app">Allow Claude to use \'%1$s\'</string>
     <string name="safety_settings_confirm_k8_off">Turn off blocking of all finance apps</string>
     <string name="safety_settings_level_line">Trust level: %2$s → %4$s</string>
     <string name="safety_settings_level_value">%2$s</string>

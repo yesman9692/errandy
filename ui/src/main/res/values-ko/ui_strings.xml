@@ -98,13 +98,13 @@
     <string name="ui_consent_title">켜기 전에 확인해 주세요</string>
     <string name="ui_consent_button">동의하고 설정 열기</string>
     <string name="ui_consent_reads_head">읽는 것</string>
-    <string name="ui_consent_reads_body">화면에 보이는 글과 단추, 화면 사진, 허용한 앱의 이름, 폰 상태(기종, 안드로이드 버전, 잠금, 소리 크기 등). 권한을 따로 켜면 폰에 온 알림, 재생 중인 곡, 일정, 연락처도 읽어요. Claude가 이름을 대고 물은 앱은 허용하지 않았어도 깔려 있는지 알려 줘요. 보조 화면을 켜 두면 파일·사진 고르기 화면도 봐요. 화면 글과 알림에서 인증번호로 보이는 숫자는 기본으로 가려요. 화면 사진 속 인증번호는 가려지지 않아요.</string>
+    <string name="ui_consent_reads_body">화면에 보이는 글과 단추, 화면 사진, 허용한 앱의 이름, 폰 상태(기종, 안드로이드 버전, 잠금, 소리 크기 등). 권한을 따로 켜면 폰에 온 알림, 재생 중인 곡, 일정, 연락처도 읽어요. 허용하지 않은 앱도 이름은 알려 줘요. 은행 앱도 같아요. 그 앱이 화면을 막고 있거나, 홈 화면·최근 앱·공유 창·설정에 보이거나, Claude가 깔려 있는지 물을 때예요. 보조 화면을 켜 두면 파일·사진 고르기 화면도 봐요. 화면 글과 알림에서 인증번호로 보이는 숫자는 기본으로 가려요. 화면 사진 속 인증번호는 가려지지 않아요.</string>
     <string name="ui_consent_does_head">하는 것</string>
     <string name="ui_consent_does_body">Claude가 요청하면 누르기·밀기·글자 넣기</string>
     <string name="ui_consent_goes_head">가는 곳</string>
     <string name="ui_consent_goes_body">고른 연결 회사(ngrok이나 Cloudflare)를 거쳐, 내가 연결한 Claude. 그 회사는 내용을 볼 수 있는 자리에 있어요.</string>
     <string name="ui_consent_not_head">읽지 않는 것</string>
-    <string name="ui_consent_not_body">비밀번호 칸, 허용하지 않은 앱의 화면과 알림. 허용하지 않은 앱 화면은 가려서 보냅니다.</string>
+    <string name="ui_consent_not_body">비밀번호 칸, 허용하지 않은 앱의 화면 내용과 알림. 이런 앱의 화면은 보내지 않고 이름만 알려요.</string>
     <string name="ui_consent_store_head">저장</string>
     <string name="ui_consent_store_body">Errandy는 읽은 내용을 자기 서버에 따로 두지 않아요(서버가 없어요). 연결 통로 업체와 Claude 서비스는 지나갑니다.</string>
     <string name="ui_home_head_running">곁에서 대기 중</string>
@@ -202,7 +202,7 @@
     <string name="ui_onb_promise_1_head">① 보내기·결제·올리기·지우기는 먼저 여쭤요</string>
     <string name="ui_onb_promise_1_body">결제·보내기·게시·삭제라고 Claude가 판단하면 Errandy가 여쭤요. Claude가 잘못 보면 놓칠 수 있으니, 중요한 일은 지켜봐 주세요.</string>
     <string name="ui_onb_promise_2_head">② 돈 관련 앱은 처음엔 막아 둬요</string>
-    <string name="ui_onb_promise_2_body">은행·결제·인증 앱은 Errandy에서 직접 허용하기 전까지 Claude가 보지도 만지지도 못해요. 은행 앱을 평소처럼 여는 것만으로는 허용되지 않아요. (알려진 앱 목록과 이름으로 가려요.)</string>
+    <string name="ui_onb_promise_2_body">은행·결제·인증 앱은 Errandy에서 직접 허용하기 전까지 Claude가 화면을 보지도 만지지도 못해요. 이름은 알 수 있어요. 은행 앱을 평소처럼 여는 것만으로는 허용되지 않아요. (알려진 앱 목록과 이름으로 가려요.)</string>
     <string name="ui_onb_promise_3_head">③ 언제든 멈출 수 있어요</string>
     <string name="ui_onb_promise_3_body">화면의 작은 창이나 홈의 정지 단추를 누르면 바로 멈춰요.</string>
     <string name="ui_onb_promises_ok">확인했어요</string>

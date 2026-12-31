@@ -37,7 +37,7 @@ Things we could not fix, or chose not to, and want you to know about.
   - Names, screen text and screenshots of the apps you allow
   - Phone status, such as the model, Android version, lock state and volume
   - With permissions you turn on separately: notifications from allowed apps, the song that's playing (from "Together" up), calendar events (title, time, place) and contacts (name, phone number)
-- Screens and notifications from apps you haven't allowed are not sent. But if Claude asks about an app by name, it can learn whether that app is installed, even a blocked one.
+- Screen contents and notifications of apps you haven't allowed are not sent. **Their names are**, including bank apps: when one is blocking the screen, when it appears on the home screen, recent apps, share sheet or settings, or when Claude asks whether it is installed. If you allowed the Settings app, per-app details shown there, such as usage time and battery, can also be read.
 - If you connect through ngrok or Cloudflare, the traffic is decrypted once on their servers, so they are in a position to see the content and the connection token.
 - Verification codes are masked in screen text and notifications only, not in screenshots. Some codes may be missed.
 - Banking, payment and authentication apps are found by a known list and by name. Unknown ones can be missed, so please check your allowed list.

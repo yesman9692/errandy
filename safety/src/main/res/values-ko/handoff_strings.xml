@@ -70,7 +70,7 @@
     <string name="h_why_blocked">허용하지 않은 앱이라 Errandy가 볼 수 없어요</string>
     <string name="h_do_blocked">직접 하신 뒤 [다 했어요]</string>
     <string name="h_why_financial_hidden">금융 앱은 가려 두어서 Errandy가 볼 수 없어요</string>
-    <string name="h_do_financial_hidden">직접 하신 뒤 [다 했어요]. 맡기시려면 \'Claude가 다룰 앱\'에서 여세요</string>
+    <string name="h_do_financial_hidden">직접 하신 뒤 [다 했어요]. 맡기시려면 \'Claude가 다룰 앱\'에서 허용해 주세요</string>
     <string name="h_why_other">Errandy가 할 수 없는 일이 있어요</string>
     <string name="h_do_other">끝나면 [다 했어요]</string>
 </resources>

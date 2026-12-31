@@ -19,7 +19,7 @@
     <string name="safety_settings_warn_k7_off_rest">문자·알림의 인증번호를 Claude가 그대로 읽게 됩니다</string>
     <string name="safety_settings_warn_k34_off_head">새로 설치된 앱 차단을 끕니다</string>
     <string name="safety_settings_warn_k34_off_rest">새 앱을 허용 없이 Claude가 다루게 됩니다</string>
-    <string name="safety_settings_confirm_open_app">\'%1$s\'을(를) Claude에게 엽니다</string>
+    <string name="safety_settings_confirm_open_app">\'%1$s\'을(를) Claude에게 허용합니다</string>
     <string name="safety_settings_confirm_k8_off">금융 앱 차단 전체를 끕니다</string>
     <string name="safety_settings_level_line">맡길 정도: %2$s → %4$s</string>
     <string name="safety_settings_level_value">%2$s</string>

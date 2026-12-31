@@ -24,6 +24,6 @@
     <string name="ui_tut_quit">Quit</string>
     <string name="ui_tut_end">Now ask for anything you like</string>
     <string name="ui_tut_end_view">Now ask about your screen or notifications</string>
-    <string name="ui_tut_end_opened">You can block the app you opened again in \'Apps Claude can use\'.</string>
+    <string name="ui_tut_end_opened">You can block the app you allowed in \'Apps Claude can use\'.</string>
     <string name="ui_st_tutorial">Try the tutorial again</string>
 </resources>

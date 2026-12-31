@@ -30,7 +30,7 @@ Errandy reads the screen, taps and types in the apps you allow. It can also read
 Errands need your own apps, chats and calendar. Errandy is **made for the phone you use every day**, and that's why it has these controls:
 
 - **You choose how much to hand over:** View only, Together or Hand over.
-- **Claude opens and sees only the apps you pick.** Banking, payment and authentication apps start out blocked. Helper screens that other apps open, such as file and photo pickers and sharing, are allowed as one group, and you can turn them off.
+- **Claude opens and sees only the apps you pick.** Banking, payment and authentication apps start out blocked. Helper screens that other apps open, such as file and photo pickers and sharing, are allowed as one group, and you can turn them off. Claude can see the names of blocked apps, but not their screens.
 - **You see the plan before anything is sent or paid for.** By default, it starts only after you approve with your fingerprint.
 - **Payments and transfers go through your fingerprint.** By default, even in "Hand over", Errandy checks your fingerprint once more before it presses the final button that spends money.
 - **You can stop it at any time.** Once you press stop, only you can resume.
@@ -101,7 +101,7 @@ Treat the token like a password, and disconnect devices you no longer use.
 > [!WARNING]
 > **Claude decides from the screen whether something spends money or sends a message.** If it misreads the screen, or text on the screen fools it, it may press without asking. This is true in "Together" as well. Please watch anything important.
 
-- **Your content leaves the phone.** Screen text, screenshots and notifications from apps you allow go to Claude, along with phone status. If you turn on those permissions, so do calendar events and contacts ([full list](docs/limitations.md#privacy-and-connection)). If you connect through ngrok or Cloudflare, they pass through that company, which is in a position to see them.
+- **Your content leaves the phone.** Screen text, screenshots and notifications from apps you allow go to Claude, along with phone status. If you turn on those permissions, so do calendar events and contacts ([full list](docs/limitations.md#privacy-and-connection)). For blocked apps, only the name is sent. If you connect through ngrok or Cloudflare, they pass through that company, which is in a position to see them.
 - **Verification codes in screenshots are not masked.** In screen text and notifications, digits that look like codes are.
 - **There has been no outside security audit**, only code review and testing.
 - **This is the first public release.** We haven't tested it on many phones, so you may run into problems on yours.
