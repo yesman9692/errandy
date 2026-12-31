@@ -44,8 +44,9 @@ class P1RulesTest {
         assertTrue(e.engine.isBlockedPackage("com.q.unchecked"))
         assertEquals(BlockReasons.BLOCKED_APP, e.engine.assessScreen().reason)
         assertTrue("읽기는 hidden_screen", e.engine.statusJson().getBoolean("hidden_screen"))
-        e.add(FakeTool("phone_tap", Tier.FULL, Risk.LOW_WRITE, "com.q.unchecked"))
-        assertEquals(ErrorCodes.DENIED_BY_POLICY, err(e.send("phone_tap")))
+        val tap = FakeTool("phone_tap", Tier.FULL, Risk.LOW_WRITE, "com.q.unchecked"); e.add(tap)
+        e.presenter.outcome = ApprovalOutcome.DENIED // 작업 밖에서도 그 자리에서 여쭤본다. 허용하지 않으면 막힌 채다
+        assertEquals(ErrorCodes.DENIED_BY_POLICY, err(e.send("phone_tap"))); assertEquals(1, e.presenter.shown); assertEquals(0, tap.ran)
         // 알림도 버린다
         assertFalse(NotificationPolicy(e.store, e.knobs, e.bl).shouldForward("com.q.unchecked", false))
         assertTrue(NotificationPolicy(e.store, e.knobs, e.bl).shouldForward("com.android.settings", false))

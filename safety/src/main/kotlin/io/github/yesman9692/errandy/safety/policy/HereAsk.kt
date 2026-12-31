@@ -7,7 +7,8 @@ import io.github.yesman9692.errandy.safety.text.TextRef
 
 /**
  * 막힌 앱이 화면에 나온 그 자리에서 "허용할까요?"를 여쭤볼지 정하고, 이번 작업에서 이미 받은 답을 기억한다. 안드로이드 없는 순수 코드.
- * 기억은 메모리에만 두고 작업 번호([TaskLedger.currentId])에 묶는다. 작업이 바뀌면 지워진다.
+ * 기억은 메모리에만 두고 작업 번호([TaskLedger.mark])에 묶는다. 작업이 끝나면 지워진다.
+ * 작업 밖에서 받은 답은 "작업 밖" 묶음에 적는다: 곧 시작한 작업이 이어받고, 마지막 답에서 [OUTSIDE_MS]가 지나면 지워진다.
  */
 class HereAsk(private val tasks: TaskLedger, private val isBlocked: (String?) -> Boolean) {
     companion object {
@@ -19,9 +20,12 @@ class HereAsk(private val tasks: TaskLedger, private val isBlocked: (String?) ->
         const val MAX_TIMEOUTS = 2
         /** 막힌 앱이 이만큼 뒤에도 있을 때만 여쭤본다(스쳐 가는 창). */
         const val SETTLE_MS = 300L
+        /** 작업 밖에서 받은 답을 기억하는 시간. */
+        const val OUTSIDE_MS = 10 * 60_000L
 
-        /** 로그인·인증을 맡는 시스템 앱. 이 창을 띄울지에만 쓴다 - 사람이 직접 허용한 것을 막지 않는다. */
-        val SIGN_IN: Set<String> = setOf("com.google.android.gms", "com.android.credentialmanager", "com.samsung.android.samsungpassautofill")
+        /** 로그인·인증·계정 결제를 맡는 시스템 앱. 이 창을 띄울지에만 쓴다 - 사람이 직접 허용한 것을 막지 않는다. */
+        val SIGN_IN: Set<String> = setOf("com.google.android.gms", "com.android.credentialmanager", "com.samsung.android.samsungpassautofill",
+            "com.osp.app.signin", "com.sec.android.app.billing")
         fun isSignIn(pkg: String?): Boolean = PackageNames.normalize(pkg)?.let { it in SIGN_IN } ?: false
 
         /** 이 창으로 허용하지 않는 앱인가: 금융·결제·인증 앱, 이름이 금융처럼 보이는 앱, 로그인을 맡는 시스템 앱. */
@@ -56,12 +60,16 @@ class HereAsk(private val tasks: TaskLedger, private val isBlocked: (String?) ->
     /** 넘겨받아 직접 하시기로 한 앱. */
     private val own = HashSet<String>()
     private var notAllowed = 0
+    /** 이 기억을 맞춘 때까지 끝난 작업의 수. 작업 밖의 기억이 어느 틈의 것인지 가른다. */
+    private var gap = 0L
+    private var lastAnswer = 0L
 
-    /** 지금 작업의 기억으로 맞춘다. 작업 밖이면 false. [lock]을 잡고 부른다. */
-    private fun sync(): Boolean {
-        val now = tasks.currentId()
-        if (now != task) { task = now; refused.clear(); timeouts.clear(); own.clear(); notAllowed = 0 }
-        return now != null
+    /** 지금 자리의 기억으로 맞춘다. [lock]을 잡고 부른다. */
+    private fun sync() {
+        val m = tasks.mark()
+        val keep = if (task != null) m.id == task else m.ended == gap && m.since - lastAnswer < OUTSIDE_MS
+        if (!keep) { refused.clear(); timeouts.clear(); own.clear(); notAllowed = 0 }
+        task = m.id; gap = m.ended
     }
 
     private fun norm(p: String) = PackageNames.normalize(p) ?: p
@@ -78,7 +86,7 @@ class HereAsk(private val tasks: TaskLedger, private val isBlocked: (String?) ->
         if (apps.any { neverHere(it, try { labelOf(it) } catch (_: Exception) { null }) }) return Decision.AsBefore
         if (s.halted || s.handoff) return Decision.AsBefore
         synchronized(lock) {
-            if (!sync()) return Decision.AsBefore // 작업 중이 아니다
+            sync()
             if (apps.size > MAX_APPS) return Decision.AsBefore
             if (s.approvalOpen) return Decision.Leave
             if (notAllowed >= MAX_NOT_ALLOWED || apps.any { settled(norm(it)) }) return Decision.Leave
@@ -90,22 +98,24 @@ class HereAsk(private val tasks: TaskLedger, private val isBlocked: (String?) ->
 
     private fun settled(p: String) = p in refused || p in own || (timeouts[p] ?: 0) >= MAX_TIMEOUTS
 
-    fun currentTask(): String? = tasks.currentId()
+    private fun outside(ended: Long) = "outside:$ended"
+    /** 창을 띄우는 지금 자리(작업 번호 또는 작업 밖의 그 틈). 답을 적을 때 되돌려 준다. */
+    fun currentTask(): String = tasks.mark().let { it.id ?: outside(it.ended) }
 
-    /** 거절([허용 안 함], 뒤로 가기). [askedIn]은 창을 띄운 작업 - 그사이 작업이 바뀌었으면 적지 않는다. */
+    /** 거절([허용 안 함], 뒤로 가기). [askedIn]은 창을 띄운 자리 - 그사이 그 작업이 끝났으면 적지 않는다. 작업 밖에서 띄운 뒤 작업이 시작됐으면 그 작업의 답이다. */
     fun noteRefused(pkgs: Collection<String>, askedIn: String?) = note(askedIn) { refused += pkgs.map { norm(it) }; notAllowed++ }
     fun noteTimeout(pkgs: Collection<String>, askedIn: String?) = note(askedIn) { pkgs.forEach { val p = norm(it); timeouts[p] = (timeouts[p] ?: 0) + 1 }; notAllowed++ }
     /** "막힌 앱" 넘겨주기를 [다 했어요]로 끝냈다: 그때 앞에 있던 앱은 이번 작업 동안 여쭤보지 않는다. */
-    fun noteDoneByHand(windows: List<WindowInfo>) { val apps = blockedApps(windows); note(tasks.currentId()) { own += apps.map { norm(it) } } }
+    fun noteDoneByHand(windows: List<WindowInfo>) { val apps = blockedApps(windows); note(currentTask()) { own += apps.map { norm(it) } } }
 
-    private fun note(askedIn: String?, f: () -> Unit) = synchronized(lock) { if (sync() && askedIn == task) f() }
+    private fun note(askedIn: String?, f: () -> Unit) = synchronized(lock) { sync(); if (askedIn == outside(gap) || (task != null && askedIn == task)) { f(); lastAnswer = tasks.now() } }
 
     /** 지금 막고 있는 앱에 대해 Claude에게 줄 까닭(닫힌 값). 어느 앱인지는 알 수 없다. */
     fun cause(windows: List<WindowInfo>): String {
         val apps = blockedApps(windows).map { norm(it) }
         return synchronized(lock) {
-            if (!sync()) DenyCauses.BLOCKED_APP
-            else if (apps.any { it in refused }) DenyCauses.APP_REFUSED
+            sync()
+            if (apps.any { it in refused }) DenyCauses.APP_REFUSED
             else if (apps.any { (timeouts[it] ?: 0) > 0 }) DenyCauses.APP_NO_ANSWER
             else DenyCauses.BLOCKED_APP
         }

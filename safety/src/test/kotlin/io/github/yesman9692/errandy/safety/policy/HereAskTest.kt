@@ -178,10 +178,39 @@ class HereAskTest {
         assertEquals(DenyCauses.APP_REFUSED, r.engine.hereCause())
         assertEquals(HereResult.LEFT, r.ask(ApprovalOutcome.APPROVED)); assertEquals(1, r.win.shown)
         r.engine.tasks.taskEnded()
-        assertEquals("작업 밖이면 지금까지처럼", HereResult.AS_BEFORE, r.ask(ApprovalOutcome.APPROVED))
+        assertEquals(DenyCauses.BLOCKED_APP, r.engine.hereCause())
         r.engine.tasks.taskStarted()
         assertEquals(DenyCauses.BLOCKED_APP, r.engine.hereCause())
         assertEquals(HereResult.ALLOWED, r.ask(ApprovalOutcome.APPROVED))
+    }
+
+    @Test fun `F8 before any task the window opens and the answer carries into the task that starts soon`() = run { r ->
+        val read = r.tool("phone_read_screen"); r.engine.tasks.taskEnded(); r.answer(ApprovalOutcome.DENIED)
+        assertEquals(DenyCauses.APP_REFUSED, r.call("phone_read_screen").hiddenReason()); assertEquals(1, r.win.shown)
+        r.answer(ApprovalOutcome.APPROVED)
+        assertEquals(DenyCauses.APP_REFUSED, r.call("phone_read_screen").hiddenReason())
+        r.engine.tasks.taskStarted()
+        assertEquals("곧 시작한 작업도 다시 묻지 않는다", DenyCauses.APP_REFUSED, r.call("phone_read_screen").hiddenReason())
+        assertEquals(1, r.win.shown); assertEquals(0, read.ran)
+        r.engine.tasks.taskEnded()
+        assertEquals("작업이 끝나면 다시 여쭤본다", HereResult.ALLOWED, r.ask(ApprovalOutcome.APPROVED))
+    }
+
+    @Test fun `F8 answers outside a task are kept ten minutes and only for the gap they were given in`() {
+        var t = 5_000L
+        val tasks = TaskLedger({ t }, "p"); val here = HereAsk(tasks) { it == memo }; val w = listOf(WindowInfo(memo))
+        fun refuse() = here.noteRefused(listOf(memo), here.currentTask())
+        refuse(); t += HereAsk.OUTSIDE_MS - 1
+        assertEquals(DenyCauses.APP_REFUSED, here.cause(w)); t++
+        assertEquals(DenyCauses.BLOCKED_APP, here.cause(w))
+        refuse(); t += 60_000; tasks.taskStarted(); t += HereAsk.OUTSIDE_MS
+        assertEquals("작업이 이어받은 답은 작업이 끝날 때까지", DenyCauses.APP_REFUSED, here.cause(w))
+        tasks.taskEnded(); refuse(); tasks.taskStarted(); tasks.taskEnded()
+        assertEquals("사이에 작업 하나가 지나갔다", DenyCauses.BLOCKED_APP, here.cause(w))
+        val before = here.currentTask(); tasks.taskStarted(); here.noteRefused(listOf(memo), before)
+        assertEquals("창을 띄운 뒤 작업이 시작됐다", DenyCauses.APP_REFUSED, here.cause(w))
+        val inTask = here.currentTask(); tasks.taskEnded(); here.noteRefused(listOf(memo), inTask)
+        assertEquals("끝난 작업의 답은 적지 않는다", DenyCauses.BLOCKED_APP, here.cause(w))
     }
 
     @Test fun `an unanswered window is asked once more and then not again`() = run { r ->
@@ -203,12 +232,13 @@ class HereAskTest {
     }
 
     @Test fun `B8 bank, payment and sign-in apps never get this window, mixed in or alone`() = run { r ->
-        for (p in listOf(bank, "com.samsung.android.spay", "com.q.mywallet") + HereAsk.SIGN_IN) {
+        for (p in listOf(bank, "com.samsung.android.spay", "com.samsung.android.samsungpass", "com.q.mywallet") + HereAsk.SIGN_IN) {
             r.bl.disallow(listOf(p))
             r.show(p); assertEquals(p, HereAsk.Decision.AsBefore, r.engine.hereDecision())
             r.show(memo, p); assertEquals(p, HereAsk.Decision.AsBefore, r.engine.hereDecision())
         }
         r.engine.appLabel = { "행복은행" }; r.show(memo)
+        assertEquals(5, HereAsk.SIGN_IN.size)
         assertEquals("이름이 금융처럼 보이는 앱", HereAsk.Decision.AsBefore, r.engine.hereDecision())
         assertEquals(0, r.win.shown)
     }

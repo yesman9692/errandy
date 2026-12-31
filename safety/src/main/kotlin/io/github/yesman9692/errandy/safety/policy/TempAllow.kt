@@ -33,6 +33,8 @@ class TaskLedger(
     private var current: String? = null
     private var pending: String? = null
     private var pendingUntil = 0L
+    private var ended = 0L
+    private var startedAt = 0L
     /** 작업 번호가 사라진 뒤(작업 끝·정지·finish) 한 번 부른다(락 밖). 임시 허용 장부가 만료를 정리하고 캐시를 새로 고친다. */
     @Volatile var onTaskBoundary: (() -> Unit)? = null
 
@@ -43,12 +45,13 @@ class TaskLedger(
         if (current != null) return@synchronized
         val p = pending
         current = if (p != null && elapsed() < pendingUntil) p else newId()
+        startedAt = elapsed()
         pending = null
     }
 
     /** 작업이 꺼졌다(정지·finish·시간 초과·끊김 어느 쪽이든). 지금 번호와 대기 번호를 지운다. */
     fun taskEnded() {
-        val had = synchronized(lock) { val h = current != null || pending != null; current = null; pending = null; h }
+        val had = synchronized(lock) { val h = current != null || pending != null; if (current != null) ended++; current = null; pending = null; h }
         if (had) try { onTaskBoundary?.invoke() } catch (_: Exception) {}
     }
 
@@ -67,6 +70,11 @@ class TaskLedger(
     }
 
     fun currentId(): String? = synchronized(lock) { current }
+
+    /** 지금 자리: 작업 번호(밖이면 null), 지금까지 끝난 작업의 수, 이 작업이 시작한 때(밖이면 지금). */
+    data class Mark(val id: String?, val ended: Long, val since: Long)
+    fun mark(): Mark = synchronized(lock) { Mark(current, ended, if (current != null) startedAt else elapsed()) }
+    fun now(): Long = elapsed()
 }
 
 /** 임시 허용 기록 하나. */
