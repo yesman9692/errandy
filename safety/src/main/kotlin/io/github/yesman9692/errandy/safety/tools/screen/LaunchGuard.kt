@@ -92,13 +92,52 @@ object LaunchSurfaces {
     /** 같은 줄의 글까지 볼 누르기인가: 이름이 없거나, 줄 끝의 작은 스위치라 이름이 켜짐·꺼짐뿐일 수 있을 때. 줄 전체는 이름을 스스로 갖고 있다. */
     fun needsRow(label: String, checkable: Boolean, width: Int, windowWidth: Int): Boolean = label.isBlank() || (checkable && width * 2 < windowWidth)
 
+    /** [rowTexts]가 보는 화면 칸들. */
+    internal interface RowTree<N : Any> {
+        fun parent(n: N): N?
+        fun children(n: N): List<N>
+        fun clickable(n: N): Boolean
+        fun checkable(n: N): Boolean
+        fun scrolls(n: N): Boolean
+        /** 화면에서 차지한 세로 자리(위, 아래). */
+        fun span(n: N): Pair<Int, Int>
+        /** 그 칸 자신의 글. 없으면 빈 글. */
+        fun own(n: N): String
+        /** 줄 이름으로 쓸, 그 칸과 안쪽의 글들. 안 보이면 비어 있다. */
+        fun texts(n: N): List<String>
+    }
+
     /**
-     * [n]과 같은 줄의 칸. 누를 수 있는 가까운 조상에 글이 있으면 그것, 없으면 글이 나올 때까지 몇 칸만 올라간다(스위치만 따로 감싼 틀이 있다).
-     * 스크롤되는 칸은 목록 전체이므로 거기서 멈춘다. [named]: 그 칸에 [n] 말고 다른 글이 있나.
+     * [n]과 같은 줄의 글들. 누를 수 있는 가까운 조상에 글이 있으면 그 칸의 글, 없으면 글이 나올 때까지 몇 칸만 올라간다(스위치만 따로 감싼 틀이 있다).
+     * 여러 줄이 든 칸(스크롤되는 목록, 다른 줄에도 누를 것이 있는 칸)에 닿으면 거기서 [n]과 세로로 나란한 칸의 글만 본다: 이름과 스위치가 목록 바로 아래의 형제인 화면이 있다.
      */
-    fun <N : Any> rowOf(n: N, parent: (N) -> N?, clickable: (N) -> Boolean, scrolls: (N) -> Boolean, named: (N) -> Boolean): N? {
-        val up = generateSequence(parent(n), parent).take(4).takeWhile { !scrolls(it) }.toList()
-        return up.take(3).firstOrNull(clickable)?.takeIf(named) ?: up.firstOrNull(named)
+    internal fun <N : Any> rowTexts(n: N, tree: RowTree<N>): List<String> {
+        val own = tree.own(n)
+        val at = tree.span(n)
+        fun texts(box: N, beside: Boolean): List<String>? {
+            val out = ArrayList<String>(6)
+            if (!beside) tree.own(box).takeIf { it.isNotEmpty() }?.let { out += it }
+            for (c in tree.children(box)) {
+                if (out.size >= 6) break
+                if (c != n && (!beside || sameLine(at, tree.span(c)))) out += tree.texts(c)
+            }
+            return out.takeIf { o -> o.any { it != own } }
+        }
+        val up = generateSequence(tree.parent(n)) { tree.parent(it) }.take(4).toList()
+        val inner = up.takeWhile { !tree.scrolls(it) }
+        inner.take(3).firstOrNull { tree.clickable(it) }?.let { texts(it, false) }?.let { return it }
+        for (box in up.take(inner.size + 1)) {
+            val many = tree.scrolls(box) || tree.children(box).any { c -> c != n && (tree.clickable(c) || tree.checkable(c)) && !sameLine(at, tree.span(c)) }
+            texts(box, many)?.let { return it }
+            if (many) break
+        }
+        return emptyList()
+    }
+
+    /** 세로로 나란한가: 한쪽의 가운데가 다른 쪽 안에 있다. 위아래 이웃 줄과 가장자리만 겹치는 것은 아니다. */
+    fun sameLine(a: Pair<Int, Int>, b: Pair<Int, Int>): Boolean {
+        fun holds(o: Pair<Int, Int>, i: Pair<Int, Int>): Boolean { val mid = (i.first + i.second) / 2; return i.second > i.first && mid >= o.first && mid < o.second }
+        return holds(a, b) || holds(b, a)
     }
 
     /** 쳐 넣으려는 글에 이름이 든 막힌 앱의 패키지들([rejectsTyped]와 같은 부분 일치). */

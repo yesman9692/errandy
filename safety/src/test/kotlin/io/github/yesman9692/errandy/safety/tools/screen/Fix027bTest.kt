@@ -279,16 +279,53 @@ class Fix027bTest {
         assertFalse("줄 전체가 스위치면 이름을 스스로 갖는다", LaunchSurfaces.needsRow("카카오톡", true, 1000, 1080)); assertFalse(LaunchSurfaces.needsRow("강제 중지", false, 300, 1080))
     }
 
-    private class V(val clickable: Boolean = false, val scrolls: Boolean = false, val named: Boolean = false, val up: V? = null)
-    @Test fun theRowIsFoundThroughAFrameButNeverTheWholeList() {
-        fun row(v: V) = LaunchSurfaces.rowOf(v, { it.up }, { it.clickable }, { it.scrolls }, { it.named })
-        val list = V(scrolls = true, named = true)
-        val line = V(clickable = true, named = true, up = list); assertEquals(line, row(V(up = line)))
-        assertEquals("글이 있는 안쪽 칸보다 누를 수 있는 줄", line, row(V(up = V(named = true, up = line))))
-        val still = V(named = true, up = list)
-        assertEquals("누를 수 있는 틀에 스위치만 있으면 그 바깥 줄", still, row(V(up = V(clickable = true, up = still))))
-        assertEquals("누를 수 없는 틀도", still, row(V(up = V(up = still))))
-        assertNull("목록 전체는 줄이 아니다", row(V(up = list))); assertNull(row(V(up = V(up = list)))); assertNull(row(V()))
+    private class V(val text: String = "", val top: Int = 0, val bottom: Int = 100, val clickable: Boolean = false, val checkable: Boolean = false, val scrolls: Boolean = false, vararg val kids: V) {
+        var up: V? = null
+        init { kids.forEach { it.up = this } }
+    }
+    private fun row(v: V): List<String> = LaunchSurfaces.rowTexts(v, object : LaunchSurfaces.RowTree<V> {
+        override fun parent(n: V) = n.up
+        override fun children(n: V) = n.kids.toList()
+        override fun clickable(n: V) = n.clickable
+        override fun checkable(n: V) = n.checkable
+        override fun scrolls(n: V) = n.scrolls
+        override fun span(n: V) = n.top to n.bottom
+        override fun own(n: V) = n.text
+        override fun texts(n: V): List<String> = if (n.text.isNotEmpty()) listOf(n.text) else n.kids.flatMap { texts(it) }
+    })
+    private fun toggle(top: Int = 20, bottom: Int = 80, text: String = "") = V(text, top, bottom, clickable = true, checkable = true)
+
+    @Test fun theRowIsFoundThroughAFrame() {
+        val a = toggle(); V(clickable = true, kids = arrayOf(V("KB스타뱅킹"), a)); assertEquals(listOf("KB스타뱅킹"), row(a))
+        val b = toggle(); V(clickable = true, kids = arrayOf(V("KB스타뱅킹"), V(kids = arrayOf(V("켜짐"), b)))); assertEquals("안쪽 칸의 상태 글보다 누를 수 있는 줄", listOf("KB스타뱅킹", "켜짐"), row(b))
+        val c = toggle(); V(kids = arrayOf(V("KB스타뱅킹", 0, 40), V("매일 3개", 40, 100), V(clickable = true, kids = arrayOf(c)))); assertEquals("스위치만 감싼 틀의 바깥 줄 전체", listOf("KB스타뱅킹", "매일 3개"), row(c))
+        assertEquals(emptyList<String>(), row(toggle()))
+    }
+
+    /** 픽셀 설정의 앱별 알림 목록: 이름 줄과 스위치가 스크롤 목록 바로 아래의 형제다. */
+    private fun appNotifications(scrolls: Boolean, switchText: String = "", edge: Int = 0): Map<String, V> {
+        val apps = listOf("Calendar", "KB스타뱅킹", "Clock")
+        val switches = apps.indices.map { toggle(400 + it * 216 - edge, 400 + it * 216 + 216 + edge, switchText) }
+        val rows = apps.indices.map { V(top = 400 + it * 216, bottom = 616 + it * 216, clickable = true, kids = arrayOf(V(apps[it], 430 + it * 216, 500 + it * 216), V("3 minutes ago", 500 + it * 216, 560 + it * 216))) }
+        V(scrolls = scrolls, top = 200, bottom = 2300, kids = (listOf(V("Most recent", 220, 380, clickable = true)) + apps.indices.flatMap { listOf(rows[it], switches[it]) }).toTypedArray())
+        return apps.zip(switches).toMap()
+    }
+
+    @Test fun aSwitchBesideItsNameInTheListIsJudgedByThatRowOnly() {
+        val settings = "com.android.settings"
+        // edge: 스위치의 누르는 자리가 위아래 이웃 줄과 조금 겹친다. scrolls=false: 짧아서 스크롤되지 않는 목록
+        for (scrolls in listOf(true, false)) for (state in listOf("", "On")) for (edge in listOf(-36, 0, 12)) {
+            val on = appNotifications(scrolls, state, edge); val why = "scrolls=$scrolls state=$state edge=$edge"
+            for ((app, sw) in on) assertEquals(why, listOf(app, "3 minutes ago"), row(sw))
+            // 번호 누르기의 이름은 줄에서 오거나 상태 글이고, 좌표 누르기는 화면이 읽은 이름이다: 어느 쪽이든 줄의 글로 가른다
+            fun refused(app: String) = LaunchSurfaces.needsRow(state, true, 150, 1080) && LaunchSurfaces.rejectsPress(settings, state, listOf(row(on.getValue(app)).joinToString(" / ")), names.keys)
+            assertTrue(why, refused("KB스타뱅킹")); assertFalse(why, refused("Calendar")); assertFalse(why, refused("Clock"))
+        }
+    }
+
+    @Test fun onlyThingsOnTheSameLineAreBeside() {
+        assertTrue(LaunchSurfaces.sameLine(100 to 200, 120 to 180)); assertTrue(LaunchSurfaces.sameLine(120 to 180, 100 to 200)); assertTrue(LaunchSurfaces.sameLine(0 to 100, 40 to 140))
+        assertFalse("맞닿은 이웃", LaunchSurfaces.sameLine(0 to 100, 100 to 200)); assertFalse("가장자리만", LaunchSurfaces.sameLine(0 to 110, 90 to 200)); assertFalse("자리가 없는 칸", LaunchSurfaces.sameLine(0 to 100, 50 to 50))
     }
 
     @Test fun onlyTheLatestTitledWindowsAreKept() {

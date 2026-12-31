@@ -441,14 +441,10 @@ object NodeReader {
     }
 
     /**
-     * 설정 계열 화면의 글자 없는 요소(스위치 등)의 같은 줄 글자(0.2.9 L-17, 0.2.10 L-24). 줄은 [LaunchSurfaces.rowOf]가 고른다 - 다른 줄의 글자까지 섞지 않는다.
+     * 설정 계열 화면의 글자 없는 요소(스위치 등)의 같은 줄 글자(0.2.9 L-17, 0.2.10 L-24). 줄은 [LaunchSurfaces.rowTexts]가 고른다 - 다른 줄의 글자까지 섞지 않는다.
      * 줄의 자기 글자와 형제들의 글자를 모은다. 비밀번호 칸은 뺀다.
      */
-    fun rowLabel(n: AccessibilityNodeInfo): String {
-        val own = nodeText(n)
-        val row = LaunchSurfaces.rowOf(n, { it.parent }, { it.isClickable }, { it.isScrollable }) { r -> rowParts(r, n).any { it != own } } ?: return ""
-        return ScreenTextFormatter.clip(rowParts(row, n).distinct().joinToString(" / "), 120)
-    }
+    fun rowLabel(n: AccessibilityNodeInfo): String = ScreenTextFormatter.clip(LaunchSurfaces.rowTexts(n, rowTree).distinct().joinToString(" / "), 120)
 
     /** 설정 계열 화면에서 [n]을 누를 때 함께 볼 같은 줄의 글. 볼 것이 없으면 빈 목록. */
     fun rowNames(n: AccessibilityNodeInfo?, label: String, win: Win?): List<String> {
@@ -458,18 +454,19 @@ object NodeReader {
         return if (LaunchSurfaces.needsRow(label, checkable, r.width(), win.bounds.width())) listOf(rowLabel(n)).filter { it.isNotEmpty() } else emptyList()
     }
 
-    private fun rowParts(r: AccessibilityNodeInfo, n: AccessibilityNodeInfo): List<String> {
-        val parts = ArrayList<String>(6)
-        nodeText(r).takeIf { it.isNotEmpty() }?.let { parts += it }
-        for (i in 0 until r.childCount) {
-            val c = r.getChild(i) ?: continue
-            if (c == n || !c.isVisibleToUser) continue
-            if (OwnRules.isMaskedId(c.viewIdResourceName)) { if (OwnUi.MASKED_TEXT !in parts) parts += OwnUi.MASKED_TEXT; continue } // 가린 줄의 글은 같은 줄 이름에도 섞지 않는다(검수 M-3)
-            val t = nodeText(c)
-            if (t.isNotEmpty()) parts += t else collectInner(c, 0, parts, null)
-            if (parts.size >= 6) break
+    private val rowTree = object : LaunchSurfaces.RowTree<AccessibilityNodeInfo> {
+        override fun parent(n: AccessibilityNodeInfo): AccessibilityNodeInfo? = n.parent
+        override fun children(n: AccessibilityNodeInfo) = (0 until n.childCount).mapNotNull { n.getChild(it) }
+        override fun clickable(n: AccessibilityNodeInfo) = n.isClickable
+        override fun checkable(n: AccessibilityNodeInfo) = n.isCheckable
+        override fun scrolls(n: AccessibilityNodeInfo) = n.isScrollable
+        override fun span(n: AccessibilityNodeInfo) = Rect().also { n.getBoundsInScreen(it) }.let { it.top to it.bottom }
+        override fun own(n: AccessibilityNodeInfo) = nodeText(n)
+        override fun texts(n: AccessibilityNodeInfo): List<String> {
+            if (!n.isVisibleToUser) return emptyList()
+            if (OwnRules.isMaskedId(n.viewIdResourceName)) return listOf(OwnUi.MASKED_TEXT) // 가린 줄의 글은 같은 줄 이름에도 섞지 않는다(검수 M-3)
+            return nodeText(n).takeIf { it.isNotEmpty() }?.let { listOf(it) } ?: ArrayList<String>().also { collectInner(n, 0, it, null) }
         }
-        return parts
     }
 
     /** 가로로 스크롤하는 동작(왼쪽·오른쪽)을 가진 요소인가(0.2.8 M-12). */
