@@ -36,10 +36,13 @@ object ScreenTools {
 
     fun registerAll() = all().forEach { ToolRegistry.register(it) }
 
-    /** phone_status의 block_reason용: 정책 엔진 쪽 판정은 열려 있는데 화면 장면(알림창·시스템 UI·보호 화면)이 막고 있으면 그 이유. 접근성이 꺼져 있거나 막히지 않았으면 null. */
-    fun sceneBlockReason(policy: PolicyGate): String? {
+    /** phone_status의 block_reason용: 정책 엔진 쪽 판정은 열려 있는데 화면 장면(알림창·시스템 UI·보호 화면)이 막고 있으면 그 이유와, 막힌 앱 때문이면 그 앱들의 패키지. 접근성이 꺼져 있거나 막히지 않았으면 null. */
+    fun sceneBlockReason(policy: PolicyGate): Pair<String, List<String>>? {
         val svc = io.github.yesman9692.errandy.safety.access.AgentAccessibilityService.instance ?: return null
-        return try { Scene(svc, svc.readWindows(), policy).blockReason(policy, LiveNotice(policy)) } catch (e: Exception) { null }
+        return try {
+            val scene = Scene(svc, svc.readWindows(), policy)
+            scene.blockReason(policy, LiveNotice(policy))?.let { it to if (it == io.github.yesman9692.errandy.contracts.BlockReasons.BLOCKED_APP) blockedIn(scene, policy) else emptyList() }
+        } catch (e: Exception) { null }
     }
 
     /** 진단용(0.2.9 M-17): 런처 창의 클래스와 노드 종류별 개수만. 런처 창이 안 보이면 null. 글자·뷰 아이디는 담지 않는다. */
@@ -297,10 +300,10 @@ class ReadScreenTool : ScreenTool("phone_read_screen", operating = false) {
         val k7 = io.github.yesman9692.errandy.safety.policy.PolicyRuntime.engineOrNull?.knobs?.let { io.github.yesman9692.errandy.safety.notify.NotifyWiring.settingsFor(it) }
         val redact: ((String) -> String)? =
             if (k7 == null || k7.redactOtp) { t -> io.github.yesman9692.errandy.safety.notify.NotificationRedactor.redact(t, k7?.strictSixDigit ?: false) ?: t } else null
-        val (handles, text) = NodeReader.build(scene.targets, { scene.appLabel(it) }, allow, redact, BlockedLabels.collect(c.svc, c.policy))
+        val (handles, text) = NodeReader.build(scene.targets, { scene.appLabel(it) }, allow, redact)
         // 읽는 사이 차단 앱이 나타났을 수 있다: 실행 직전 판정과 별개로 읽은 뒤 다시 새로 판정해, 그렇다면 읽은 내용을 버린다(0.2.7)
         val after = c.scene()
-        if (after.unknownApp || after.visiblePackages.any { c.policy.isBlockedPackage(it) } || after.protectedHit || noticeHides(after, c.notices)) return hidden(c, SceneCause.of(after, c.policy::isBlockedPackage, c.notices))
+        if (after.unknownApp || after.visiblePackages.any { c.policy.isBlockedPackage(it) } || after.protectedHit || noticeHides(after, c.notices)) return hidden(c, after)
         SnapshotStore.replace(handles)
         WorkSession.setAgentPackage(scene.primaryPackage)
         if (handles.isEmpty()) {
@@ -335,23 +338,13 @@ private fun launcherAllow(c: ToolCtx, recents: Boolean): LauncherAllow =
 internal fun openAppNames(c: ToolCtx): Set<String> =
     try { launchableApps(c).filter { openableApp(it.first, { p -> p }, c.policy) != null }.map { LauncherAllow.normLabel(it.second) }.toSet() } catch (e: Exception) { emptySet() }
 
-/** 0.2.21 M-5: 설정 계열 대상 창에 읽기에서 가리는 줄이 하나라도 있나(있으면 사진은 hidden_screen). */
-internal fun maskedLinesShown(c: ToolCtx, scene: Scene): Boolean {
-    val wins = scene.targets.filter { it.pkg != SystemProtection.OWN_PACKAGE && LaunchSurfaces.isSettingsLike(it.pkg) }
-    if (wins.isEmpty()) return false
-    val labels = BlockedLabels.collect(c.svc, c.policy)
-    if (labels.isEmpty()) return false
-    val (handles, _) = NodeReader.build(wins, { scene.appLabel(it) }, null, null, labels)
-    return NodeMasking.shotHidden(handles.map { it.pkg to it.model.text })
-}
-
 class ScreenshotTool : ScreenTool("phone_screenshot", operating = false) {
     override suspend fun exec(c: ToolCtx, args: JSONObject): JSONObject {
         val res = when (val r = shootMasked(c, name, ScreenAction.SCREENSHOT) {
             WorkSession.captureHidden(true)
             try { Thread.sleep(150); c.svc.takeBitmap() } finally { WorkSession.captureHidden(false) }
         }) {
-            is ShotOutcome.Hidden -> return hidden(c, r.cause).apply { if (r.brief) put(RETRY_SOON, true) }
+            is ShotOutcome.Hidden -> return (if (r.cause == null) hidden(c) else hidden(c, r.cause, r.apps)).apply { if (r.brief) put(RETRY_SOON, true) }
             is ShotOutcome.Direct -> return r.json
             is ShotOutcome.Ok -> r
         }
@@ -447,7 +440,7 @@ class TapTool(toolName: String, private val long: Boolean) : ScreenTool(toolName
         // L-51: 누르기를 보냈다는 표시는 모든 확인 뒤, 획(plainStroke)·performAction 바로 앞에서 한다
         fun click(): Boolean {
             c.policy.notePressing()
-            return activated.performAction(if (long) AccessibilityNodeInfo.ACTION_LONG_CLICK else AccessibilityNodeInfo.ACTION_CLICK).also { actionOk = it }
+            return activated.performAction(if (long) AccessibilityNodeInfo.ACTION_LONG_CLICK else AccessibilityNodeInfo.ACTION_CLICK).also { actionOk = it; if (it) c.pressed = true }
         }
         val done = WebTap.send(aim, { c.guard(); click() }, { x, y -> c.plainStroke(h.windowId, x, y, 60, last = { stillThere(x, y) }).also { gestureOk = it } },
             { tapCenter(c, h, activated, if (long) 800 else 60).also { gestureOk = it } })
@@ -629,7 +622,7 @@ private object FocusedInput {
         if (pkg.isNullOrEmpty() || win == null || pkg == SystemProtection.OWN_PACKAGE) throw ToolException(ErrorCode.DENIED, "The app with the input field is not an app screen that can be operated right now")
         val hint = ei.hintText?.toString().orEmpty()
         val action = ei.imeOptions and android.view.inputmethod.EditorInfo.IME_MASK_ACTION
-        if (LaunchSurfaces.rejectsTyped(pkg, text, BlockedLabels.collect(c.svc, c.policy))) throw deniedBy(DenyCauses.POLICY)
+        if (LaunchSurfaces.rejectsTyped(pkg, text, BlockedLabels.collect(c.svc, c.policy))) throw deniedBy(DenyCauses.POLICY, LaunchSurfaces.typedApps(text, BlockedLabels.byLabel(c.svc, c.policy)))
         val field = hint.ifEmpty { c.texts.get(R.string.safety_label_input_field) }
         val entersByBreak = !submit && hasLineBreak(text) && (ei.inputType and android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE) == 0
         if ((submit || entersByBreak) && d == null) throw ToolException(ErrorCode.BAD_ARGS, if (submit) DOES_MISSING else LINE_BREAK_NEEDS_DOES)
@@ -759,7 +752,7 @@ class TypeTool : ScreenTool("phone_type", operating = true) {
         val entersByBreak = !submit && hasLineBreak(text) && !h.node.isMultiLine
         if (entersByBreak && d == null) throw ToolException(ErrorCode.BAD_ARGS, LINE_BREAK_NEEDS_DOES)
         // 0.2.7 C-2 ②: 런처 검색창·어시스턴트에 차단 앱 이름을 쳐 넣어 앱을 여는 길을 막는다(일반 거부)
-        if (LaunchSurfaces.rejectsTyped(h.pkg, text, BlockedLabels.collect(c.svc, c.policy))) throw deniedBy(DenyCauses.POLICY)
+        if (LaunchSurfaces.rejectsTyped(h.pkg, text, BlockedLabels.collect(c.svc, c.policy))) throw deniedBy(DenyCauses.POLICY, LaunchSurfaces.typedApps(text, BlockedLabels.byLabel(c.svc, c.policy)))
         val sum = summaryFor(c.texts, scene, h.pkg, c.texts.plural(R.plurals.safety_sum_type_chars, text.length, field, text.length))
         WorkSession.note(sum)
         c.authorize(Auth(ScreenAction.TYPE, name, scene, h.pkg, sum, label = field))
@@ -1004,13 +997,11 @@ private fun ToolCtx.requireSpot(spot: Spot, pkg: String?, v: Viewed, x: Int, y: 
     val k7 = io.github.yesman9692.errandy.safety.policy.PolicyRuntime.engineOrNull?.knobs?.let { io.github.yesman9692.errandy.safety.notify.NotifyWiring.settingsFor(it) }
     fun redact(t: String) = if (k7 == null || k7.redactOtp) io.github.yesman9692.errandy.safety.notify.NotificationRedactor.redact(t, k7?.strictSixDigit ?: false) ?: t else t
     val own = pkg == SystemProtection.OWN_PACKAGE
-    val settings = LaunchSurfaces.isSettingsLike(pkg)
-    val blocked = if (own || settings) BlockedLabels.collect(svc, policy) else emptySet()
     val names = ArrayList<String>()
     val exact = ArrayList<String>()
     fun add(n: AccessibilityNodeInfo, t: String?, to: MutableList<String> = names) {
         if (t.isNullOrBlank() || n.isPassword) return
-        if (NodeMasking.shouldMask(own, own && OwnGuard.isMasked(n), settings, t, blocked)) return
+        if (NodeMasking.shouldMask(own, own && OwnGuard.isMasked(n))) return
         to += redact(t)
     }
     for (n in nodes.distinct()) {
@@ -1171,6 +1162,7 @@ private suspend fun ToolCtx.guardedStroke(
     checkSpot(look, isSwipe, nowWin.pkg, after, x1, y1, x2, y2, ErrorCode.TARGET_CHANGED) // 승인 창을 거친 뒤에도 누르기 직전에 다시
     if (after.swipe != before.swipe) throw ToolException(ErrorCode.TARGET_CHANGED, "The element at that spot changed during approval")
     dispatched = true
+    pressed = true
     policy.notePressing()
     val ok = svc.dispatchStroke(x1, y1, x2, y2, dur)
     if (ok) policy.notePressed()
@@ -1197,6 +1189,7 @@ private fun ToolCtx.plainStroke(winId: Int, x: Int, y: Int, ms: Long, send: Bool
     if (!send) return true
     last()
     dispatched = true
+    pressed = true
     policy.notePressing() // L-51: 위 확인에서 거절되면 보내지 않은 것이다
     return svc.dispatchStroke(x, y, x, y, ms)
 }
@@ -1363,13 +1356,13 @@ class WaitTool : ScreenTool("phone_wait", operating = false) {
             c.guard()
             val sc = c.scene()
             // 매 확인마다 가볍게: 차단 앱·보호 화면·모르는 앱이 보이면 즉시 중단
-            if (sc.unknownApp || sc.protectedHit || sc.visiblePackages.any { c.policy.isBlockedPackage(it) } || noticeHides(sc, c.notices)) return hidden(c, SceneCause.of(sc, c.policy::isBlockedPackage, c.notices))
+            if (sc.unknownApp || sc.protectedHit || sc.visiblePackages.any { c.policy.isBlockedPackage(it) } || noticeHides(sc, c.notices)) return hidden(c, sc)
             if (sc.targets.isNotEmpty()) {
                 val allow = if (sc.targets.any { WidgetRules.scanWindow(it.pkg) }) launcherAllow(c, sc.recentsScreen) else null
-                val (handles, _) = NodeReader.build(sc.targets, { sc.appLabel(it) }, allow, redact, BlockedLabels.collect(c.svc, c.policy))
+                val (handles, _) = NodeReader.build(sc.targets, { sc.appLabel(it) }, allow, redact)
                 val hit = handles.firstOrNull { !it.model.password && it.model.text.contains(q, ignoreCase = true) }
                 val after = c.scene()
-                if (after.unknownApp || after.protectedHit || after.visiblePackages.any { c.policy.isBlockedPackage(it) }) return hidden(c, SceneCause.of(after, c.policy::isBlockedPackage, c.notices))
+                if (after.unknownApp || after.protectedHit || after.visiblePackages.any { c.policy.isBlockedPackage(it) }) return hidden(c, after)
                 val met = if (gone) hit == null else hit != null
                 if (met) {
                     val out = JSONObject().put("found", true).put("waited_ms", android.os.SystemClock.elapsedRealtime() - start)

@@ -8,12 +8,12 @@ import org.json.JSONObject
 
 /**
  * 화면 사진 한 장을 찍는 공통 길(alpha.6 5.5): `phone_screen mode=image`([ScreenshotTool])와 `phone_navigate action=capture`([CaptureTool])가 **같은 판정 코드**를 쓴다(A6-FR-023).
- * 찍기 전 관문(차단·보호·모르는 창·위젯·가린 줄·알림 배너) -> 오버레이 숨김 + 촬영([hideAndTake]) -> 찍은 뒤 재판정 -> Claude 앱·우리 앱·키보드 칠하기 -> 분할 자르기.
+ * 찍기 전 관문(차단·보호·모르는 창·위젯·알림 배너) -> 오버레이 숨김 + 촬영([hideAndTake]) -> 찍은 뒤 재판정 -> Claude 앱·우리 앱·키보드 칠하기 -> 분할 자르기.
  * 크기 줄이기·JPEG·PNG는 부른 쪽이 한다.
  */
 internal sealed class ShotOutcome {
-    /** 가려진 화면: 사진을 버렸다. [cause]가 null이면 관문이 정한 이유([ToolCtx.hiddenCause])를 쓴다. */
-    class Hidden(val cause: String?, val brief: Boolean = false) : ShotOutcome()
+    /** 가려진 화면: 사진을 버렸다. [cause]가 null이면 관문이 정한 이유([ToolCtx.hiddenCause])를 쓴다. [apps]는 [cause]를 정한 장면의 막힌 앱들. */
+    class Hidden(val cause: String?, val brief: Boolean = false, val apps: List<String> = emptyList()) : ShotOutcome()
     /** 읽을 앱 화면이 Claude 앱뿐이라 사진 대신 안내를 돌려준다(그대로 도구 결과). */
     class Direct(val json: JSONObject) : ShotOutcome()
     /**
@@ -27,7 +27,7 @@ internal suspend fun shootMasked(c: ToolCtx, toolName: String, action: ScreenAct
         val scene = c.settledScene()
         if (c.authorize(Auth(action, toolName, scene, scene.primaryPackage, c.texts.get(R.string.safety_sum_screenshot)))) {
             // 가린 까닭이 "방금 온 알림" 하나뿐일 때만 잠깐이라고 알린다. 다른 까닭이 함께 있으면 지금처럼 답한다
-            val brief = c.hiddenCause == DenyCauses.POLICY && recentNoticeOnly(c.notices) && !scene.unknownOverlay && !c.widgetShotHidden(scene) && !maskedLinesShown(c, scene)
+            val brief = c.hiddenCause == DenyCauses.POLICY && recentNoticeOnly(c.notices) && !scene.unknownOverlay && !c.widgetShotHidden(scene)
             io.github.yesman9692.errandy.safety.StepDiag.mark("shot_hidden_gate cause=${c.hiddenCause} recentNotice=${c.notices.blockedRecently(SCREENSHOT_NOTICE_WINDOW_MS)} listener=${c.notices.listenerConnected()}")
             return ShotOutcome.Hidden(null, brief)
         }
@@ -37,7 +37,6 @@ internal suspend fun shootMasked(c: ToolCtx, toolName: String, action: ScreenAct
             throw ToolException(ErrorCode.NO_TARGET, "There is no app screen to capture (the Claude app screen is not captured)")
         }
         if (c.widgetShotHidden(scene)) return ShotOutcome.Hidden(DenyCauses.POLICY).also { io.github.yesman9692.errandy.safety.StepDiag.mark("shot_hidden_widget") } // H-3·M-18: 런처·엣지 창이 보이는데 차단 앱 위젯 제공자가 있거나 확인 못 하면 사진에 잔액이 찍힐 수 있다
-        if (maskedLinesShown(c, scene)) return ShotOutcome.Hidden(DenyCauses.POLICY).also { io.github.yesman9692.errandy.safety.StepDiag.mark("shot_hidden_masked") } // 0.2.21 M-5: 읽기에서 가리는 줄(설정 화면의 차단 앱 이름)이 사진에는 그대로 찍힌다
         val imeBeforePaint = c.svc.imePaint()
         val imeBefore = imeBeforePaint.first
         val imeUnknownBefore = imeBeforePaint.second // 0.2.8 L-11: 찍기 전의 키보드 영역도 칠한다(찍는 사이 키보드가 사라져도 사진에는 찍혔을 수 있다)
@@ -46,15 +45,15 @@ internal suspend fun shootMasked(c: ToolCtx, toolName: String, action: ScreenAct
         // 찍는 사이 차단 앱이 나타났을 수 있다: 다시 확인해서 그렇다면 사진을 버린다
         val after = c.scene()
         if (after.unknownApp || after.visiblePackages.any { c.policy.isBlockedPackage(it) } || after.protectedHit ||
-            after.recentsScreen || after.unknownOverlay || c.widgetShotHidden(after) || maskedLinesShown(c, after) || noticeHides(after, c.notices) || c.notices.blockedRecently(SCREENSHOT_NOTICE_WINDOW_MS)
+            after.recentsScreen || after.unknownOverlay || c.widgetShotHidden(after) || noticeHides(after, c.notices) || c.notices.blockedRecently(SCREENSHOT_NOTICE_WINDOW_MS)
         ) {
             io.github.yesman9692.errandy.safety.StepDiag.mark("shot_hidden_after unknownApp=${after.unknownApp} overlay=${after.unknownOverlay}")
             val cause = SceneCause.of(after, c.policy::isBlockedPackage, c.notices).let { if (it == DenyCauses.POLICY && after.recentsScreen) DenyCauses.RECENTS_PHOTO else it }
             // 모르는 창만 걸렸으면 찍기 전 확인과 같은 까닭(unknown_window)을 알린다. 가리는 것은 그대로다
-            val onlyOverlay = cause == DenyCauses.POLICY && after.unknownOverlay && !c.widgetShotHidden(after) && !maskedLinesShown(c, after) &&
+            val onlyOverlay = cause == DenyCauses.POLICY && after.unknownOverlay && !c.widgetShotHidden(after) &&
                 !c.notices.blockedRecently(SCREENSHOT_NOTICE_WINDOW_MS)
-            val brief = cause == DenyCauses.POLICY && recentNoticeOnly(c.notices) && !after.unknownOverlay && !c.widgetShotHidden(after) && !maskedLinesShown(c, after)
-            return ShotOutcome.Hidden(if (onlyOverlay) DenyCauses.UNKNOWN_WINDOW else cause, brief)
+            val brief = cause == DenyCauses.POLICY && recentNoticeOnly(c.notices) && !after.unknownOverlay && !c.widgetShotHidden(after)
+            return ShotOutcome.Hidden(if (onlyOverlay) DenyCauses.UNKNOWN_WINDOW else cause, brief, blockedFor(cause, after, c.policy))
         }
 
         // 0.2.7 C-1·M-2: Claude 앱·우리 앱 창(팝업 포함)과 키보드 영역을 검게 칠한다. 칠한 뒤에 자르므로 합친 사각형이 Claude 칸을 덮어도 새지 않는다.

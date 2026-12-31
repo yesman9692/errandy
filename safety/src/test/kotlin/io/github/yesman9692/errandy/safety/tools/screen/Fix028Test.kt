@@ -57,8 +57,9 @@ class Fix028Test {
         assertTrue(LaunchSurfaces.rejectsTyped("com.google.android.googlequicksearchbox", "토스열어줘", labels))
         assertFalse(LaunchSurfaces.rejectsTyped("com.google.android.googlequicksearchbox", "날씨", labels))
         assertTrue(LaunchSurfaces.rejectsTyped("com.google.android.googlequicksearchbox", "토스 열어줘", labels))
-        assertFalse(LaunchSurfaces.headersShowBlockedApp(listOf("1Password"), labels))
-        assertTrue(LaunchSurfaces.headersShowBlockedApp(listOf("앱 정보", "KB스타뱅킹"), labels))
+        val by = labels.associateWith { setOf("pkg.$it") }
+        assertTrue(LaunchSurfaces.namedApps(listOf("1Password"), by).isEmpty())
+        assertEquals(1, LaunchSurfaces.namedApps(listOf("앱 정보", "KB스타뱅킹"), by).size)
     }
 
     // ---------- H-5 ③: 누르기·입력 사전 거부 집합 통일 ----------
@@ -162,6 +163,8 @@ class Fix028Test {
         LaunchWatch.markBounced(5L)
         assertTrue(LaunchWatch.consumeBounced())
         assertFalse("한 번만 알린다", LaunchWatch.consumeBounced())
+        LaunchWatch.markBounced(6L, listOf("com.a")); LaunchWatch.markBounced(7L, listOf("com.b", "com.a"))
+        assertEquals("알리기 전에 튕긴 앱은 모두", listOf("com.a", "com.b"), LaunchWatch.takeBounced()); assertEquals(null, LaunchWatch.takeBounced())
         assertEquals("bounced_blocked_app", LaunchWatch.FLAG)
     }
 

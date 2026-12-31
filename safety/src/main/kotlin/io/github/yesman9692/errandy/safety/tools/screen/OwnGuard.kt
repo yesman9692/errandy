@@ -66,16 +66,10 @@ object OwnRules {
     }
 }
 
-/** 0.2.21 M-5: 가림 판정을 순수 함수로(읽기와 스크린샷이 같은 규칙을 쓰고 시험이 된다). */
+/** 가림 판정을 순수 함수로(읽기와 누르기 전 대조가 같은 규칙을 쓰고 시험이 된다). */
 object NodeMasking {
-    /** 이 줄을 가리나: 자기 앱의 own_masked 줄, 또는 설정 계열 화면의 줄 글자에 차단 앱 이름이 있는 경우. */
-    fun shouldMask(ownPkg: Boolean, ownMaskedNode: Boolean, settingsLike: Boolean, text: String, blockedLabels: Set<String>): Boolean =
-        (ownPkg && ownMaskedNode) ||
-            (blockedLabels.isNotEmpty() && text.isNotEmpty() && settingsLike && NameMatch.containsAny(text, blockedLabels))
-
-    /** 읽은 줄들 (패키지, 가린 뒤 글자) 중 자기 앱 밖에서 가려진 줄이 있으면 사진은 hidden_screen이다(사진은 줄 단위로 칠할 수 없다). */
-    fun shotHidden(lines: List<Pair<String?, String>>): Boolean =
-        lines.any { (pkg, t) -> pkg != SystemProtection.OWN_PACKAGE && t == OwnUi.MASKED_TEXT }
+    /** 이 줄을 가리나: Errandy 자기 화면의 own_masked 줄만. 막힌 앱의 이름은 어느 화면에서든 가리지 않는다. */
+    fun shouldMask(ownPkg: Boolean, ownMaskedNode: Boolean): Boolean = ownPkg && ownMaskedNode
 }
 
 /**

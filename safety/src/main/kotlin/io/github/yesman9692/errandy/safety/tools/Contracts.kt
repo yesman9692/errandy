@@ -99,7 +99,8 @@ sealed class Decision {
     object Allow : Decision()
     /** [cause]: 화면 도구·정책 관문 거부의 "왜"([io.github.yesman9692.errandy.contracts.DenyCauses] 닫힌 값). 없으면 null(이유를 싣지 않는 거부). */
     /** [detail]: Claude에게 그대로 돌려줄 고정 문장(돈 누름의 까닭). 화면에서 읽은 글은 넣지 않는다. */
-    data class Deny(val reason: String, val cause: String? = null, val detail: String? = null) : Decision()
+    /** [apps]: 화면을 막은 막힌 앱의 패키지들(까닭이 blocked_app일 때). 이름은 외부 글이라 [detail]에 섞지 않는다. */
+    data class Deny(val reason: String, val cause: String? = null, val detail: String? = null, val apps: List<String> = emptyList()) : Decision()
     data class NeedApproval(val prompt: ApprovalPrompt, val biometric: Boolean) : Decision()
 }
 enum class ApprovalResult { APPROVED, DENIED, TIMEOUT }

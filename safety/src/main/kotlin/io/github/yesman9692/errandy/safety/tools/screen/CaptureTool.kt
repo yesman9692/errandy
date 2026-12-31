@@ -36,7 +36,7 @@ class CaptureTool : ScreenTool("phone_capture", operating = false) {
             // 숨김을 바꿨다고 알린 순간에는 아직 새 화면이 그려지기 전일 수 있다: phone_screen mode=image와 같은 150ms를 더 기다린 뒤 찍는다
             try { if (hidden) { Thread.sleep(150); c.svc.takeBitmap() } else null } finally { WorkSession.captureHidden(false) }
         }) {
-            is ShotOutcome.Hidden -> return hidden(c, r.cause).apply { if (r.brief) put(RETRY_SOON, true) }
+            is ShotOutcome.Hidden -> return (if (r.cause == null) hidden(c) else hidden(c, r.cause, r.apps)).apply { if (r.brief) put(RETRY_SOON, true) }
             is ShotOutcome.Direct -> return r.json
             is ShotOutcome.Ok -> r
         }

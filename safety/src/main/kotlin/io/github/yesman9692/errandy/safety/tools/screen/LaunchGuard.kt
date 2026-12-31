@@ -10,7 +10,7 @@ import kotlin.coroutines.startCoroutine
 /**
  * 차단 앱을 phone_open_app 말고 다른 길로 여는 것을 막는 규칙 (0.2.7 C-2).
  * 길: 런처 아이콘 탭, 공유 시트 대상 탭, 최근 앱 카드 탭, 링크·딥링크 탭(미리 판정 불가 -> [PostActionGuard]가 사후에 막는다), 어시스턴트·검색창에 앱 이름 입력.
- * 응답은 차단 앱 존재를 드러내지 않는 일반 거부(denied_by_policy)다.
+ * 응답은 일반 거부(denied_by_policy, 까닭 policy)이고 맞아떨어진 막힌 앱의 이름을 `blocked_apps`에 싣는다.
  */
 object LaunchSurfaces {
     /**
@@ -59,8 +59,15 @@ object LaunchSurfaces {
         return t.isNotEmpty() && labels.any { it.isNotEmpty() && t.contains(it) }
     }
 
-    /** 설정 계열 화면 상단 제목에 차단 앱 이름이 있나(앱 정보·알림·배터리·데이터 화면, 0.2.7 M-5). */
-    fun headersShowBlockedApp(headers: List<String>, labels: Set<String>): Boolean = headers.any { NameMatch.containsAny(it, labels) }
+    /** 누르려는 이름들([texts])이나 설정 화면 제목에 든 막힌 앱의 패키지들. [labels]는 이름 -> 그 이름의 막힌 앱들([BlockedLabels.byLabel]) - 이름이 같은 앱은 모두 센다. */
+    fun namedApps(texts: List<String>, labels: Map<String, Set<String>>): List<String> =
+        labels.filterKeys { l -> texts.any { NameMatch.contains(it, l) } }.values.flatten().distinct()
+
+    /** 쳐 넣으려는 글에 이름이 든 막힌 앱의 패키지들([rejectsTyped]와 같은 부분 일치). */
+    fun typedApps(text: String?, labels: Map<String, Set<String>>): List<String> {
+        val t = norm(text)
+        return labels.filterKeys { it.isNotEmpty() && t.contains(it) }.values.flatten().distinct()
+    }
 }
 
 /**
@@ -115,7 +122,7 @@ object PostActionGuard {
  * 이벤트 방식 감시 (0.2.8 H-5 ②). 에이전트 조작이 시작·끝날 때마다 감시 창([WINDOW_MS])을 연다. 창이 열려 있는 동안 접근성 서비스가 받는 창 변화 이벤트에서
  * 차단 앱이 보이면 즉시 홈으로 나가고 기록을 남긴다. 폴링과 달리 느린 시작(1초 넘게 걸리는 앱·스플래시 뒤 본 화면)도 놓치지 않고 도구 응답 지연도 없다.
  * 사람이 직접 연 경우는 WorkSession의 사용자 전환 판정으로 뺀다. 감시 창 안에 들어온 다음 명령은 기존 관문(차단 앱이 떠 있는지 다시 본다)이 막는다.
- * 되튕겼다는 표시는 다음 도구 응답·phone_status에 한 번 실린다(앱 이름은 싣지 않는다).
+ * 되튕겼다는 표시는 다음 도구 응답·phone_status에 한 번 실린다(되튕긴 앱의 이름은 `bounced_apps`에 따로).
  */
 object LaunchWatch {
     const val WINDOW_MS = 10_000L
@@ -126,6 +133,8 @@ object LaunchWatch {
     @Volatile private var lastBounceAt = 0L
     @Volatile private var streak = 0
     @Volatile private var bounced = false
+    /** 아직 알리지 않은 되튕김의 앱(패키지)들. [bouncedApps]를 잡고 읽고 쓴다. */
+    private val bouncedApps = LinkedHashSet<String>()
     /** 정지 단추·emergencyStop으로 끈 상태: 다음 에이전트 조작 명령이 감시를 다시 켤 때까지 유지(사람 손만 닿는 길, 0.2.9 M-18 중 유지분). */
     @Volatile private var stopped = false
     /** 작업이 "도구 실행 중 또는 마지막 명령 뒤 90초 이내"인가(서비스가 붙을 때 `WorkSession.guardWindowOpen`을 연결). 감시는 "마지막 조작 뒤 10초"와 이 값 중 더 긴 쪽이다(0.2.10 M-20). 작은 창 수명(5분)과 따로다 - 오래 조용하면 사람이 연 차단 앱을 되튕기지 않는다. */
@@ -167,12 +176,16 @@ object LaunchWatch {
     const val MAX_STREAK = 5
     const val STREAK_RESET_MS = 5_000L
 
-    fun markBounced(now: Long = android.os.SystemClock.elapsedRealtime()) {
+    fun markBounced(now: Long = android.os.SystemClock.elapsedRealtime(), apps: Collection<String> = emptyList()) {
         streak = if (now - lastBounceAt > STREAK_RESET_MS) 1 else streak + 1
-        bounced = true; lastBounceAt = now
+        synchronized(bouncedApps) { bounced = true; bouncedApps += apps }
+        lastBounceAt = now
     }
-    /** 표시를 읽고 지운다. */
-    fun consumeBounced(): Boolean { val b = bounced; bounced = false; return b }
+    /** 표시를 읽고 지운다. 되튕긴 적이 없으면 null, 있으면 그 앱의 패키지들. */
+    fun takeBounced(): List<String>? = synchronized(bouncedApps) {
+        if (!bounced) null else { bounced = false; bouncedApps.toList().also { bouncedApps.clear() } }
+    }
+    fun consumeBounced(): Boolean = takeBounced() != null
 
     /**
      * 순수 판정: 이 이벤트로 되튕겨야 하나. 감시 창 안에서 차단 앱이 보이면 "사람이 연 앱"인지와 상관없이 무조건 되튕긴다(0.2.9 H-6).
@@ -293,23 +306,25 @@ object LaunchWatch {
             io.github.yesman9692.errandy.safety.policy.HereAsk.Decision.Clear, io.github.yesman9692.errandy.safety.policy.HereAsk.Decision.AsBefore -> false
         }
 
-    /** 누르기 직후 막힌 앱이 앞에 와서 여쭤본 결과. [cause]는 거부할 까닭(닫힌 값), 없으면 원래 결과를 그대로 낸다. */
-    internal class AfterPress(val allowed: Boolean, val cause: String?)
+    /** 누르기 직후 막힌 앱이 앞에 와서 여쭤본 결과. [cause]는 거부할 까닭(닫힌 값), 없으면 원래 결과를 그대로 낸다. [apps]는 그 막힌 앱의 패키지들. */
+    internal class AfterPress(val allowed: Boolean, val cause: String?, val apps: List<String> = emptyList())
 
     /**
      * 누르기 직후 막힌 앱이 앞에 왔을 때: 그 자리에서 여쭤보고 답을 기다린다. null = 지금까지처럼 홈으로 보내고 거부한다(은행·결제·인증 앱 등).
-     * [seen]은 방금 본 앱 창들이다. 앱 이름은 결과에 담지 않는다.
+     * [seen]은 방금 본 앱 창들이다.
      */
     internal suspend fun askAfterPress(engine: io.github.yesman9692.errandy.safety.policy.PolicyEngine, seen: Collection<String>): AfterPress? {
         if (seen.any { engine.isBlockedPackage(it) && io.github.yesman9692.errandy.safety.policy.HereAsk.neverHere(it, engine.appLabel(it)) }) return null
         val D = io.github.yesman9692.errandy.contracts.DenyCauses
-        return when (engine.askHere()) {
+        val a = engine.askHereFull()
+        val apps = a.apps.ifEmpty { seen.filter { engine.isBlockedPackage(it) } }
+        return when (a.result) {
             io.github.yesman9692.errandy.safety.policy.PolicyEngine.HereResult.ALLOWED -> AfterPress(true, null)
             io.github.yesman9692.errandy.safety.policy.PolicyEngine.HereResult.CLEARED -> AfterPress(false, null)
-            io.github.yesman9692.errandy.safety.policy.PolicyEngine.HereResult.REFUSED -> AfterPress(false, D.APP_REFUSED)
-            io.github.yesman9692.errandy.safety.policy.PolicyEngine.HereResult.NO_ANSWER -> AfterPress(false, D.APP_NO_ANSWER)
+            io.github.yesman9692.errandy.safety.policy.PolicyEngine.HereResult.REFUSED -> AfterPress(false, D.APP_REFUSED, apps)
+            io.github.yesman9692.errandy.safety.policy.PolicyEngine.HereResult.NO_ANSWER -> AfterPress(false, D.APP_NO_ANSWER, apps)
             // 여쭤보지 않기로 했거나 못 띄웠다. 누르기는 이미 나갔으므로 "누르지 않았다"로 읽힐 blocked_app 대신 policy
-            io.github.yesman9692.errandy.safety.policy.PolicyEngine.HereResult.LEFT -> AfterPress(false, engine.hereCause().takeIf { it != D.BLOCKED_APP } ?: D.POLICY)
+            io.github.yesman9692.errandy.safety.policy.PolicyEngine.HereResult.LEFT -> AfterPress(false, a.cause.takeIf { it != D.BLOCKED_APP } ?: D.POLICY, apps)
             io.github.yesman9692.errandy.safety.policy.PolicyEngine.HereResult.AS_BEFORE -> null
         }
     }
@@ -333,7 +348,7 @@ object LaunchWatch {
             Action.MARK_UNLOCK_CHECK -> { markUnlockCheck(now); return }
             Action.BOUNCE -> {
                 if (!askInstead(engine, q.bouncePackages)) {
-                    markBounced(now)
+                    markBounced(now, q.bouncePackages.filter { engine.isBlockedPackage(it) })
                     svc.global(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME)
                     toast(svc)
                     try { blockingSuspend { engine.check(io.github.yesman9692.errandy.safety.tools.ActionRequest("launch_watch", null, io.github.yesman9692.errandy.safety.tools.Risk.BLOCKED, "차단 앱이 화면에 나타남(이벤트 감시) - 홈으로 나감")) } } catch (_: Exception) {} // i18n:log
@@ -383,10 +398,10 @@ internal fun <T> blockingSuspend(block: suspend () -> T): T? {
     return out?.getOrNull()
 }
 
-/** 차단 앱의 이름들(PackageManager 이름 + 실행 화면(액티비티) 이름 + 한국어·영어 이름 + 다른 프로필 앱 이름, 정규화·소문자). 잠깐 기억한다(차단 목록 변경은 곧 반영). */
+/** 차단 앱의 이름들과 그 이름의 패키지(PackageManager 이름 + 실행 화면(액티비티) 이름 + 한국어·영어 이름 + 다른 프로필 앱 이름, 정규화·소문자). 잠깐 기억한다(차단 목록 변경은 곧 반영). */
 object BlockedLabels {
     private const val TTL_MS = 30_000L
-    @Volatile private var cache: Pair<Long, Set<String>>? = null
+    @Volatile private var cache: Pair<Long, Map<String, Set<String>>>? = null
     private val refreshing = java.util.concurrent.atomic.AtomicBoolean(false)
     /** 차단 목록이 바뀔 때마다 오르는 세대 번호. 모으기를 시작한 세대와 끝난 세대가 다르면 그 결과를 기억에 쓰지 않는다(0.2.10 L-25). */
     private val generation = java.util.concurrent.atomic.AtomicLong(0)
@@ -396,7 +411,10 @@ object BlockedLabels {
      * 이름을 모으는 일(앱 전체 훑기 + 패키지 리소스 읽기)은 수백 ms가 걸려 눌러 보는 동작마다 하면 느려진다(0.2.8 M-14).
      * 기억이 있으면 오래됐어도 바로 돌려주고 뒤에서 새로 모은다(차단 목록 변경은 한 번의 갱신 뒤 반영). 처음에는 기다려서 모은다.
      */
-    fun collect(svc: AgentAccessibilityService, policy: PolicyGate): Set<String> {
+    fun collect(svc: AgentAccessibilityService, policy: PolicyGate): Set<String> = byLabel(svc, policy).keys
+
+    /** 이름(소문자) -> 그 이름을 쓰는 막힌 앱의 패키지들. */
+    fun byLabel(svc: AgentAccessibilityService, policy: PolicyGate): Map<String, Set<String>> {
         val now = System.currentTimeMillis()
         val c = cache
         if (c != null) {
@@ -419,39 +437,40 @@ object BlockedLabels {
     }
 
     /** 모으기를 시작한 세대가 지금 세대와 같을 때만 기억한다(그사이 차단 목록이 바뀌었으면 버린다). 호출 쪽은 시작 전에 세대를 읽는다. */
-    private fun store(v: Set<String>, startedGen: Long) { if (generation.get() == startedGen) cache = System.currentTimeMillis() to v }
+    private fun store(v: Map<String, Set<String>>, startedGen: Long) { if (generation.get() == startedGen) cache = System.currentTimeMillis() to v }
 
     /** 차단 목록이 바뀌었을 때(사용자 추가 등) 다음 호출에서 새로 모으게 한다. */
     fun invalidate() { generation.incrementAndGet(); cache = null }
 
-    private fun gather(svc: AgentAccessibilityService, policy: PolicyGate): Set<String> {
-        val out = HashSet<String>()
+    private fun gather(svc: AgentAccessibilityService, policy: PolicyGate): Map<String, Set<String>> {
+        val out = HashMap<String, MutableSet<String>>()
+        fun add(pkg: String, label: String) { val l = label.trim().lowercase(Locale.ROOT); if (l.isNotEmpty()) out.getOrPut(l) { LinkedHashSet() } += pkg }
         try {
             val pm = svc.packageManager
             @Suppress("DEPRECATION")
             for (ai in pm.getInstalledApplications(0)) {
                 if (!policy.isBlockedPackage(ai.packageName)) continue
-                try { out += pm.getApplicationLabel(ai).toString() } catch (_: Exception) {}
+                try { add(ai.packageName, pm.getApplicationLabel(ai).toString()) } catch (_: Exception) {}
                 val resId = ai.labelRes
                 if (resId != 0) try {
                     val ctx = svc.createPackageContext(ai.packageName, 0)
                     for (loc in listOf(Locale.KOREAN, Locale.ENGLISH)) {
                         val conf = android.content.res.Configuration(ctx.resources.configuration).apply { setLocale(loc) }
-                        try { out += ctx.createConfigurationContext(conf).resources.getString(resId) } catch (_: Exception) {}
+                        try { add(ai.packageName, ctx.createConfigurationContext(conf).resources.getString(resId)) } catch (_: Exception) {}
                     }
                 } catch (_: Exception) {}
             }
             // 0.2.8 L-12: 런처가 보여 주는 이름은 액티비티 라벨일 수 있다
             val main = android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_LAUNCHER)
             for (ri in pm.queryIntentActivities(main, 0)) {
-                if (policy.isBlockedPackage(ri.activityInfo.packageName)) try { out += ri.loadLabel(pm).toString() } catch (_: Exception) {}
+                if (policy.isBlockedPackage(ri.activityInfo.packageName)) try { add(ri.activityInfo.packageName, ri.loadLabel(pm).toString()) } catch (_: Exception) {}
             }
         } catch (_: Exception) {}
         // 다른 프로필(보안 폴더·듀얼 메신저)의 앱 이름
         try {
-            for ((pkg, label) in io.github.yesman9692.errandy.safety.policy.InstalledApps.profileApps(svc)) if (policy.isBlockedPackage(pkg)) out += label
+            for ((pkg, label) in io.github.yesman9692.errandy.safety.policy.InstalledApps.profileApps(svc)) if (policy.isBlockedPackage(pkg)) add(pkg, label)
         } catch (_: Exception) {}
         // 길이 하한은 두지 않는다("토스"는 막혀야 한다). 오탐은 단어 경계 일치([NameMatch])로 줄인다.
-        return out.map { it.trim().lowercase(Locale.ROOT) }.filter { it.isNotEmpty() }.toSet()
+        return out
     }
 }

@@ -50,24 +50,14 @@ class Rev8OwnGateTest {
 
     // ---------- M-5 ----------
     @Test fun maskingDecision() {
-        val labels = setOf("국민은행")
-        // 자기 앱 own_masked 줄은 글자와 상관없이 가린다
-        assertTrue(NodeMasking.shouldMask(true, true, false, "아무 글", emptySet()))
-        // 자기 앱이어도 가림 표식 없는 줄은 그대로
-        assertFalse(NodeMasking.shouldMask(true, false, false, "홈", labels))
-        // 설정 계열 줄에 차단 앱 이름이 있으면 가린다
-        assertTrue(NodeMasking.shouldMask(false, false, true, "국민은행 앱 정보", labels))
-        // 다른 앱(설정 계열 아님)은 그대로
-        assertFalse(NodeMasking.shouldMask(false, false, false, "국민은행 광고", labels))
-        // 빈 글자·빈 목록은 가리지 않는다
-        assertFalse(NodeMasking.shouldMask(false, false, true, "", labels))
-        assertFalse(NodeMasking.shouldMask(false, false, true, "국민은행", emptySet()))
-    }
-
-    @Test fun screenshotHiddenWhenForeignMaskedLineExists() {
-        val own = SystemProtection.OWN_PACKAGE
-        assertTrue(NodeMasking.shotHidden(listOf("com.android.settings" to "저장 공간", "com.android.settings" to OwnUi.MASKED_TEXT)))
-        assertFalse(NodeMasking.shotHidden(listOf("com.android.settings" to "저장 공간")))
-        assertFalse(NodeMasking.shotHidden(listOf(own to OwnUi.MASKED_TEXT))) // 자기 앱 가린 줄은 자기 창 칠하기가 따로 다룬다
+        // F3: 가리는 것은 Errandy 자기 화면의 own_masked 줄뿐이다. 설정 화면의 막힌 앱 이름은 읽힌다
+        assertTrue(NodeMasking.shouldMask(true, true))
+        assertFalse(NodeMasking.shouldMask(true, false))
+        assertFalse(NodeMasking.shouldMask(false, true)); assertFalse(NodeMasking.shouldMask(false, false))
+        // 읽기와 사진 어느 쪽에도 막힌 앱 이름으로 가리는 길이 남아 있지 않다. 위젯 때문에 사진을 숨기는 것은 남는다
+        val dir = java.io.File("src/main/kotlin/io/github/yesman9692/errandy/safety/tools/screen")
+        assertFalse(java.io.File(dir, "Snapshot.kt").readText().contains("blockedLabels"))
+        val shot = java.io.File(dir, "ShotCore.kt").readText()
+        assertFalse(shot.contains("BlockedLabels")); assertTrue(shot.contains("widgetShotHidden(scene)") && shot.contains("widgetShotHidden(after)"))
     }
 }

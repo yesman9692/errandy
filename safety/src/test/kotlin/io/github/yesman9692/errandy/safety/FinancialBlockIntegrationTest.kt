@@ -56,7 +56,8 @@ class FinancialBlockIntegrationTest {
             val r = e.send(n)
             assertTrue(n, r.getBoolean("ok"))
             assertTrue(n, r.res()!!.getBoolean("hidden_screen"))
-            assertFalse("앱 이름·내용이 섞이면 안 됨: ${r}", r.toString().contains("kbstar", true) || r.toString().contains("KB"))
+            assertEquals("까닭·이름뿐이고 화면 내용은 없다: $r", setOf("hidden_screen", "reason", "blocked_apps"), r.res()!!.keys().asSequence().toSet())
+            assertEquals("허용한 앱은 적지 않는다", "[\"$bank\"]", r.res()!!.getJSONArray("blocked_apps").toString())
             assertEquals(0, tools[n]!!.ran)
         }
         for (n in screenActs - "phone_open_app") {
@@ -76,7 +77,7 @@ class FinancialBlockIntegrationTest {
         val s = e.engine.statusJson()
         assertTrue(s.getBoolean("hidden_screen"))
         assertFalse(s.has("foreground"))
-        assertFalse(s.toString().contains(bank))
+        assertEquals("앞을 막은 앱의 이름만", "[\"$bank\"]", s.remove("blocked_apps").toString())
         // 차단 목록·후보는 상태 보고에 없다(AC-218)
         assertFalse(s.toString().contains("kbstar") || s.has("blocklist") || s.has("blocked"))
         e.probe.wins = listOf(WindowInfo(talk, "Chat")); e.probe.fg = talk

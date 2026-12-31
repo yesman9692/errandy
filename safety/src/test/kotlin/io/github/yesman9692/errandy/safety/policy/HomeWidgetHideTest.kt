@@ -38,7 +38,7 @@ class HomeWidgetHideTest {
         assertTrue("가림이 아니므로 기록도 없다", log.none { it.contains("SCREEN_HIDDEN_BY_WIDGET") })
     }
 
-    @Test fun financialWidgetStillHidesWholeHomeAndNamesStayLocal() {
+    @Test fun financialWidgetStillHidesWholeHomeAndOnlyThatAppIsNamed() {
         val e = Env(); e.probe.wins = home(strangeWidget, bank)
         val a = e.engine.assessScreen()
         assertEquals(ScreenVerdict.Hidden, a.verdict); assertEquals(BlockReasons.BLOCKED_APP, a.reason)
@@ -47,8 +47,8 @@ class HomeWidgetHideTest {
         e.add(io.github.yesman9692.errandy.safety.policy.FakeTool("phone_read_screen", Tier.FULL, Risk.READ, null, "읽기"))
         val r = e.send("phone_read_screen")
         assertTrue(r.getJSONObject("result").getBoolean("hidden_screen"))
-        assertFalse("응답 어디에도 위젯 패키지 이름이 없다", r.toString().contains(bank) || r.toString().contains(strangeWidget))
-        assertFalse(e.engine.statusJson().toString().contains(bank))
+        for (o in listOf(r.getJSONObject("result"), e.engine.statusJson())) assertEquals("화면을 막은 은행 위젯의 앱만 적는다", "[\"$bank\"]", o.getJSONArray("blocked_apps").toString())
+        assertFalse(r.toString().contains(strangeWidget))
     }
 
     @Test fun sameUnallowedPackageAsRealWindowStillHides() {

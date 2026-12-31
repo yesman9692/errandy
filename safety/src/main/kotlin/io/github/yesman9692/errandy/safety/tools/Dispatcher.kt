@@ -1,5 +1,6 @@
 package io.github.yesman9692.errandy.safety.tools
 
+import io.github.yesman9692.errandy.contracts.BlockedInfo
 import io.github.yesman9692.errandy.contracts.DenyCauses
 import io.github.yesman9692.errandy.contracts.ErrorCodes
 import io.github.yesman9692.errandy.safety.policy.ApprovalOutcome
@@ -7,6 +8,7 @@ import io.github.yesman9692.errandy.safety.policy.PolicyEngine
 import io.github.yesman9692.errandy.safety.policy.Preflight
 import io.github.yesman9692.errandy.safety.policy.ToolNames
 import kotlinx.coroutines.delay
+import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.Executor
 import kotlin.coroutines.Continuation
@@ -57,6 +59,8 @@ class Dispatcher(
         /** 함께 기다리는 읽기의 최대 수. 넘으면 busy. */
         const val MAX_WAITING_READS = 3
         private const val READ_POLL_MS = 30L
+        /** 막힌 앱이 화면을 막아서 거부한 까닭들. */
+        private val APP_CAUSES = setOf(DenyCauses.BLOCKED_APP, DenyCauses.APP_REFUSED, DenyCauses.APP_NO_ANSWER)
         /** 막힌 앱이 사라지거나 허용된 뒤, 하지 않은 누르기에 붙는 고정 글. */
         const val HERE_STALE = "The app that covered the screen is allowed or gone now. The press was not made. Read the screen again."
         /** 응답 프레임의 작업 기록용 칸(결과 밖). */
@@ -106,15 +110,19 @@ class Dispatcher(
         // 승인 창이 떠 있는 동안 들어온 명령은 기다리지 않고 즉시 거부(큐에 쌓였다가 승인 직후 실행되는 우회를 막는다).
         // 막힌 앱을 허용할지 여쭤보는 창만 다르다: 화면을 보기만 하는 명령은 창이 닫힐 때까지 기다렸다가 관문부터 지난다. 누르기·입력은 그 창에서도 바로 거부한다.
         if (engine.isApprovalPending && !(engine.isAppAskPending && canon in ToolNames.ASK_WAITING_READS)) return resp(id, ToolResult(false, error = ErrorCodes.APPROVAL_PENDING))
-        val noAnswers = engine.hereNoAnswers
+        val lastAsk = engine.hereLast
         acquire(canon)?.let { return resp(id, ToolResult(false, error = it)) }
-        // 기다리던 창이 답 없이 닫혔으면 이 읽기로 곧바로 또 여쭤보지 않는다
-        val mayAsk = engine.hereNoAnswers == noAnswers
+        // 기다리는 사이 닫힌 여쭤보는 창의 답. 답 없이 닫혔으면 이 명령으로 곧바로 또 여쭤보지 않는다
+        val ended = engine.hereLast?.takeIf { it !== lastAsk }
+        val mayAsk = ended?.result != PolicyEngine.HereResult.NO_ANSWER
         var sentOk = false
         var endError: String? = null
         try {
             engine.resetCommandState()
             engine.beginCommand(channel, clientName)
+            // 창을 기다리던 읽기는 거절·시간 초과를 바로 받는다. 창이 닫히는 동안의 화면(보호 화면·모르는 창)으로 관문을 다시 돌지 않는다
+            ended?.takeIf { canon in ToolNames.SCREEN_READ && (it.result == PolicyEngine.HereResult.REFUSED || it.result == PolicyEngine.HereResult.NO_ANSWER) && !engine.isStopped() && !engine.isPaused() }
+                ?.let { a -> refuse(id, tool, Preflight.HiddenRead(a.cause ?: DenyCauses.BLOCKED_APP, a.apps))?.let { return it } }
             gate(id, tool, args, mayAsk)?.let { return it }
             engine.shadeArmed = shade != null // 10번: 알림창 기다림은 이번 명령의 첫 실행에서만(다시 실행은 끈다). 명령 상태라 다른 명령·연결에 새지 않는다(리뷰 M-3)
             var result = runTool(tool, args)
@@ -146,9 +154,15 @@ class Dispatcher(
             if (mayAsk && blockedByApp(canon, result)) {
                 // 도는 중에 막힌 앱을 만났다(화면 관문·기다리기). 여쭤보고, 허용하면 화면을 보는 명령만 관문부터 한 번 더 지난다. 누르기는 하지 않고 새로 읽게 한다
                 engine.shadeArmed = false
-                val cause = askBlocked()
+                val answer = engine.askHereFull()
+                val cause = answer.cause
                 if (engine.isStopped()) result = ToolResult(false, error = ErrorCodes.STOPPED_BY_USER)
-                else if (cause != null) result = if (canon in ToolNames.SCREEN_READ) ToolResult(true, JSONObject().put(ErrorCodes.HIDDEN_SCREEN, true).put("reason", cause)) else ToolResult(false, JSONObject().put("message", DenyCauses.detail(cause)), ErrorCodes.DENIED_BY_POLICY)
+                else if (cause != null) {
+                    // 이름은 새 까닭을 정할 때 본 앱의 것. 못 모았으면 처음 거부의 것을 그대로 둔다. press는 처음 거부가 적은 값(도는 중의 입력에는 없다)
+                    val names = names(answer.apps) ?: result.data?.optJSONArray(BlockedInfo.APPS)
+                    result = if (canon in ToolNames.SCREEN_READ) hiddenResult(cause, names)
+                        else ToolResult(false, JSONObject().put("message", DenyCauses.detail(cause)).putOpt(BlockedInfo.APPS, names).putOpt(BlockedInfo.PRESS, result.data?.opt(BlockedInfo.PRESS)), ErrorCodes.DENIED_BY_POLICY)
+                }
                 else if (canon !in ToolNames.SCREEN_READ) result = ToolResult(false, JSONObject().put("message", HERE_STALE), ErrorCodes.STALE_SCREEN)
                 else {
                     engine.resetCommandState()
@@ -253,14 +267,11 @@ class Dispatcher(
         else if (r.error == ErrorCodes.HIDDEN_SCREEN) (DenyCauses.parse(r.data?.optString("message")) ?: DenyCauses.BLOCKED_APP) == DenyCauses.BLOCKED_APP
         else r.error == ErrorCodes.DENIED_BY_POLICY && DenyCauses.parse(r.data?.optString("message")) == DenyCauses.BLOCKED_APP
 
-    /** 화면을 막고 있는 앱을 허용할지 여쭤본다. null = 이제 막는 앱이 없다, 아니면 거부할 까닭(닫힌 값). */
-    private suspend fun askBlocked(): String? = when (engine.askHere()) {
-        PolicyEngine.HereResult.ALLOWED, PolicyEngine.HereResult.CLEARED -> null
-        PolicyEngine.HereResult.REFUSED -> DenyCauses.APP_REFUSED
-        PolicyEngine.HereResult.NO_ANSWER -> DenyCauses.APP_NO_ANSWER
-        PolicyEngine.HereResult.LEFT -> engine.hereCause()
-        PolicyEngine.HereResult.AS_BEFORE -> DenyCauses.BLOCKED_APP
-    }
+    /** 막힌 앱의 이름 칸. 앱이 정한 외부 글이라 고정 글(`message`)에 섞지 않는다. 없으면 null. */
+    private fun names(apps: List<String>): JSONArray? = if (apps.isEmpty()) null else JSONArray(engine.namesForClaude(apps))
+
+    private fun hiddenResult(cause: String, names: JSONArray?): ToolResult =
+        ToolResult(true, JSONObject().put(ErrorCodes.HIDDEN_SCREEN, true).put("reason", cause).putOpt(BlockedInfo.APPS, names))
 
     /**
      * 전역 관문(preflight): 거부면 응답 프레임, 통과면 null. 알림창 기다림 뒤의 다시 실행도 같은 길을 탄다.
@@ -274,29 +285,37 @@ class Dispatcher(
         val blocked = (first as? Preflight.HiddenRead)?.cause == DenyCauses.BLOCKED_APP || (first as? Preflight.Reject)?.let { it.code == ErrorCodes.DENIED_BY_POLICY && DenyCauses.parse(it.detail) == DenyCauses.BLOCKED_APP } == true
         // 자리를 잡은 뒤에 이벤트 감시가 창을 띄웠으면 화면을 보는 명령은 그 답을 함께 기다린다
         val joined = first is Preflight.Reject && first.code == ErrorCodes.APPROVAL_PENDING && engine.isAppAskPending && read
+        val seen = (first as? Preflight.HiddenRead)?.apps ?: (first as? Preflight.Reject)?.apps.orEmpty()
+        fun stop(cause: String, apps: List<String>) = if (read) Preflight.HiddenRead(cause, apps) else Preflight.Reject(ErrorCodes.DENIED_BY_POLICY, DenyCauses.detail(cause), apps)
         if (ask && (blocked || joined)) {
-            val cause = askBlocked()
+            val answer = engine.askHereFull()
             first = when {
                 engine.isStopped() -> Preflight.Reject(ErrorCodes.STOPPED_BY_USER)
-                cause != null -> if (read) Preflight.HiddenRead(cause) else Preflight.Reject(ErrorCodes.DENIED_BY_POLICY, DenyCauses.detail(cause))
+                answer.cause != null -> stop(answer.cause, answer.apps.ifEmpty { seen })
                 read -> engine.preflight(tool.name, tool.tier, args)
                 else -> Preflight.Reject(ErrorCodes.STALE_SCREEN, HERE_STALE)
             }
         } else if (blocked) {
             // 여쭤보지 않는 명령도 이미 받은 답이 있으면 그 까닭을 준다
-            val cause = engine.hereCause()
-            if (cause != DenyCauses.BLOCKED_APP) first = if (read) Preflight.HiddenRead(cause) else Preflight.Reject(ErrorCodes.DENIED_BY_POLICY, DenyCauses.detail(cause))
+            first = stop(engine.hereAsk.causeOf(seen), seen)
         }
-        when (val pf = first) {
+        return refuse(id, tool, first)
+    }
+
+    /** 관문의 판정을 응답 프레임으로(통과면 null). 막힘 기록과 작은 창 표시도 여기서 남긴다. */
+    private fun refuse(id: Int, tool: PhoneTool, pf: Preflight): JSONObject? {
+        when (pf) {
             is Preflight.Reject -> {
                 audit("${tool.name} -> ${pf.code}")
                 if (pf.code !in ErrorCodes.HANDOFF_CODES) { engine.noteBlock(pf.code, DenyCauses.parse(pf.detail)); try { onBlocked(pf.code) } catch (_: Throwable) {} } // 넘겨주기 코드는 막힘(④) 표시를 만들지 않는다
-                return resp(id, ToolResult(false, error = pf.code), pf.detail)
+                // 막힌 앱 때문에 멈춘 누르기·입력은 아무것도 하지 않았다고 알린다
+                val press = if (DenyCauses.parse(pf.detail) in APP_CAUSES) PressNote.atGate(tool.name) else null
+                return resp(id, ToolResult(false, JSONObject().putOpt(BlockedInfo.APPS, names(pf.apps)).putOpt(BlockedInfo.PRESS, press), pf.code), pf.detail)
             }
             is Preflight.HiddenRead -> {
                 audit("${tool.name} -> hidden_screen")
                 engine.noteBlock(ErrorCodes.HIDDEN_SCREEN, pf.cause); try { onBlocked(ErrorCodes.HIDDEN_SCREEN) } catch (_: Throwable) {} // 차단 앱 화면을 읽으려던 것도 작은 창에 알린다(막힘 안내, H-FR-024)
-                return resp(id, ToolResult(true, JSONObject().put(ErrorCodes.HIDDEN_SCREEN, true).put("reason", pf.cause)))
+                return resp(id, hiddenResult(pf.cause, names(pf.apps)))
             }
             Preflight.Pass -> return null
         }
@@ -314,7 +333,7 @@ class Dispatcher(
         if (!r.ok && r.error == ErrorCodes.HIDDEN_SCREEN) {
             // 리뷰 L-2: 이유(reason)를 잃지 않는다. 도구가 data.message에 실은 고정 문장 reason=<닫힌 값>이 있으면 그것, 없으면 정책 관문(check)이 이 코드를 내는 유일한 갈래인 blocked_app
             val cause = DenyCauses.parse(r.data?.optString("message")) ?: DenyCauses.BLOCKED_APP
-            return ToolResult(true, JSONObject().put(ErrorCodes.HIDDEN_SCREEN, true).put("reason", cause))
+            return hiddenResult(cause, r.data?.optJSONArray(BlockedInfo.APPS))
         }
         if (!r.ok && engine.isStopped() && r.error != ErrorCodes.BLOCKLIST_UNCONFIRMED) return ToolResult(false, error = ErrorCodes.STOPPED_BY_USER)
         if (!r.ok && r.error == ErrorCodes.APPROVAL_DENIED) {
@@ -346,8 +365,27 @@ class Dispatcher(
             o.put("error", r.error ?: ErrorCodes.INTERNAL_ERROR)
             // 0.2.21: 폰이 만든 고정 문장의 짧은 설명(화면 글·앱 이름 없음)을 함께 보낸다. 없으면 필드를 두지 않는다.
             ErrorDetail.clean(detail)?.let { o.put("detail", it) }
+            // 막힌 앱의 이름과 누르기가 나갔는지는 detail과 따로 된 칸으로 보낸다(이름은 외부 글)
+            r.data?.optJSONArray(BlockedInfo.APPS)?.takeIf { it.length() > 0 }?.let { o.put(BlockedInfo.APPS, it) }
+            r.data?.optString(BlockedInfo.PRESS)?.takeIf { it in BlockedInfo.PRESS_VALUES }?.let { o.put(BlockedInfo.PRESS, it) }
         }
         return o
+    }
+}
+
+/** 막힌 앱 때문에 끝난 누르기가 실제로 나갔는지([BlockedInfo.PRESS]의 값, 모르거나 해당 없으면 null). 읽기·밀어 넘기기·홈·앱 열기에는 싣지 않는다. */
+object PressNote {
+    /** 관문에서 멈췄다: 도구를 실행하지 않았다. */
+    fun atGate(tool: String): String? = ToolNames.canonical(tool).let { if (it in ToolNames.CLICK || it == ToolNames.TYPE) BlockedInfo.NOT_SENT else null }
+
+    /** 도구가 도는 중에 거부됐다. [dispatched]: 화면에 무엇이든 보내기 시작했다. 입력은 글이 이미 들어갔을 수 있어 싣지 않는다. */
+    fun refused(tool: String, dispatched: Boolean): String? = if (ToolNames.canonical(tool) in ToolNames.CLICK && !dispatched) BlockedInfo.NOT_SENT else null
+
+    /** 끝난 직후 막힌 앱이 떴다. [pressed]: 누르기를 실제로 보냈다. 입력은 입력 완료까지 보낸 것만 누르기로 본다. */
+    fun after(tool: String, dispatched: Boolean, pressed: Boolean, r: ToolResult): String? = when (ToolNames.canonical(tool)) {
+        in ToolNames.CLICK -> if (pressed) BlockedInfo.SENT else refused(tool, dispatched)
+        ToolNames.TYPE -> if (r.ok && r.data?.optBoolean("enter_sent", false) == true) BlockedInfo.SENT else null
+        else -> null
     }
 }
 

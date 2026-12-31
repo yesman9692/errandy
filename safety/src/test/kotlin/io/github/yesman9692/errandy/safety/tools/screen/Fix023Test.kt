@@ -77,7 +77,7 @@ class Fix023Test {
         e.engine.probe = P(listOf(WindowInfo("com.kbstar.kbbank", "Main")))
         s = e.engine.statusJson()
         assertEquals(BlockReasons.BLOCKED_APP, s.getString("block_reason"))
-        assertFalse("차단 앱 이름은 새지 않는다", s.toString().contains("kbstar"))
+        assertEquals("막힌 앱의 이름은 blocked_apps에만", "[\"com.kbstar.kbbank\"]", s.remove("blocked_apps").toString()); assertFalse(s.toString().contains("kbstar"))
         assertFalse(s.has("block_window"))
 
         e.engine.probe = P(listOf(WindowInfo(launcher, "com.android.quickstep.RecentsActivity")))

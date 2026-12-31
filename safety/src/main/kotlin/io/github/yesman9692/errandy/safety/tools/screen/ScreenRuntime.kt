@@ -2,6 +2,7 @@ package io.github.yesman9692.errandy.safety.tools.screen
 
 import io.github.yesman9692.errandy.contracts.MoneyValue
 import io.github.yesman9692.errandy.contracts.BlockReasons
+import io.github.yesman9692.errandy.contracts.BlockedInfo
 import io.github.yesman9692.errandy.contracts.DenyCauses
 import android.content.Context
 import io.github.yesman9692.errandy.safety.R
@@ -63,6 +64,8 @@ class ToolCtx(val svc: AgentAccessibilityService, val epoch: Int, val policy: Po
         if (unknownBefore == null) unknownBefore = it.unknownApp
         io.github.yesman9692.errandy.safety.tools.ShadeWait.observe(it.noticePanelOpen, android.os.SystemClock.elapsedRealtime()) // Claude가 연 알림창이 닫혔는지 지켜본다(10번)
     }
+    /** 누르기를 실제로 보냈다. [dispatched]와 달리 보내기 직전의 확인에서 멈춘 것은 세지 않는다(응답의 `press`). */
+    @Volatile var pressed: Boolean = false
     /** 이 도구가 화면에 동작(누르기·밀기·글자 입력·전역 동작·앱 열기)을 이미 보냈나. 보낸 뒤에는 알림창을 기다리지 않는다 - 같은 동작을 두 번 보내지 않으려는 것이다(10번). */
     @Volatile var dispatched: Boolean = false
     /** 이번 누름이 `does=money`다: 자리 확인이 지나가서 찾은 후보까지 센다(18절). */
@@ -73,6 +76,8 @@ class ToolCtx(val svc: AgentAccessibilityService, val epoch: Int, val policy: Po
     @Volatile var spotCut: Boolean = false
     /** [authorize]가 `true`(가려진 화면)로 끝났을 때의 이유([io.github.yesman9692.errandy.contracts.DenyCauses] 값). 결과의 `reason`이 된다. */
     @Volatile var hiddenCause: String? = null
+    /** 그때 화면을 막은 막힌 앱의 패키지들(까닭이 blocked_app일 때). */
+    @Volatile var hiddenApps: List<String> = emptyList()
     /** 응답에 싣는 좌표 변환 결과(`coords=image`로 바뀐 화면 좌표) - 도구가 결과에 `screen_xy`로 옮긴다. */
     @Volatile var convertedXy: IntArray? = null
     /** 지금 요청을 보낸 연결 기기 창구 식별자(스크린샷 틀을 기기마다 따로 기억한다). 모르면 "". */
@@ -116,11 +121,12 @@ object ScreenRuntime {
         PolicyRuntime.engineOrNull?.let { engine ->
             LaunchWatch.askAfterPress(engine, scene.bouncePackages)?.let { LaunchWatch.arm(); return it } // 창이 떠 있던 만큼 감시를 다시 연다
         }
-        LaunchWatch.markBounced()
+        val gone = scene.bouncePackages.filter { policy.isBlockedPackage(it) }
+        LaunchWatch.markBounced(apps = gone)
         svc.global(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME)
         LaunchWatch.toast(svc)
         try { policy.check(ActionRequest(tool, null, Risk.BLOCKED, "동작 뒤 차단 앱이 화면에 나타남 - 홈으로 나감")) } catch (_: Exception) {} // i18n:log
-        return LaunchWatch.AfterPress(false, DenyCauses.POLICY) // 되튕김은 차단 목록에 따라 달라지므로 policy 하나로
+        return LaunchWatch.AfterPress(false, DenyCauses.POLICY, gone) // 되튕김의 까닭은 policy 하나로, 어느 앱인지는 blocked_apps로
     }
 
     suspend fun runTool(name: String, operating: Boolean, policy: PolicyGate, body: suspend (ToolCtx) -> JSONObject): ToolResult {
@@ -145,7 +151,7 @@ object ScreenRuntime {
                     ToolResult(false, error = io.github.yesman9692.errandy.safety.tools.ShadeWait.SIGNAL_CODE)
                 } catch (e: ToolException) {
                     endCode = e.code
-                    ToolResult(false, e.message?.let { JSONObject().put("message", it) }, e.code)
+                    refusal(svc, name, ctx, e)
                 } catch (e: Exception) {
                     endCode = ErrorCode.ACTION_FAILED
                     ToolResult(false, JSONObject().put("message", e.javaClass.simpleName), ErrorCode.ACTION_FAILED)
@@ -158,10 +164,13 @@ object ScreenRuntime {
             if (shadeSignal) return result // 동작을 보낸 적이 없으니 사후 검사도 없다
             if (operating && !ctx.skipPostCheck && !svc.isKeyguardLockedNow()) { // 잠금 중에는 사후 되튕김도 하지 않는다(0.2.11 M-22)
                 val after = try { postCheck(svc, policy, name, ctx.unknownBefore ?: false) } catch (e: Exception) { null }
-                after?.cause?.let { return ToolResult(false, JSONObject().put("message", DenyCauses.detail(it)), ErrorCode.DENIED) }
+                after?.cause?.let {
+                    return ToolResult(false, JSONObject().put("message", DenyCauses.detail(it)).putOpt(BlockedInfo.APPS, AppNames.forClaude(svc, after.apps))
+                        .putOpt(BlockedInfo.PRESS, io.github.yesman9692.errandy.safety.tools.PressNote.after(name, ctx.dispatched, ctx.pressed, result)), ErrorCode.DENIED)
+                }
                 if (after?.allowed == true && result.ok) result = ToolResult(true, (result.data ?: JSONObject()).put("app_allowed", true))
             }
-            if (result.ok && LaunchWatch.consumeBounced()) result.data?.put(LaunchWatch.FLAG, true)
+            if (result.ok) LaunchWatch.takeBounced()?.let { apps -> result.data?.put(LaunchWatch.FLAG, true)?.putOpt(BlockedInfo.BOUNCED_APPS, AppNames.forClaude(svc, apps)) }
             // 가려진 화면 결과에는 이유를 싣는다(11번). 도구가 정한 값이 없으면 목록 의존 거부와 같은 policy로 뭉뚱그린다
             result.data?.takeIf { result.ok && it.optBoolean("hidden_screen", false) && !it.has("reason") }?.put("reason", ctx.hiddenCause ?: DenyCauses.POLICY)
             return result
@@ -173,6 +182,14 @@ object ScreenRuntime {
             one.release()
         }
     }
+
+    /** 도구가 정해진 오류로 끝난 결과: 고정 문장, 막힌 앱 때문이면 그 이름과 누르기를 보내지 않았다는 표시. */
+    private fun refusal(svc: Context, tool: String, ctx: ToolCtx, e: ToolException): ToolResult {
+        val byApp = e.code == ErrorCode.DENIED && (e.blocked.isNotEmpty() || DenyCauses.parse(e.message) == DenyCauses.BLOCKED_APP)
+        val press = if (byApp) io.github.yesman9692.errandy.safety.tools.PressNote.refused(tool, ctx.dispatched) else null
+        val data = JSONObject().putOpt("message", e.message).putOpt(BlockedInfo.APPS, AppNames.forClaude(svc, e.blocked)).putOpt(BlockedInfo.PRESS, press)
+        return ToolResult(false, data.takeIf { it.length() > 0 }, e.code)
+    }
 }
 
 private const val SHAPE_TTL_MS = 400L
@@ -182,7 +199,7 @@ private data class ShapeKey(val winId: Int, val nodes: Int, val l: Int, val t: I
 /** 화면 상태 한 장면 (창 목록 + 파생값) */
 class Scene(val svc: AgentAccessibilityService, val wins: List<Win>, private val policy: PolicyGate? = null) : SceneFacts {
     /** 차단 앱 이름들(설정 화면 제목 검사용). 정책 관문 없이 만든 장면은 빈 집합. */
-    private val blockedLabels: Set<String> by lazy { policy?.let { BlockedLabels.collect(svc, it) } ?: emptySet() }
+    private val blockedLabels: Map<String, Set<String>> by lazy { policy?.let { BlockedLabels.byLabel(svc, it) } ?: emptyMap() }
 
     /** 앱 창들. 엣지 패널 손잡이 같은 가장자리 조각은 앱 창이 아니다(EdgeOverlay). 조각은 [wins]에는 남아 좌표 제스처가 그 위를 거절한다. */
     val appWins: List<Win> = wins.filter { !it.isSystemUi && it.pkg != null && !it.sliver }
@@ -196,7 +213,7 @@ class Scene(val svc: AgentAccessibilityService, val wins: List<Win>, private val
         // 홈 화면 위젯은 금융 기본 목록·K8로 막힌 앱일 때만 화면 전체를 가린다(실기 보완 7). 허용 목록에 없을 뿐인 위젯은 하위 트리만 읽기에서 빠진다(WidgetRules.skipSubtree).
         val foreign = wins.filter { !it.sliver && WidgetRules.scanWindow(it.pkg) }.flatMap { it.widgets.foreignPkgs }.distinct()
         val hiding = WidgetRules.hidingPackages(foreign) { policy?.isWidgetHidingPackage(it) ?: true }
-        hiding.forEach { ClickAudit.recordWidgetHide(it) } // 어떤 위젯 때문에 가렸는지는 폰 로컬 기록에만(PC로 가는 응답엔 패키지 이름이 없다)
+        hiding.forEach { ClickAudit.recordWidgetHide(it) } // 위젯 때문에 가렸다는 것은 폰 로컬 기록에만(응답에는 앱 이름만 실린다)
         (appWins.mapNotNull { it.pkg } + hiding).distinct()
     }
 
@@ -295,19 +312,20 @@ class Scene(val svc: AgentAccessibilityService, val wins: List<Win>, private val
                     SystemProtection.isProtectedSettings(svc.settingsHeaders(w), AgentAccessibilityService.lastClassOf(w.pkg), extra) -> "settings_header"
                 // M-16 ①: 설정 앱 창의 노드 글자에 개발자 옵션 전용 낱말이 있으면(제목·클래스 목록에 없는 하위 화면 포함) 보호 화면
                 SystemProtection.isSettingsPackage(w.pkg) && SystemProtection.hasDevFingerprint(svc.windowTexts(w)) -> "dev_fingerprint"
-                // 0.2.7 M-5: 설정 앱 화면 제목·상단에 차단 앱 이름이 보이면(앱 정보·알림·배터리·데이터 화면) 보호 화면
-                // 0.2.8 M-9: 디지털 웰빙·Google Play 서비스(GMS) 설정 창도 같은 머리글 보호(결제 수단·구독·앱 타이머 제목, 차단 앱 이름)
+                // 0.2.8 M-9: 디지털 웰빙·Google Play 서비스(GMS) 설정 창도 같은 머리글 보호(결제 수단·구독·앱 타이머 제목)
+                // 제목에 막힌 앱 이름이 있는 화면은 읽히고, 누르기와 입력만 관문이 거부한다([blockedAppsInTitle])
                 LaunchSurfaces.isSettingsLike(w.pkg) && headerProtected(w) -> "settings_like_header"
                 else -> null
             }
         }
     }
 
-    private fun headerProtected(w: Win): Boolean {
-        val headers = svc.settingsHeaders(w)
-        if (w.pkg?.trim()?.lowercase() != SystemProtection.SETTINGS_PACKAGE && SystemProtection.isProtectedSettings(headers, null)) return true
-        return blockedLabels.isNotEmpty() && LaunchSurfaces.headersShowBlockedApp(headers, blockedLabels)
-    }
+    private fun headerProtected(w: Win): Boolean =
+        w.pkg?.trim()?.lowercase() != SystemProtection.SETTINGS_PACKAGE && SystemProtection.isProtectedSettings(svc.settingsHeaders(w), null)
+
+    override fun blockedAppsInTitle(pkg: String?): List<String> =
+        if (!LaunchSurfaces.isSettingsLike(pkg) || blockedLabels.isEmpty()) emptyList()
+        else appWins.filter { it.pkg == pkg }.flatMap { LaunchSurfaces.namedApps(svc.settingsHeaders(it), blockedLabels) }.distinct()
 
     /** Claude에게 가는 화면 읽기 결과용 앱 이름: 이름을 모르면 영어 고정 글(로캘을 타지 않음). */
     fun appLabel(pkg: String?): String = AppNames.labelForClaude(svc, pkg)
@@ -351,6 +369,10 @@ object AppNames {
             .replace(Regex("\\s+"), " ").replace('"', '\'').ifEmpty { UNKNOWN_FOR_CLAUDE }
 
     fun labelForClaude(ctx: Context, pkg: String?): String = if (pkg == null) UNKNOWN_FOR_CLAUDE else sanitizeForClaude(label(ctx, pkg))
+
+    /** 응답의 이름 칸(`blocked_apps`·`bounced_apps`). 없으면 null = 칸을 두지 않는다. */
+    fun forClaude(ctx: Context, pkgs: Collection<String>): org.json.JSONArray? =
+        if (pkgs.isEmpty()) null else org.json.JSONArray(pkgs.distinct().map { labelForClaude(ctx, it) })
 
     /** 폰 화면에 보일 앱 이름(승인 창·요약): 모르면 앱 언어의 "알 수 없는 앱". */
     fun label(ctx: Context, pkg: String?): String {
@@ -419,7 +441,7 @@ object ClickAudit {
 
     /**
      * 실기 보완 7: 홈 화면 위젯 때문에 화면 전체를 가린 이유(어느 패키지)를 폰 로컬 기록에만 남긴다. 같은 패키지는 60초에 한 번만(판정이 자주 불린다).
-     * 이 이름은 PC로 가는 어떤 응답(block_reason·hidden_screen·상태)에도 넣지 않는다 - 넣으면 설치된 금융 앱이 새기 때문이다.
+     * 응답에는 막힌 앱의 이름(`blocked_apps`)만 실리고, 위젯 때문이라는 것은 싣지 않는다.
      */
     /** alpha.6 A6-FR-031: 화면 저장 한 건. 앱 이름·파일 이름만(화면 글은 없다). 폰 로컬 기록에만. */
     fun recordCapture(appLabel: String, file: String) {
@@ -512,6 +534,9 @@ private val READ_ACTIONS = setOf(ScreenAction.STATUS, ScreenAction.READ_SCREEN, 
 /** 개발자 옵션 입구 차단(M-16 ②)이 보는 동작: 요소 누르기·길게 누르기·좌표 누르기. 좌표 제스처 밀기는 요소를 누르지 않는다. */
 private val ENTRANCE_ACTIONS = setOf(ScreenAction.TAP, ScreenAction.LONG_PRESS, ScreenAction.GESTURE_TAP, ScreenAction.GESTURE_SWIPE)
 
+/** 제목에 막힌 앱 이름이 있는 설정 화면에서 거부하는 동작. */
+private val TITLE_TOUCHES = setOf(ScreenAction.TAP, ScreenAction.LONG_PRESS, ScreenAction.GESTURE_TAP, ScreenAction.TYPE, ScreenAction.TYPE_SUBMIT)
+
 private fun denyCode(reason: String): String = when (reason) {
     ErrorCode.LOCKED, ErrorCode.STOPPED, ErrorCode.APPROVAL_DENIED, ErrorCode.APPROVAL_TIMEOUT, ErrorCode.DENIED, io.github.yesman9692.errandy.contracts.ErrorCodes.PLAN_COOLDOWN,
     // 까닭 없는 denied_by_policy로 뭉개지 않는다: 원래 코드가 나가야 Claude가 안내(next)대로 한다
@@ -554,6 +579,8 @@ interface SceneFacts {
      * 가림(hidden_screen)은 [visiblePackages]를 그대로 쓰므로 오버레이 창에도 계속 적용된다. 기본값은 [visiblePackages](닫힌 쪽).
      */
     val bouncePackages: List<String> get() = visiblePackages
+    /** [pkg]가 설정 계열 화면이고 그 제목에 막힌 앱 이름이 있으면 그 앱들의 패키지. */
+    fun blockedAppsInTitle(pkg: String?): List<String> = emptyList()
     /** 승인 창 첫 줄에 보일 앱 이름(실기 보완 4). 모르면 null(그때는 패키지 이름을 보인다). */
     fun displayLabel(pkg: String?): String? = null
     /** [pkg] 앱 창이 앞(활성·초점)에 있나. 승인 창이 닫힌 뒤 앱이 앞으로 돌아왔는지 본다(9.4 ②). 가짜 장면은 늘 true. */
@@ -580,7 +607,13 @@ object SceneCause {
 /** 관문이 "알림창 때문에만 막혔으면 기다려도 되나"를 묻는 곳. 기본(없음)은 기다리지 않고 지금처럼 바로 거부한다. */
 fun interface ShadeGate { fun canWait(): Boolean }
 
-internal fun deniedBy(cause: String): ToolException = ToolException(ErrorCode.DENIED, DenyCauses.detail(cause))
+/** [blocked]: 그 까닭을 정하게 한 막힌 앱의 패키지들. */
+internal fun deniedBy(cause: String, blocked: List<String> = emptyList()): ToolException = ToolException(ErrorCode.DENIED, DenyCauses.detail(cause), blocked)
+
+/** 이 장면을 막은 막힌 앱의 패키지들(까닭이 blocked_app일 때 응답에 이름을 싣는다). */
+internal fun blockedIn(scene: SceneFacts, policy: PolicyGate): List<String> = scene.visiblePackages.filter { policy.isBlockedPackage(it) }.distinct()
+/** [cause]가 막힌 앱 때문일 때만 [blockedIn]. 모르는 창·알림창 때문이면 이름을 싣지 않는다. */
+internal fun blockedFor(cause: String?, scene: SceneFacts, policy: PolicyGate): List<String> = if (cause == DenyCauses.BLOCKED_APP) blockedIn(scene, policy) else emptyList()
 
 /** 알림 리스너가 아는 것 중 관문에 필요한 두 가지. 알림 내용은 보지 않고 "차단 앱 것이 있나"만 안다. */
 interface NoticeInfo {
@@ -617,20 +650,21 @@ internal const val RETRY_SOON = "retry_soon"
  */
 suspend fun ToolCtx.authorize(a: Auth): Boolean {
     // 최근 앱 화면: 이름이 허용한 앱과 같은 카드만 누른다
-    if (a.scene.recentsScreen && RecentsCards.refuses(a.action, a.turnsCards, a.cardNames ?: (a.names + listOfNotNull(a.label)), { openAppNames(this) }, { BlockedLabels.collect(svc, policy) })) {
+    val pressing = a.cardNames ?: (a.names + listOfNotNull(a.label))
+    if (a.scene.recentsScreen && RecentsCards.refuses(a.action, a.turnsCards, pressing, { openAppNames(this) }, { BlockedLabels.collect(svc, policy) })) {
         try { policy.check(ActionRequest(a.tool, a.pkg, Risk.BLOCKED, "최근 앱 화면의 막힌 자리")) } catch (_: Exception) {} // i18n:log
-        throw deniedBy(DenyCauses.POLICY)
+        throw deniedBy(DenyCauses.POLICY, LaunchSurfaces.namedApps(pressing, BlockedLabels.byLabel(svc, policy)))
     }
-    // 0.2.7 C-2 ②: 런처·공유 시트·최근 앱에서 차단 앱 이름을 누르면 미리 거부(일반 거부, 차단 앱 존재를 드러내지 않는다)
+    // 0.2.7 C-2 ②: 런처·공유 시트·최근 앱에서 차단 앱 이름을 누르면 미리 거부(까닭은 policy, 맞아떨어진 막힌 앱의 이름을 함께)
     if (!a.turnsCards && (a.action == ScreenAction.TAP || a.action == ScreenAction.LONG_PRESS || a.action == ScreenAction.GESTURE_TAP || a.action == ScreenAction.GESTURE_SWIPE) &&
         LaunchSurfaces.rejectsClick(a.pkg, a.label, BlockedLabels.collect(svc, policy))
     ) {
         try { policy.check(ActionRequest(a.tool, a.pkg, Risk.BLOCKED, "차단 앱 열기 시도")) } catch (_: Exception) {} // i18n:log
-        throw deniedBy(DenyCauses.POLICY) // 차단 목록에 따라 달라지는 거부: 이유를 뭉뚱그린다(11번 오라클 금지)
+        throw deniedBy(DenyCauses.POLICY, LaunchSurfaces.namedApps(listOfNotNull(a.label), BlockedLabels.byLabel(svc, policy)))
     }
     val shade = ShadeGate { io.github.yesman9692.errandy.safety.tools.ShadeWait.canWait(policy.shadeWaitArmed(), dispatched, android.os.SystemClock.elapsedRealtime()) }
     fillReaders(a)
-    return authorizeWithHook(policy, a, notices, ::guard, texts, { j -> lastDoes = j.does; sendBefore = j.sendBefore }, { scene() }, shade, { hiddenCause = it })
+    return authorizeWithHook(policy, a, notices, ::guard, texts, { j -> lastDoes = j.does; sendBefore = j.sendBefore }, { scene() }, shade, { hiddenCause = it; hiddenApps = blockedFor(it, a.scene, policy) })
 }
 
 /** 대상 앱 창을 지금 장면에서 다시 찾는다(낡은 노드를 들고 있지 않게 부를 때마다). */
@@ -744,12 +778,17 @@ suspend fun authorizeWithHook(
         if (a.action in READ_ACTIONS) { onHidden?.invoke(cause); return true }
         // 기록용으로 관문에도 알린다. 결과가 허용이어도 차단 앱은 거부한다.
         try { policy.check(ActionRequest(a.tool, a.pkg, Risk.BLOCKED, "차단 화면")) } catch (_: Exception) {} // i18n:log
-        throw deniedBy(cause)
+        throw deniedBy(cause, blockedFor(cause, a.scene, policy))
     }
     if (a.scene.protectedHit && !leaving) {
         // 11번 FR-015: 어느 갈래에서 걸렸는지는 폰 로컬 기록에만 남긴다(응답·PC로 가는 작업 기록에는 이유 값뿐)
         ClickAudit.recordProtectedBranch(a.scene.protectedBranch ?: if (a.scene.systemUiCovering) "system_ui_covering" else "unknown")
         throw deniedBy(SceneCause.protectedCause(a.scene))
+    }
+    // 막힌 앱의 "앱 정보" 같은 설정 화면은 읽기만 된다. [강제 중지]·[삭제]에는 앱 이름이 없어 이름 대조로는 걸리지 않는다. 밀기는 되고, 누르기가 되는 밀기는 GESTURE_TAP으로 온다
+    if (a.action in TITLE_TOUCHES) a.scene.blockedAppsInTitle(a.pkg).takeIf { it.isNotEmpty() }?.let { apps ->
+        try { policy.check(ActionRequest(a.tool, a.pkg, Risk.BLOCKED, "막힌 앱의 설정 화면")) } catch (_: Exception) {} // i18n:log
+        throw deniedBy(DenyCauses.POLICY, apps)
     }
     // 최근 앱 화면에는 다른 앱의 미리보기가 찍힌다. 글로는 읽힌다(이름만)
     if ((a.action == ScreenAction.SCREENSHOT || a.action == ScreenAction.CAPTURE) && a.scene.recentsScreen) { onHidden?.invoke(DenyCauses.RECENTS_PHOTO); return true }
@@ -784,7 +823,7 @@ suspend fun authorizeWithHook(
     guard()
     when (val d = policy.check(req)) {
         Decision.Allow -> ClickAudit.record(a) // 승인 없이 실행되는 클릭의 이름과 Claude의 답을 폰 로컬 기록에 남긴다
-        is Decision.Deny -> { val code = denyCode(d.reason); throw if (d.detail != null) ToolException(code, d.detail) else if (code == ErrorCode.DENIED && d.cause != null) deniedBy(d.cause) else ToolException(code) }
+        is Decision.Deny -> { val code = denyCode(d.reason); throw if (d.detail != null) ToolException(code, d.detail) else if (code == ErrorCode.DENIED && d.cause != null) deniedBy(d.cause, d.apps) else ToolException(code) }
         is Decision.NeedApproval -> {
             val res = if (d.prompt.money != null) askMoney(policy, a, d.prompt, rescene) else policy.requestApproval(d.prompt, d.biometric)
             // 폰 로컬 기록에만(PC로 가는 작업 기록 ActivityEntry와 별개): 승인·거절·시간 초과된 탭의 단추 이름과 Claude의 답. 받는 사람·보낼 글은 남기지 않는다
@@ -837,7 +876,10 @@ abstract class ScreenTool(
     override suspend fun run(args: JSONObject, policy: PolicyGate): ToolResult =
         ScreenRuntime.runTool(name, operating, policy) { exec(it, args) }
 
-    /** 가려진 화면 결과. [cause]가 없으면 [ToolCtx.hiddenCause](관문이 정한 값), 그것도 없으면 policy(11번). */
-    protected fun hidden(c: ToolCtx, cause: String? = null): JSONObject =
+    /** 가려진 화면 결과. [cause]가 없으면 [ToolCtx.hiddenCause](관문이 정한 값)와 그때의 막힌 앱, 그것도 없으면 policy(11번). [apps]는 [cause]를 정한 장면의 막힌 앱들. */
+    protected fun hidden(c: ToolCtx, cause: String? = null, apps: List<String> = if (cause == null) c.hiddenApps else emptyList()): JSONObject =
         JSONObject().put("hidden_screen", true).put("reason", (cause ?: c.hiddenCause)?.takeIf { it in DenyCauses.ALL } ?: DenyCauses.POLICY)
+            .putOpt(BlockedInfo.APPS, AppNames.forClaude(c.svc, apps))
+    /** 방금 본 장면이 막혀서 버리는 결과. 까닭과 이름을 같은 장면에서 정한다. */
+    protected fun hidden(c: ToolCtx, scene: SceneFacts): JSONObject = SceneCause.of(scene, c.policy::isBlockedPackage, c.notices).let { hidden(c, it, blockedFor(it, scene, c.policy)) }
 }

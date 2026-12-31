@@ -117,11 +117,15 @@ private class AndroidDeviceChecks(private val app: Context) : DeviceChecks {
 internal object AndroidStatusExtras {
     fun put(app: Context, o: JSONObject) {
         val e = PolicyRuntime.engineOrNull
-        if (e != null && !o.has("block_reason")) io.github.yesman9692.errandy.safety.tools.screen.ScreenTools.sceneBlockReason(e)?.let { o.put("block_reason", it) }
+        if (e != null && !o.has("block_reason")) io.github.yesman9692.errandy.safety.tools.screen.ScreenTools.sceneBlockReason(e)?.let { (why, apps) ->
+            o.put("block_reason", why); if (apps.isNotEmpty()) o.put(io.github.yesman9692.errandy.contracts.BlockedInfo.APPS, org.json.JSONArray(e.namesForClaude(apps)))
+        }
         io.github.yesman9692.errandy.safety.tools.screen.ScreenTools.launcherDiagnostics()?.let { d ->
             val old = o.optString("block_window", ""); o.put("block_window", if (old.isEmpty()) d else "$old | $d")
         }
-        if (io.github.yesman9692.errandy.safety.tools.screen.LaunchWatch.consumeBounced()) o.put(io.github.yesman9692.errandy.safety.tools.screen.LaunchWatch.FLAG, true)
+        io.github.yesman9692.errandy.safety.tools.screen.LaunchWatch.takeBounced()?.let { apps ->
+            o.put(io.github.yesman9692.errandy.safety.tools.screen.LaunchWatch.FLAG, true).putOpt(io.github.yesman9692.errandy.contracts.BlockedInfo.BOUNCED_APPS, io.github.yesman9692.errandy.safety.tools.screen.AppNames.forClaude(app, apps))
+        }
         DevStatus.put(o) { key -> android.provider.Settings.Global.getInt(app.contentResolver, key, Int.MIN_VALUE).takeIf { it != Int.MIN_VALUE } }
         AgentAccessibilityService.instance?.displaySize()?.let { (w, h) -> o.put("screen_width", w).put("screen_height", h) }
         val version = try { app.packageManager.getPackageInfo(app.packageName, 0).versionName } catch (_: Exception) { "?" }

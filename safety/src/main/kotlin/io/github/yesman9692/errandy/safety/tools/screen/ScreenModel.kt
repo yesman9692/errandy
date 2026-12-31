@@ -34,7 +34,11 @@ object ErrorCode {
 }
 
 /** 도구 실행 중 정해진 오류로 끝낼 때 던진다. 메시지는 사람이 읽는 짧은 설명(비밀·화면 내용 금지). */
-class ToolException(val code: String, message: String? = null) : RuntimeException(message, null, false, false)
+class ToolException(
+    val code: String, message: String? = null,
+    /** 이 거부를 정하게 한 막힌 앱의 패키지들. 이름은 외부 글이라 [message]에 섞지 않고 응답의 `blocked_apps`에만 싣는다. */
+    val blocked: List<String> = emptyList(),
+) : RuntimeException(message, null, false, false)
 
 /** 화면 읽기 결과의 요소 한 줄(5.5). 안드로이드 클래스 없이 시험할 수 있게 순수 값으로 둔다. */
 data class ScreenNode(

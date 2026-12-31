@@ -145,9 +145,10 @@ interface ApprovalPresenter {
 
 sealed class Preflight {
     object Pass : Preflight()
-    data class Reject(val code: String, val detail: String? = null) : Preflight()
+    /** [apps]: 화면을 막은 막힌 앱의 패키지들. 거부를 정한 그 순간의 창에서 모은 것이다. */
+    data class Reject(val code: String, val detail: String? = null, val apps: List<String> = emptyList()) : Preflight()
     /** 화면 읽기·스크린샷인데 차단 화면이 보임 -> 내용 없이 hidden_screen만 돌려준다. [cause]는 [io.github.yesman9692.errandy.contracts.DenyCauses] 값(결과의 `reason`). */
-    data class HiddenRead(val cause: String) : Preflight()
+    data class HiddenRead(val cause: String, val apps: List<String> = emptyList()) : Preflight()
 }
 
 /**
@@ -622,8 +623,10 @@ class PolicyEngine(
     fun onAllowListChanged(why: AllowChange) { if (why != AllowChange.HERE) endPlan(PlanEnd.SETTINGS) }
 
     /** 창을 띄우지 않고 지금 어떻게 할지만 본다. 화면을 못 읽으면 지금까지처럼. */
-    fun hereDecision(): HereAsk.Decision {
-        val wins = windowsOrNull() ?: return HereAsk.Decision.AsBefore
+    fun hereDecision(): HereAsk.Decision = decideOn(windowsOrNull())
+
+    private fun decideOn(wins: List<WindowInfo>?): HereAsk.Decision {
+        if (wins == null) return HereAsk.Decision.AsBefore
         return hereAsk.decide(HereAsk.Situation(wins, halted = !blockList.isReady || isStopped() || isPaused() || isLocked(), handoff = handoff.isRunning, approvalOpen = isApprovalPending), appLabel)
     }
 
@@ -641,20 +644,25 @@ class PolicyEngine(
     /** 여쭤보는 창이 뜨고(null) 닫힐 때(결과) 불린다. 작은 창의 글에만 쓴다. */
     @Volatile var onHereAsk: ((HereResult?) -> Unit)? = null
     private fun fireHereAsk(r: HereResult?) { try { onHereAsk?.invoke(r) } catch (_: Exception) {} }
-    /** 답 없이 닫힌 여쭤보는 창의 수. 그 창을 기다리던 읽기가 곧바로 또 창을 띄우지 않게 Dispatcher가 비교한다. */
-    @Volatile var hereNoAnswers: Int = 0; private set
+    /** 여쭤본 결과 하나. [cause]는 거부할 까닭(닫힌 값)이고 허용됐거나 막힌 앱이 사라졌으면 null, [apps]는 그 까닭을 정할 때 본 막힌 앱의 패키지들. */
+    class HereAnswer(val result: HereResult, val cause: String? = null, val apps: List<String> = emptyList())
+    /** 마지막으로 닫힌 여쭤보는 창의 결과. 그 창을 기다리던 읽기가 같은 답을 바로 받게 Dispatcher가 앞뒤를 비교한다. */
+    @Volatile var hereLast: HereAnswer? = null; private set
 
-    private var hereFlight: kotlinx.coroutines.CompletableDeferred<HereResult>? = null
+    private var hereFlight: kotlinx.coroutines.CompletableDeferred<HereAnswer>? = null
 
     /**
      * 화면을 막고 있는 앱을 허용할지 여쭤보고 답을 기다린다. 이미 여쭤보는 중이면 같은 답을 함께 기다린다(신호가 겹쳐도 창은 하나).
      * 허용되는 것은 창에 적힌 앱뿐이고, 계획은 끝나지 않는다. 승인 결과 칸([lastOutcome] 등)은 건드리지 않는다.
      */
-    suspend fun askHere(): HereResult {
-        val mine = kotlinx.coroutines.CompletableDeferred<HereResult>()
+    suspend fun askHere(): HereResult = askHereFull().result
+
+    /** [askHere]와 같고, 거부할 까닭과 막힌 앱도 함께 준다. */
+    suspend fun askHereFull(): HereAnswer {
+        val mine = kotlinx.coroutines.CompletableDeferred<HereAnswer>()
         val other = synchronized(lock) { hereFlight ?: run { hereFlight = mine; null } }
         if (other != null) return other.await()
-        var out = HereResult.LEFT
+        var out = HereAnswer(HereResult.LEFT, DenyCauses.BLOCKED_APP)
         try {
             out = askHereOnce()
             return out
@@ -664,52 +672,67 @@ class PolicyEngine(
         }
     }
 
-    private suspend fun askHereOnce(): HereResult {
-        fun skip(d: HereAsk.Decision): HereResult? = when (d) {
+    private suspend fun askHereOnce(): HereAnswer {
+        // 까닭과 이름은 여쭤보지 않기로 정한 바로 그 창들에서 함께 모은다
+        fun left(w: List<WindowInfo>?) = HereAnswer(HereResult.LEFT, w?.let { hereAsk.cause(it) } ?: DenyCauses.BLOCKED_APP, w?.let { blockingApps(it) }.orEmpty())
+        fun skip(d: HereAsk.Decision, w: List<WindowInfo>?): HereAnswer? = when (d) {
             is HereAsk.Decision.Ask -> null
-            HereAsk.Decision.Clear -> HereResult.CLEARED
-            HereAsk.Decision.Leave -> HereResult.LEFT
-            HereAsk.Decision.AsBefore -> HereResult.AS_BEFORE
+            HereAsk.Decision.Clear -> HereAnswer(HereResult.CLEARED)
+            HereAsk.Decision.Leave -> left(w)
+            HereAsk.Decision.AsBefore -> HereAnswer(HereResult.AS_BEFORE, DenyCauses.BLOCKED_APP, w?.let { blockingApps(it) }.orEmpty())
         }
-        skip(hereDecision())?.let { return it }
+        windowsOrNull().let { w -> skip(decideOn(w), w) }?.let { return it }
         kotlinx.coroutines.delay(HereAsk.SETTLE_MS) // 스쳐 가는 창에는 여쭤보지 않는다. 그동안에도 관문은 막혀 있다
-        val d = hereDecision()
-        skip(d)?.let { return it }
+        val wins = windowsOrNull()
+        val d = decideOn(wins)
+        skip(d, wins)?.let { return it }
         val apps = (d as HereAsk.Decision.Ask).pkgs.map { AppRef(it, appLabel(it), financial = false, suspicious = false) }
         val task = hereAsk.currentTask()
         synchronized(lock) {
-            if (approvalPending) return HereResult.LEFT
+            if (approvalPending) return left(wins)
             approvalPending = true; appAsk = true
         }
-        var out = HereResult.LEFT
+        val asked = apps.map { it.pkg }
+        var out = left(wins)
         fireHereAsk(null)
         try {
             val outcome = try { presenter.presentSettings(SettingsSheet.here(apps, knobs.readOnly, commandClientName, floating(apps)), approvalTimeoutOverrideMs ?: knobs.approvalTimeoutMs) }
                 catch (e: kotlin.coroutines.cancellation.CancellationException) { throw e } catch (e: Exception) { ApprovalOutcome.POLICY_BLOCKED }
             val scope = try { presenter.takeAllowScope() } catch (_: Exception) { null } // 꺼내면 비워진다
             try { presenter.takeDenyReason() } catch (_: Exception) {}
-            if (isStopped()) return HereResult.LEFT
+            if (isStopped()) return out
             out = when (outcome) {
                 ApprovalOutcome.APPROVED -> {
                     // 기간은 사람이 고른 값. 값이 비면 가장 좁은 "이번 작업만"
                     blockList.allowVerified(apps, scope ?: AllowScope.TASK, AllowChange.HERE)
                     LooseningAudit.report(TextRef(io.github.yesman9692.errandy.safety.R.string.safety_settings_allow_app, apps.joinToString(", ") { it.label }))
-                    HereResult.ALLOWED
+                    HereAnswer(HereResult.ALLOWED)
                 }
-                ApprovalOutcome.DENIED -> { hereAsk.noteRefused(apps.map { it.pkg }, task); HereResult.REFUSED }
-                ApprovalOutcome.TIMEOUT -> { hereAsk.noteTimeout(apps.map { it.pkg }, task); hereNoAnswers++; HereResult.NO_ANSWER }
-                else -> HereResult.LEFT // 정지·취소·창을 못 띄움: 답이 아니다
+                ApprovalOutcome.DENIED -> { hereAsk.noteRefused(asked, task); HereAnswer(HereResult.REFUSED, DenyCauses.APP_REFUSED, asked) }
+                ApprovalOutcome.TIMEOUT -> { hereAsk.noteTimeout(asked, task); HereAnswer(HereResult.NO_ANSWER, DenyCauses.APP_NO_ANSWER, asked) }
+                else -> out // 정지·취소·창을 못 띄움: 답이 아니다
             }
             return out
         } finally {
+            hereLast = out // 창이 닫혔다고 알리기 전에 남긴다: 기다리던 읽기가 옛 답을 보지 않게
             synchronized(lock) { approvalPending = false; appAsk = false }
-            fireHereAsk(out)
+            fireHereAsk(out.result)
         }
     }
 
     // ---------------- 화면 판정 ----------------
     /** 화면 판정과 그 이유. [reason]은 [BlockReasons] 값(열림이면 null). [detail]은 진단용(창 모양, 보호 화면이면 보호 창의 패키지/클래스). */
-    class ScreenAssessment(val verdict: ScreenVerdict, val reason: String? = null, val detail: String? = null)
+    /** [apps]: 막힌 앱 때문이면 그 판정에 걸린 앱 전부의 패키지. */
+    class ScreenAssessment(val verdict: ScreenVerdict, val reason: String? = null, val detail: String? = null, val apps: List<String> = emptyList())
+
+    /** 이 창 때문에 화면 전체를 막나. 홈 화면 위젯은 금융 기본 목록·K8로 막힌 앱일 때만(실기 보완 7). */
+    private fun blocksScreen(w: WindowInfo): Boolean = if (w.widget) blockList.isFinancialBlocked(w.pkg) else blockList.isBlocked(w.pkg)
+    private fun blockingApps(wins: List<WindowInfo>): List<String> =
+        wins.filter { blocksScreen(it) }.mapNotNull { it.pkg }.distinctBy { PackageNames.normalize(it) ?: it }
+
+    /** 막힌 앱의 이름들(Claude에게 가는 칸에 싣는 값). 앱마다 하나씩이라 이름이 같은 앱이 둘이면 둘 다 있다. 이름을 모르면 패키지 이름. */
+    fun namesForClaude(pkgs: Collection<String>): List<String> = pkgs.distinctBy { PackageNames.normalize(it) ?: it }
+        .map { io.github.yesman9692.errandy.safety.tools.screen.AppNames.sanitizeForClaude(try { appLabel(it) } catch (_: Exception) { it }) }
 
     fun assessScreen(): ScreenAssessment {
         if (!blockList.isReady) return ScreenAssessment(ScreenVerdict.Hidden, BlockReasons.BLOCKLIST_UNCONFIRMED) // 확인 전에는 모든 화면이 차단
@@ -718,9 +741,9 @@ class PolicyEngine(
             return ScreenAssessment(ScreenVerdict.Unavailable, e.message ?: BlockReasons.SCREEN_ERROR, e.detail)
         } catch (e: Exception) { return ScreenAssessment(ScreenVerdict.Unavailable, BlockReasons.SCREEN_ERROR) }
         // 실기 보완 7: 홈 화면 위젯 패키지는 금융 기본 목록·K8로 막힌 앱일 때만 화면 전체를 가린다(허용 목록에 없을 뿐인 위젯은 읽기에서만 빠진다). 일반 창은 그대로 허용 목록으로 본다.
-        wins.firstOrNull { if (it.widget) blockList.isFinancialBlocked(it.pkg) else blockList.isBlocked(it.pkg) }?.let {
-            if (it.widget) it.pkg?.let { p -> ClickAudit.recordWidgetHide(p) } // 폰 로컬 기록에만. 응답의 block_reason은 그대로 blocked_app 하나
-            return ScreenAssessment(ScreenVerdict.Hidden, BlockReasons.BLOCKED_APP)
+        wins.firstOrNull { blocksScreen(it) }?.let {
+            if (it.widget) it.pkg?.let { p -> ClickAudit.recordWidgetHide(p) } // 위젯 때문이라는 것은 폰 로컬 기록에만. 응답의 block_reason은 그대로 blocked_app 하나
+            return ScreenAssessment(ScreenVerdict.Hidden, BlockReasons.BLOCKED_APP, apps = blockingApps(wins))
         }
         wins.firstOrNull { ProtectedScreens.isProtected(it) }?.let {
             return ScreenAssessment(ScreenVerdict.Protected, BlockReasons.PROTECTED_SCREEN, "${it.pkg}/${it.className}")
@@ -795,9 +818,9 @@ class PolicyEngine(
         return when (a.verdict) {
             ScreenVerdict.Open -> Preflight.Pass
             ScreenVerdict.Hidden ->
-                if (n in ToolNames.SCREEN_READ) Preflight.HiddenRead(DenyCauses.BLOCKED_APP)
+                if (n in ToolNames.SCREEN_READ) Preflight.HiddenRead(DenyCauses.BLOCKED_APP, a.apps)
                 else if (escape) markEscape("hidden")
-                else deniedPreflight(DenyCauses.BLOCKED_APP)
+                else deniedPreflight(DenyCauses.BLOCKED_APP, a.apps)
             ScreenVerdict.Protected ->
                 if (escape) markEscape("protected")
                 else deniedPreflight(DenyCauses.PROTECTED_SCREEN)
@@ -808,7 +831,7 @@ class PolicyEngine(
         }
     }
 
-    private fun deniedPreflight(cause: String) = Preflight.Reject(ErrorCodes.DENIED_BY_POLICY, DenyCauses.detail(cause))
+    private fun deniedPreflight(cause: String, apps: List<String> = emptyList()) = Preflight.Reject(ErrorCodes.DENIED_BY_POLICY, DenyCauses.detail(cause), apps)
 
     /**
      * 마지막으로 거부·오류가 난 명령의 "화면이 막힌 이유"([BlockReasons] 값, 없으면 null). 작은 창이 막힘 안내 두 줄을 고르는 데 쓴다(H-FR-023).
@@ -919,8 +942,8 @@ class PolicyEngine(
             when (sa.verdict) {
                 ScreenVerdict.Open -> {}
                 ScreenVerdict.Hidden ->
-                    if (n in ToolNames.SCREEN_READ) return Decision.Deny(ErrorCodes.HIDDEN_SCREEN, DenyCauses.BLOCKED_APP)
-                    else if (n != ToolNames.GLOBAL && !(n == ToolNames.OPEN_APP && escaping)) return Decision.Deny(ErrorCodes.DENIED_BY_POLICY, DenyCauses.BLOCKED_APP) // global은 Dispatcher가 홈만 통과시킨다
+                    if (n in ToolNames.SCREEN_READ) return Decision.Deny(ErrorCodes.HIDDEN_SCREEN, DenyCauses.BLOCKED_APP, apps = sa.apps)
+                    else if (n != ToolNames.GLOBAL && !(n == ToolNames.OPEN_APP && escaping)) return Decision.Deny(ErrorCodes.DENIED_BY_POLICY, DenyCauses.BLOCKED_APP, apps = sa.apps) // global은 Dispatcher가 홈만 통과시킨다
                 ScreenVerdict.Protected -> if (!escaping) return Decision.Deny(ErrorCodes.DENIED_BY_POLICY, DenyCauses.PROTECTED_SCREEN)
                 ScreenVerdict.Unavailable ->
                     if (!(escaping && sa.reason == BlockReasons.UNKNOWN_WINDOW))
@@ -1287,7 +1310,7 @@ class PolicyEngine(
     }
 
     // ---------------- 상태 보고(phone_status용) ----------------
-    /** PC에 알려도 되는 상태. 차단 앱이 보이면 앱 이름 없이 hidden_screen만. 차단 목록 자체는 절대 넣지 않는다. */
+    /** PC에 알려도 되는 상태. 차단 앱이 보이면 hidden_screen과 그 앱의 이름(`blocked_apps`)만 - `foreground`와 `last_block`에는 이름이 없다. 차단 목록 자체는 절대 넣지 않는다. */
     fun statusJson(): JSONObject {
         val o = JSONObject()
         o.put("stopped", isStopped())
@@ -1307,8 +1330,9 @@ class PolicyEngine(
             ScreenVerdict.Hidden -> o.put("hidden_screen", true)
             else -> { o.put("hidden_screen", false); o.put("foreground", JSONObject.NULL) }
         }
-        // 막혀 있으면 이유를 알려 준다(0.2.3). 차단 앱이면 hidden_screen과 같은 정보뿐이고, 창 모양·보호 창 이름은 block_window에만.
+        // 막혀 있으면 이유를 알려 준다(0.2.3). 창 모양·보호 창 이름은 block_window에만.
         a.reason?.let { o.put("block_reason", it) }
+        if (a.apps.isNotEmpty()) o.put(io.github.yesman9692.errandy.contracts.BlockedInfo.APPS, org.json.JSONArray(namesForClaude(a.apps)))
         a.detail?.let { o.put("block_window", it) }
         livePlan()?.let { o.put("plan", it.remainingJson(clock())) }
         o.put("last_block", lastBlockJson() ?: JSONObject.NULL)

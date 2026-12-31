@@ -191,7 +191,7 @@ object NodeReader {
         InnerLabel.collect(innerTree, n, depth, out, consumed)
 
     /** 대상 창들의 요소를 훑어 번호를 매긴다. 번호는 다음 읽기 전까지 유효. */
-    fun build(targets: List<Win>, appLabel: (String?) -> String, launcherAllow: LauncherAllow? = null, redact: ((String) -> String)? = null, blockedLabels: Set<String> = emptySet()): Pair<List<Handle>, String> {
+    fun build(targets: List<Win>, appLabel: (String?) -> String, launcherAllow: LauncherAllow? = null, redact: ((String) -> String)? = null): Pair<List<Handle>, String> {
         val handles = ArrayList<Handle>()
         var cut = false // 깊이·개수 한도 때문에 다 못 읽었다
         val sb = StringBuilder()
@@ -232,14 +232,9 @@ object NodeReader {
                     }
                     if (text.isEmpty() && n.isEditable && !n.isPassword) text = n.hintText?.toString()?.let { "(hint) $it" }.orEmpty()
                     // 0.2.21 D19: 차단 앱 목록 화면의 줄은 글자·체크 상태를 가린다(앱 이름이 PC로 새지 않게)
-                    // 0.2.21 D20: 설정 계열 화면의 줄 글자에 차단 앱 이름이 있으면 그 줄도 가린다(제목에 있으면 화면 전체가 이미 보호)
                     // 19절: 목록에 보이는 이름만 다르게 짓는다. [rawText](재확인·승인 쪽)는 그대로. 설정·런처·자기 앱 화면은 바꾸지 않는다
                     val listName = if (own.isEmpty() && clickable && allow == null && pkg != SystemProtection.OWN_PACKAGE && !LaunchSurfaces.isSettingsLike(pkg)) listLabel(n) else ""
-                    val ownMasked = listOf(text, listName).any {
-                        NodeMasking.shouldMask(
-                            pkg == SystemProtection.OWN_PACKAGE, pkg == SystemProtection.OWN_PACKAGE && OwnGuard.isMasked(n),
-                            LaunchSurfaces.isSettingsLike(pkg), it, blockedLabels)
-                    }
+                    val ownMasked = NodeMasking.shouldMask(pkg == SystemProtection.OWN_PACKAGE, pkg == SystemProtection.OWN_PACKAGE && OwnGuard.isMasked(n))
                     val rawText = text // 누르기 때 화면 변화 확인·위험 낱말 판정용(PC로 보내지 않는 값). 가리기 전 값이어야 낡음 확인이 같은 요소로 본다
                     if (ownMasked) text = OwnUi.MASKED_TEXT else if (listName.isNotEmpty()) text = listName
                     // 19절: 줄 이름에서 뺀 글이 목록에서 아예 사라지지 않게, 따로 누를 수 있는 자식 아래의 글은 먹은 것으로 치지 않는다
@@ -280,7 +275,7 @@ object NodeReader {
             }
             walk(root, 0, false)
             io.github.yesman9692.errandy.safety.ReadDiag.web(diag[0], diag[1], diag[2], nodes.size)
-            if (nodes.isEmpty() && EdgeOverlay.HOST_PACKAGES.contains(pkg.trim().lowercase())) continue // 엣지 노드만 걸러져 빈 런처 창이면 머리글도 내지 않는다
+            if (nodes.isEmpty() && EdgeOverlay.isHost(pkg)) continue // 엣지 노드만 걸러져 빈 런처 창이면 머리글도 내지 않는다
             sb.append(ScreenTextFormatter.window("App: ${appLabel(pkg)}", nodes))
         }
         if (cut) sb.append(CUT_NOTE).append('\n')

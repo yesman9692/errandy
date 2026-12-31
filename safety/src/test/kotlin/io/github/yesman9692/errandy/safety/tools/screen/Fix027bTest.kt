@@ -201,11 +201,34 @@ class Fix027bTest {
     }
 
     // ---------- M-5: 설정 화면 보호 확대 ----------
-    @Test fun settingsHeadersWithBlockedAppNameAreProtected() {
-        assertTrue(LaunchSurfaces.headersShowBlockedApp(listOf("앱 정보", "KB스타뱅킹"), labels))
-        assertFalse(LaunchSurfaces.headersShowBlockedApp(listOf("앱 정보", "시계"), labels))
-        assertFalse(LaunchSurfaces.headersShowBlockedApp(emptyList(), labels))
-        assertFalse(LaunchSurfaces.headersShowBlockedApp(listOf("KB스타뱅킹"), emptySet()))
+    @Test fun namesAreMatchedToEveryAppThatUsesThem() {
+        val by = mapOf("kb스타뱅킹" to setOf(bank), "메모" to setOf("com.a.memo", "com.b.memo"))
+        assertEquals(listOf(bank), LaunchSurfaces.namedApps(listOf("앱 정보", "KB스타뱅킹"), by))
+        assertEquals("이름이 같은 앱은 모두", listOf("com.a.memo", "com.b.memo"), LaunchSurfaces.namedApps(listOf("메모"), by))
+        assertEquals(emptyList<String>(), LaunchSurfaces.namedApps(listOf("앱 정보", "시계", "메모장"), by))
+        assertEquals(emptyList<String>(), LaunchSurfaces.namedApps(emptyList(), by)); assertEquals(emptyList<String>(), LaunchSurfaces.namedApps(listOf("KB스타뱅킹"), emptyMap()))
+        assertEquals(listOf(bank), LaunchSurfaces.typedApps("kb스타뱅킹열어줘", by)); assertEquals(emptyList<String>(), LaunchSurfaces.typedApps("날씨", by))
+    }
+
+    @Test fun f4_blockedAppInfoIsReadableButItsButtonsAreRefusedWithTheName() {
+        val e = Env(); val settings = "com.android.settings"
+        val info = object : SceneFacts by Scene2(listOf(settings)) { override fun blockedAppsInTitle(pkg: String?) = if (pkg == settings) listOf(bank) else emptyList() }
+        fun act(a: ScreenAction, label: String? = null, global: String? = null) = Auth(a, "phone_x", info, settings, "s", label = label, globalName = global, does = io.github.yesman9692.errandy.safety.tools.Does.NONE)
+        for (a in listOf(ScreenAction.READ_SCREEN, ScreenAction.SCREENSHOT)) assertFalse("$a", auth(e, act(a)))
+        for ((a, l) in listOf(ScreenAction.TAP to "강제 중지", ScreenAction.TAP to "삭제", ScreenAction.LONG_PRESS to "삭제", ScreenAction.GESTURE_TAP to "강제 중지", ScreenAction.TYPE to "검색", ScreenAction.TYPE_SUBMIT to "검색")) {
+            val x = try { auth(e, act(a, l)); null } catch (t: ToolException) { t }
+            assertEquals("$a $l", ErrorCode.DENIED, x?.code); assertEquals("reason=policy", x!!.message); assertEquals(listOf(bank), x.blocked)
+        }
+        assertFalse(auth(e, act(ScreenAction.GESTURE_SWIPE))); assertFalse(auth(e, act(ScreenAction.SCROLL)))
+        assertFalse(auth(e, act(ScreenAction.GLOBAL, "back", "back"))); assertFalse(auth(e, act(ScreenAction.GLOBAL, "home", "home")))
+    }
+
+    @Test fun f1_theGateNamesExactlyTheAppsThatBlockedIt() {
+        val e = Env(); val two = Scene2(listOf("com.kakao.talk", bank))
+        val x = try { auth(e, Auth(ScreenAction.TAP, "phone_tap", two, "com.kakao.talk", "s")); null } catch (t: ToolException) { t }
+        assertEquals("reason=blocked_app", x!!.message); assertEquals(listOf(bank), x.blocked)
+        assertEquals(listOf(bank), blockedFor("blocked_app", two, e.engine))
+        assertEquals("다른 까닭에는 이름이 없다", emptyList<String>(), blockedFor("notice_panel", two, e.engine))
     }
 
     @Test fun paymentAndAppTimerSettingsScreensAreProtected() {

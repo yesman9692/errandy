@@ -103,14 +103,19 @@ class BlockAllowCombinedTest {
 
     private fun run(block: suspend CoroutineScope.(Rig) -> Unit) = runBlocking { withTimeout(15_000) { block(Rig()) } }
     private fun JSONObject.hidden() = getJSONObject("result").also { assertTrue(it.getBoolean(ErrorCodes.HIDDEN_SCREEN)) }.getString("reason")
-    private fun noName(o: JSONObject) = assertFalse(o.toString(), o.toString().contains(memo) || o.toString().contains("비밀메모"))
+    /** 막힌 앱의 이름은 `blocked_apps` 칸에만 있다(고정 글·앞 앱·마지막 거부에는 없다). */
+    private fun namedOnlyApart(o: JSONObject) {
+        val at = o.optJSONObject("result") ?: o
+        assertEquals(o.toString(), listOf("비밀메모"), at.getJSONArray("blocked_apps").strings())
+        at.remove("blocked_apps"); assertFalse(o.toString(), o.toString().contains(memo) || o.toString().contains("비밀메모"))
+    }
 
     // ───────── 알림창 기다림 + 여쭤보기 ─────────
     @Test fun `a blocked app that arrives while waiting for the shade is never pressed through, and the next read asks`() = run { r ->
         val tap = async(Dispatchers.IO) { r.call("phone_tap") }
         r.shade.waiting.await(); r.show(memo); r.shade.key = ShadeSceneKey(setOf(memo), setOf(22), 22); r.shade.up = false
         val out = tap.await()
-        assertEquals(ErrorCodes.DENIED_BY_POLICY, out.getString("error")); assertEquals("reason=blocked_app", out.getString("detail")); noName(out)
+        assertEquals(ErrorCodes.DENIED_BY_POLICY, out.getString("error")); assertEquals("reason=blocked_app", out.getString("detail")); namedOnlyApart(out)
         assertEquals(0, r.press.done); assertEquals("기다린 누르기는 창을 띄우지 않는다", 0, r.win.shown)
         r.tool("phone_read_screen"); r.win.answer.complete(ApprovalOutcome.APPROVED)
         assertTrue(r.call("phone_read_screen").getBoolean("ok")); assertEquals("다음 명령에서 여쭤본다", 1, r.win.shown)
@@ -200,13 +205,13 @@ class BlockAllowCombinedTest {
         assertEquals(0, read.ran); assertEquals(1, r.win.shown)
     }
 
-    @Test fun `B6 no answer carries the app name for reads or presses`() = run {
+    @Test fun `F1 the name goes in its own field for reads, presses and status until the app is allowed`() = run {
         for (o in listOf(ApprovalOutcome.DENIED, ApprovalOutcome.TIMEOUT, ApprovalOutcome.APPROVED)) for (cmd in listOf("phone_read_screen", "phone_tap")) {
             val x = Rig(); x.shade.up = false; x.tool("phone_read_screen"); x.show(memo)
-            noName(JSONObject().put("s", x.engine.statusJson().toString())) // 여쭤보기 전
-            x.win.answer.complete(o); noName(x.call(cmd)); assertEquals("$o $cmd", 1, x.win.shown)
-            // 허용한 뒤에는 상태의 앞 앱에 이름이 나온다(허용한 앱이므로 맞다). 허용하지 않았으면 나오지 않는다.
-            if (o != ApprovalOutcome.APPROVED) noName(JSONObject().put("s", x.engine.statusJson().toString()))
+            namedOnlyApart(x.engine.statusJson()) // 여쭤보기 전
+            x.win.answer.complete(o); val out = x.call(cmd); assertEquals("$o $cmd", 1, x.win.shown)
+            if (o != ApprovalOutcome.APPROVED) { namedOnlyApart(out); namedOnlyApart(x.engine.statusJson()) }
+            else { assertFalse(out.toString(), out.toString().contains("blocked_apps")); assertFalse(x.engine.statusJson().has("blocked_apps")) }
         }
     }
 

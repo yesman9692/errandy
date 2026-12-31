@@ -110,9 +110,12 @@ class HereAsk(private val tasks: TaskLedger, private val isBlocked: (String?) ->
 
     private fun note(askedIn: String?, f: () -> Unit) = synchronized(lock) { sync(); if (askedIn == outside(gap) || (task != null && askedIn == task)) { f(); lastAnswer = tasks.now() } }
 
-    /** 지금 막고 있는 앱에 대해 Claude에게 줄 까닭(닫힌 값). 어느 앱인지는 알 수 없다. */
-    fun cause(windows: List<WindowInfo>): String {
-        val apps = blockedApps(windows).map { norm(it) }
+    /** 지금 막고 있는 앱에 대해 Claude에게 줄 까닭(닫힌 값). */
+    fun cause(windows: List<WindowInfo>): String = causeOf(blockedApps(windows))
+
+    /** 거부를 정할 때 본 앱들([pkgs])의 까닭. 창을 다시 읽지 않아 까닭과 이름이 어긋나지 않는다. */
+    fun causeOf(pkgs: Collection<String>): String {
+        val apps = pkgs.map { norm(it) }
         return synchronized(lock) {
             sync()
             if (apps.any { it in refused }) DenyCauses.APP_REFUSED

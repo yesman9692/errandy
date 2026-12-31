@@ -50,7 +50,8 @@ class Alpha5ReasonsTest {
         assertEquals(ErrorCodes.DENIED_BY_POLICY, err(t)); assertEquals("reason=blocked_app", detail(t))
         val r = e.send("phone_read_screen").getJSONObject("result")
         assertTrue(r.getBoolean("hidden_screen")); assertEquals("blocked_app", r.getString("reason"))
-        assertFalse("앱 이름·패키지가 응답 어디에도 없다", (t.toString() + r.toString()).contains("kbstar"))
+        for (o in listOf(t, r)) { assertEquals(bank, o.getJSONArray("blocked_apps").join(",").trim('"')); o.remove("blocked_apps") }
+        assertFalse("막힌 앱의 이름은 blocked_apps 칸에만 있다", (t.toString() + r.toString()).contains("kbstar"))
     }
 
     @Test fun `보호 화면은 조작도 읽기도 reason=protected_screen`() {
