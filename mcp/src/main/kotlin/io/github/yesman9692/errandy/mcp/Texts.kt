@@ -163,6 +163,7 @@ internal object Texts {
         D.HUMAN_ONLY to "Only the user may do this on this phone. Use phone_handoff reason=final_step (or other), or ask the user.",
         D.TOOL_DISABLED to "The user turned this tool off. Ask the user.",
         D.SCREENSHOT_OFF to "Screenshots are turned off by the user. Use phone_screen mode=text.",
+        D.RECENTS_PHOTO to "No screenshots of the recent apps screen: it shows previews of other apps. Read it with phone_screen mode=text, or open an app with phone_navigate open_app.",
         D.POLICY to "Errandy may not use this target. Do not retry another way." + ASK_APP,
     )
 

@@ -1,15 +1,13 @@
 package io.github.yesman9692.errandy.safety.tools.screen
 
+import io.github.yesman9692.errandy.contracts.DenyCauses
 import io.github.yesman9692.errandy.safety.text.TestTexts
 import io.github.yesman9692.errandy.safety.policy.DefaultBlockList
 import io.github.yesman9692.errandy.safety.policy.Env
 import io.github.yesman9692.errandy.safety.policy.PackageNames
-import io.github.yesman9692.errandy.safety.policy.ProtectedScreens
 import io.github.yesman9692.errandy.safety.policy.SuspiciousAppScanner
-import io.github.yesman9692.errandy.safety.policy.ToolNames
 import io.github.yesman9692.errandy.safety.policy.runSuspend
 import io.github.yesman9692.errandy.safety.tools.Risk
-import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -60,12 +58,6 @@ class Fix027bTest {
     // ---------- M-3·M-8: 돈·약정 낱말 (개정 6: 낱말 부분 일치 대신 단추 이름 판정 - OutboundRulesTest가 예시표 전체를 돈다) ----------
 
     // ---------- H-1: 전화·연락처·메시지 앱의 밀기 ----------
-
-    @Test fun backActionDetection() {
-        assertTrue(ToolNames.isBackAction(JSONObject().put("action", "back")))
-        assertFalse(ToolNames.isBackAction(JSONObject().put("action", "back").put("name", "home")))
-        assertFalse(ToolNames.isBackAction(JSONObject().put("action", "home")))
-    }
 
     // ---------- C-2: 차단 앱을 다른 길로 열기 ----------
     private val labels = setOf("kb스타뱅킹", "토스", "kb pay")
@@ -183,28 +175,29 @@ class Fix027bTest {
         assertFalse(RecentsState.isHomeClass(null)); assertFalse(RecentsState.isHomeClass("android.widget.FrameLayout"))
     }
 
-    @Test fun recentsClearsWhenAnotherAppOrHomeActionOrTimeout() {
+    @Test fun recentsClearsWhenAnotherAppOrHomeAction() {
         val c = Clock(); val r = RecentsState(c)
         r.onRecentsRequested(); c.t += 2_000; r.onWindowEvent(talk, "com.kakao.talk.Main"); assertFalse(r.active())
         r.onRecentsRequested(); r.clear(); assertFalse(r.active())
-        r.onRecentsRequested(); c.t += RecentsState.MAX_MS + 1; assertFalse("시간 제한", r.active())
+        r.onRecentsRequested(); c.t += RecentsState.MAX_MS + 1; assertTrue("도구로 연 표시는 시간만으로 풀지 않는다", r.active())
     }
 
-    @Test fun recentsScreenAllowsBackAndHomeOnly() {
+    @Test fun recentsScreenIsReadableButNotPhotographed() {
         val e = Env()
-        val rs = Scene2(listOf(launcher), protectedHit = true, recentsScreen = true)
-        assertFalse(auth(e, Auth(ScreenAction.GLOBAL, "phone_global", rs, launcher, "뒤로", label = "back", globalName = "back")))
-        assertFalse(auth(e, Auth(ScreenAction.GLOBAL, "phone_global", rs, launcher, "홈", label = "home", globalName = "home")))
-        assertEquals(ErrorCode.DENIED, code { auth(e, Auth(ScreenAction.TAP, "phone_tap", rs, launcher, "누르기", label = "카드")) })
-        assertEquals(ErrorCode.DENIED, code { auth(e, Auth(ScreenAction.GLOBAL, "phone_global", rs, launcher, "알림창", label = "notifications", globalName = "notifications")) })
-        assertEquals(ErrorCode.DENIED, code { auth(e, Auth(ScreenAction.READ_SCREEN, "phone_read_screen", rs, launcher, "읽기")) })
-        // 최근 앱 화면이 아닌 보호 화면에서는 뒤로도 거부
+        val rs = Scene2(listOf(launcher), recentsScreen = true)
+        for (g in listOf("back", "home", "notifications")) assertFalse(g, auth(e, Auth(ScreenAction.GLOBAL, "phone_global", rs, launcher, g, label = g, globalName = g)))
+        assertFalse(auth(e, Auth(ScreenAction.READ_SCREEN, "phone_read_screen", rs, launcher, "읽기")))
+        for (act in listOf(ScreenAction.SCREENSHOT, ScreenAction.CAPTURE)) {
+            var why: String? = null
+            // 알림 확인이 끊긴 것보다 먼저 답한다
+            assertTrue(runSuspend { authorizeWithShade(e.engine, Auth(act, "phone_screenshot", rs, launcher, "사진"), N(connected = false), {}, TestTexts.ko, null, { why = it }) { rs } })
+            assertEquals(DenyCauses.RECENTS_PHOTO, why)
+        }
+        // 최근 앱 화면에 막힌 앱의 창이 함께 있으면 그대로 막는다
+        assertTrue(auth(e, Auth(ScreenAction.READ_SCREEN, "phone_read_screen", Scene2(listOf(launcher, bank), recentsScreen = true), launcher, "읽기")))
+        // 보호 화면에서는 뒤로도 거부
         val prot = Scene2(listOf("com.android.settings"), protectedHit = true)
         assertEquals(ErrorCode.DENIED, code { auth(e, Auth(ScreenAction.GLOBAL, "phone_global", prot, "com.android.settings", "뒤로", label = "back", globalName = "back")) })
-    }
-
-    @Test fun trackedRecentsWindowIsProtectedByPolicyEngine() {
-        assertTrue(ProtectedScreens.isProtected(io.github.yesman9692.errandy.safety.policy.WindowInfo(launcher, RecentsState.TRACKED_CLASS)))
     }
 
     // ---------- M-5: 설정 화면 보호 확대 ----------

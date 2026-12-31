@@ -58,6 +58,11 @@ internal class AgentOverlay(private val svc: AccessibilityService, private val o
 
     // ---- 잠깐 비키기(17.1). 저장값(dockStore·dockSide·dockYFrac)은 건드리지 않는다 ----
     private val home = DodgeHome()
+    private var spot = WindowSpot()
+    /** 화면에서 읽은 창의 자리. 붙인 뒤 아직 놓이지 않았으면 null. */
+    private fun locOf(box: View): Pair<Int, Int>? = if (!box.isLaidOut) null else IntArray(2).also { box.getLocationOnScreen(it) }.let { it[0] to it[1] }
+    /** 자리를 바꾸기 직전에 부른다([WindowSpot]). */
+    private fun willMove() { val box = root ?: return; val p = lp ?: return; spot.moving(locOf(box), p.x to p.y) }
     private var touching = false
     private var liftedAt = 0L
     /** 손가락이 창에 닿아 있거나 뗀 지 1초 안: 옮기지도 되돌리지도 않는다. */
@@ -72,9 +77,11 @@ internal class AgentOverlay(private val svc: AccessibilityService, private val o
         if (box.visibility != View.VISIBLE) return Dodge.CLEAR
         val dp = svc.resources.displayMetrics.density
         val margin = (OverlayDodge.MARGIN_DP * dp).toInt()
-        val loc = IntArray(2); box.getLocationOnScreen(loc)
-        val now = Box(loc[0], loc[1], loc[0] + box.width, loc[1] + box.height)
-        if (!OverlayDodge.hits(now, path, blocks + soft, margin)) return Dodge.CLEAR
+        val loc = locOf(box)
+        val at = spot.screen(loc, params.x to params.y)
+        val now = Box(at.first, at.second, at.first + box.width, at.second + box.height)
+        // 비켰지만 아직 화면에 반영되지 않았으면 MOVED: 누르는 쪽이 실제 자리를 한 번 더 보고 누른다
+        if (!OverlayDodge.hits(now, path, blocks + soft, margin)) return if (path != null && at != loc) Dodge.MOVED else Dodge.CLEAR
         if (fingerNear()) return Dodge.FINGER
         if (stopped || paused) return if (OverlayDodge.hits(now, path, blocks, 0)) Dodge.NOWHERE else Dodge.CLEAR
         val area = usableArea()
@@ -84,29 +91,32 @@ internal class AgentOverlay(private val svc: AccessibilityService, private val o
             if (docked) {
                 val same = DockRules.handleLeft(dockSide, sw, w)
                 val other = DockRules.handleLeft(if (dockSide == DockSide.LEFT) DockSide.RIGHT else DockSide.LEFT, sw, w)
-                return OverlayDodge.choose(area, w, h, loc[0] to loc[1], listOf(same), path, bl, margin)
-                    ?: OverlayDodge.choose(area, w, h, loc[0] to loc[1], listOf(other), path, bl, margin)
+                return OverlayDodge.choose(area, w, h, at, listOf(same), path, bl, margin)
+                    ?: OverlayDodge.choose(area, w, h, at, listOf(other), path, bl, margin)
             }
             val edge = (OverlayDodge.EDGE_DP * dp).toInt()
-            return OverlayDodge.choose(area, w, h, loc[0] to loc[1], listOf(loc[0], edge, sw - w - edge), path, bl, margin)
+            return OverlayDodge.choose(area, w, h, at, listOf(at.first, edge, sw - w - edge), path, bl, margin)
         }
-        val to = find(blocks + soft + keepOff) ?: (if (soft.isNotEmpty()) find(blocks + keepOff) else null) ?: return Dodge.NOWHERE
+        val to = OverlayDodge.clamp(area, w, h, find(blocks + soft + keepOff) ?: (if (soft.isNotEmpty()) find(blocks + keepOff) else null) ?: return Dodge.NOWHERE)
         home.leaving(params.x, params.y)
-        // 창 좌표와 화면 좌표의 차이(상태 막대)를 빼고 놓는다
-        params.x = to.first - (loc[0] - params.x)
-        params.y = to.second - (loc[1] - params.y)
+        val (px, py) = spot.move(loc, params.x to params.y, to)
+        params.x = px
+        params.y = py
         if (docked) handleGravity(if (to.first + w / 2 < sw / 2) DockSide.LEFT else DockSide.RIGHT)
         return try { wm.updateViewLayout(box, params); Dodge.MOVED } catch (_: Exception) { Dodge.NOWHERE }
     }
 
-    /** 원래 자리로. 손가락이 닿아 있으면 다음 기회에. */
-    fun goHome() {
-        val box = root ?: return; val params = lp ?: return
-        if (!home.away || fingerNear()) return
-        val (x, y) = home.takeBack() ?: return
+    /** 원래 자리로. 손가락이 닿아 있으면 다음 기회에(false). */
+    fun goHome(): Boolean {
+        val box = root ?: return true; val params = lp ?: return true
+        if (!home.away) return true
+        if (fingerNear()) return false
+        val (x, y) = home.takeBack() ?: return true
+        willMove()
         params.x = x; params.y = y
         if (docked) handleGravity(dockSide)
         try { wm.updateViewLayout(box, params) } catch (_: Exception) {}
+        return true
     }
 
     /** Errandy의 돈 창이 나중에 떠서 위를 덮었다: 뗐다 붙여 [일시정지]·[정지]가 눌리게 올린다. */
@@ -124,6 +134,7 @@ internal class AgentOverlay(private val svc: AccessibilityService, private val o
         // 손가락이 닿은 채로 떼었다 붙이면 누르던 [정지]가 취소된다. 뗌 신호가 오지 않을 때를 위해 약 5초까지만 미룬다
         if (fingerNear() && raiseWaits++ < RAISE_MAX_WAITS) { blinkHandler.postDelayed(raiseLater, RAISE_RETRY_MS); return }
         touching = false
+        willMove()
         // 다시 붙이지 못하면 상태를 비운다: 창은 없는데 떠 있다고 남으면 다음 명령이 [정지] 없이 돈다
         try { wm.removeViewImmediate(box); wm.addView(box, params) } catch (_: Exception) { hide() }
     }
@@ -205,6 +216,7 @@ internal class AgentOverlay(private val svc: AccessibilityService, private val o
         for (i in 0 until box.childCount) { val c = box.getChildAt(i); c.visibility = if (c === hb) View.VISIBLE else View.GONE }
         box.background = null
         (handleBar?.layoutParams as? FrameLayout.LayoutParams)?.gravity = (if (side == DockSide.LEFT) Gravity.START else Gravity.END) or Gravity.CENTER_VERTICAL
+        willMove()
         params.x = DockRules.handleLeft(side, sw, DockRules.handleWidthPx(dp))
         params.y = DockRules.topFor(yFrac, sh, DockRules.handleHeightPx(dp))
         // 시스템 뒤로 가기 손짓이 손잡이 위에서 먹지 않게(A6-FR-090), 접근성 사용자용 이름·동작
@@ -234,6 +246,7 @@ internal class AgentOverlay(private val svc: AccessibilityService, private val o
         try { hb.systemGestureExclusionRects = emptyList() } catch (_: Exception) {}
         applyHiddenChildren()
         box.measure(View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+        willMove()
         params.x = DockRules.restoredLeft(dockSide, box.measuredWidth, sw, dp)
         try { wm.updateViewLayout(box, params) } catch (_: Exception) {}
         dockStore?.save(DockState(dockSide, dockYFrac, hidden = false))
@@ -251,6 +264,7 @@ internal class AgentOverlay(private val svc: AccessibilityService, private val o
         val box = root ?: return; val params = lp ?: return
         val dp = svc.resources.displayMetrics.density
         val (sw, sh) = screenSize()
+        willMove()
         params.x = DockRules.restoredLeft(dockSide, box.width, sw, dp)
         params.y = DockRules.topFor(dockYFrac, sh, box.height)
         try { wm.updateViewLayout(box, params) } catch (_: Exception) {}
@@ -465,7 +479,7 @@ internal class AgentOverlay(private val svc: AccessibilityService, private val o
             paused = false; waiting = false; blocked = false; done = false; stopped = false; mood = Mood.WORKING; dotsOn = false; lastFaceRes = R.drawable.safety_face_eyes_wait
             docked = false; needsAttention = false; dockSide = saved.side; dockYFrac = saved.yFrac
             if (saved.hidden) dockTo(saved.side, saved.yFrac, startBlink = true) // 숨긴 채 작업이 시작되면 손잡이가 바로 나타나 두 번 깜빡인다(A6-FR-083)
-            else if (saved.side == DockSide.RIGHT) box.post { val (w, _) = screenSize(); params.x = DockRules.restoredLeft(DockSide.RIGHT, box.width, w, dp); try { wm.updateViewLayout(box, params) } catch (_: Exception) {} }
+            else if (saved.side == DockSide.RIGHT) box.post { val (w, _) = screenSize(); willMove(); params.x = DockRules.restoredLeft(DockSide.RIGHT, box.width, w, dp); try { wm.updateViewLayout(box, params) } catch (_: Exception) {} }
         } catch (e: Exception) {
             root = null // 창을 못 띄우면 조작 자체는 계속하지 않는다 — 호출자가 isShown으로 확인
         }
@@ -621,7 +635,7 @@ internal class AgentOverlay(private val svc: AccessibilityService, private val o
         try { wm.removeView(r) } catch (_: Exception) {}
         dotAnimators.forEach { it.cancel() }; dotAnimators = emptyList()
         docked = false; handleBox = null; handleBar = null; needsAttention = false
-        home.forget(); touching = false
+        home.forget(); touching = false; spot = WindowSpot()
         root = null; label = null; stopBtn = null; pauseBtn = null; lp = null; eyes = null; dotsBox = null; bubbleBox = null; dotsOn = false; lastFaceRes = 0
     }
 

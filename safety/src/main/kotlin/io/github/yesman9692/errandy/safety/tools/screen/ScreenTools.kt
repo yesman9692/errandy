@@ -292,7 +292,7 @@ class ReadScreenTool : ScreenTool("phone_read_screen", operating = false) {
             if (scene.claudeOnly) return claudeAppForeground { c.openableLast(it) }
             throw ToolException(ErrorCode.NO_TARGET, "There is no app screen to read (the Claude app screen is not read). Open an app with ${ToolHints.OPEN_APP}")
         }
-        val allow = if (scene.targets.any { WidgetRules.scanWindow(it.pkg) }) launcherAllow(c) else null
+        val allow = if (scene.targets.any { WidgetRules.scanWindow(it.pkg) }) launcherAllow(c, scene.recentsScreen) else null
         // 0.2.7 M-6(일부): 화면 글에도 K7 인증번호 가리기(알림과 같은 규칙)를 적용한다. K7이 꺼져 있으면 가리지 않는다.
         val k7 = io.github.yesman9692.errandy.safety.policy.PolicyRuntime.engineOrNull?.knobs?.let { io.github.yesman9692.errandy.safety.notify.NotifyWiring.settingsFor(it) }
         val redact: ((String) -> String)? =
@@ -317,17 +317,23 @@ class ReadScreenTool : ScreenTool("phone_read_screen", operating = false) {
     }
 }
 
+/** 실행할 수 있는 설치 앱의 (패키지, 이름). */
+private fun launchableApps(c: ToolCtx): List<Pair<String, String>> {
+    val pm = c.svc.packageManager
+    return pm.queryIntentActivities(android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_LAUNCHER), 0)
+        .map { it.activityInfo.packageName to it.loadLabel(pm).toString() }
+}
+
 /**
- * 런처·엣지 창 읽기 허용 목록(0.2.7 M-18 b)의 앱 이름: 실행할 수 있는 설치 앱 중 차단 앱이 아닌 것. 차단 앱과 이름이 같은 앱의 이름도 뺀다(차단 앱 이름이 노출되지 않게).
+ * 런처·엣지 창 읽기 허용 목록(0.2.7 M-18 b)의 앱 이름: 실행할 수 있는 설치 앱 전부(막힌 앱도 이름은 보인다). [recents]면 앱 이름만 내보낸다.
  * 앱 목록을 못 읽으면 빈 허용 목록(앱 아이콘 줄을 하나도 안 읽는다).
  */
-private fun launcherAllow(c: ToolCtx): LauncherAllow = try {
-    val pm = c.svc.packageManager
-    val infos = pm.queryIntentActivities(android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_LAUNCHER), 0)
-    val (blocked, open) = infos.map { it.activityInfo.packageName to it.loadLabel(pm).toString() }.partition { c.policy.isBlockedPackage(it.first) }
-    val blockedLabels = blocked.map { LauncherAllow.normLabel(it.second) }.toSet()
-    LauncherAllow(open.map { it.second }.filter { LauncherAllow.normLabel(it) !in blockedLabels })
-} catch (e: Exception) { LauncherAllow.EMPTY }
+private fun launcherAllow(c: ToolCtx, recents: Boolean): LauncherAllow =
+    try { LauncherAllow(launchableApps(c).map { it.second }, namesOnly = recents) } catch (e: Exception) { LauncherAllow.EMPTY }
+
+/** 최근 앱 화면에서 누를 수 있는 카드의 이름: [openableApp]과 같은 앱들. 못 읽으면 비어 있다(아무 카드도 안 눌린다). */
+internal fun openAppNames(c: ToolCtx): Set<String> =
+    try { launchableApps(c).filter { openableApp(it.first, { p -> p }, c.policy) != null }.map { LauncherAllow.normLabel(it.second) }.toSet() } catch (e: Exception) { emptySet() }
 
 /** 0.2.21 M-5: 설정 계열 대상 창에 읽기에서 가리는 줄이 하나라도 있나(있으면 사진은 hidden_screen). */
 internal fun maskedLinesShown(c: ToolCtx, scene: Scene): Boolean {
@@ -1102,12 +1108,13 @@ private suspend fun ToolCtx.guardedStroke(
     val density = svc.resources.displayMetrics.density
     val longSwipe = !GestureShape.isTapLike(x1, y1, x2, y2, density) && (x1 != x2 || y1 != y2)
     val points = GestureShape.samples(x1, y1, x2, y2, longPath = longSwipe)
+    val turnsCards = scene.recentsScreen && RecentsCards.turns(longSwipe, x1, y1, x2, y2)
     // 떠 있는 창 위는 누를 수 없다(FR-020). 0.2.15: 경로의 표본 점(시작·끝 포함)가 아니라 경로(선분) 전체가 실제로 그 창 사각형과 겹칠 때만 거부한다 - 창 근처만 지나는 경로는 거부하지 않는다.
     if (WorkSession.overlayCrosses(x1, y1, x2, y2)) throw deniedBy(DenyCauses.OVERLAY_IN_PATH)
     val win = scene.wins.firstOrNull { it.bounds.contains(x1, y1) }
     // 점마다 맨 위 창이 같은 대상 앱 창이어야 한다(Claude 앱·우리 앱·시스템 UI·다른 창이 끼면 조작하지 않는다)
     if (win == null || scene.targets.none { it.id == win.id } || points.any { (px, py) -> scene.wins.firstOrNull { it.bounds.contains(px, py) }?.id != win.id }) {
-        authorize(Auth(ScreenAction.GESTURE_TAP, tool, scene, scene.primaryPackage, texts.get(R.string.safety_sum_coord_gesture)))
+        authorize(Auth(ScreenAction.GESTURE_TAP, tool, scene, scene.primaryPackage, texts.get(R.string.safety_sum_coord_gesture)).also { it.turnsCards = turnsCards })
         throw deniedBy(DenyCauses.OTHER_WINDOW_IN_PATH)
     }
     if (expectWinId != null && win.id != expectWinId) throw ToolException(ErrorCode.STALE, "The screen changed. Read it again")
@@ -1124,7 +1131,8 @@ private suspend fun ToolCtx.guardedStroke(
     }
     // 48dp 미만 좌표 밀기(touch slop 포함)는 누름이다: phone_tap만 누른다
     if (isSwipe && !longSwipe) throw ToolException(ErrorCode.BAD_ARGS, "Nothing was swiped: a stroke this short is a press. To press, use phone_tap")
-    val matched = checkSpot(spot, isSwipe, win.pkg, before, x1, y1, x2, y2, ErrorCode.BAD_ARGS)
+    val look = spot.takeIf { !turnsCards } // 카드 넘기기는 한 카드 안에서 끝나도 누르기가 아니다
+    val matched = checkSpot(look, isSwipe, win.pkg, before, x1, y1, x2, y2, ErrorCode.BAD_ARGS)
     val label = matched ?: before.view.label // 27절 B: 작은 창에는 맞은 요소의 이름
     val action = if (before.swipe) ScreenAction.GESTURE_SWIPE else ScreenAction.GESTURE_TAP
     val sum = summaryFor(texts, scene, win.pkg, describe(before.swipe, label))
@@ -1132,6 +1140,8 @@ private suspend fun ToolCtx.guardedStroke(
     val auth = Auth(action, tool, scene, win.pkg, sum, label = label, does = doesArgs?.does, amount = doesArgs?.amount, value = doesArgs?.value, to = doesArgs?.to).also {
         it.names = before.groups.flatten().filter { s -> s.isNotBlank() }.distinct()
         it.buttonBox = boxOf(before.node)
+        it.turnsCards = turnsCards
+        if (scene.recentsScreen) it.cardNames = before.node?.let { n -> NodeReader.nameGroups(n).flatten() + NodeReader.labelOf(n) }.orEmpty() // 바깥 칸의 이름은 빼고 눌리는 요소만
         it.textScene = { WindowText.read(scene().targets, win.pkg, win.id) }
         // 돈 창에서 [지문으로 …]을 누른 순간 그 자리의 요소가 그대로인가
         it.pressStillSame = {
@@ -1158,7 +1168,7 @@ private suspend fun ToolCtx.guardedStroke(
         OwnGuard.requirePath(nowWin, points)
     }
     GestureTarget.requireSame(before.view, after.view)
-    checkSpot(spot, isSwipe, nowWin.pkg, after, x1, y1, x2, y2, ErrorCode.TARGET_CHANGED) // 승인 창을 거친 뒤에도 누르기 직전에 다시
+    checkSpot(look, isSwipe, nowWin.pkg, after, x1, y1, x2, y2, ErrorCode.TARGET_CHANGED) // 승인 창을 거친 뒤에도 누르기 직전에 다시
     if (after.swipe != before.swipe) throw ToolException(ErrorCode.TARGET_CHANGED, "The element at that spot changed during approval")
     dispatched = true
     policy.notePressing()
@@ -1221,7 +1231,7 @@ class GlobalTool : ScreenTool("phone_global", operating = true) {
         }
         if (!c.svc.global(id)) throw ToolException(ErrorCode.ACTION_FAILED)
         if (which == "notifications") io.github.yesman9692.errandy.safety.tools.ShadeWait.noteOpenedByClaude(android.os.SystemClock.elapsedRealtime()) // Claude가 연 알림창은 기다리지도 닫지도 않는다(10번)
-        // 0.2.7 H-4: 최근 앱을 열면 홈·다른 앱으로 바뀔 때까지 최근 앱 화면(보호 화면)으로 추적한다. 홈 동작은 추적을 푼다.
+        // 0.2.7 H-4: 최근 앱을 열면 홈·다른 앱으로 바뀔 때까지 최근 앱 화면으로 추적한다. 홈 동작은 추적을 푼다.
         if (which == "recents") Recents.state.onRecentsRequested()
         if (which == "home") { Recents.state.clear(); c.skipPostCheck = true }
         c.sleepSettle()
@@ -1355,7 +1365,7 @@ class WaitTool : ScreenTool("phone_wait", operating = false) {
             // 매 확인마다 가볍게: 차단 앱·보호 화면·모르는 앱이 보이면 즉시 중단
             if (sc.unknownApp || sc.protectedHit || sc.visiblePackages.any { c.policy.isBlockedPackage(it) } || noticeHides(sc, c.notices)) return hidden(c, SceneCause.of(sc, c.policy::isBlockedPackage, c.notices))
             if (sc.targets.isNotEmpty()) {
-                val allow = if (sc.targets.any { WidgetRules.scanWindow(it.pkg) }) launcherAllow(c) else null
+                val allow = if (sc.targets.any { WidgetRules.scanWindow(it.pkg) }) launcherAllow(c, sc.recentsScreen) else null
                 val (handles, _) = NodeReader.build(sc.targets, { sc.appLabel(it) }, allow, redact, BlockedLabels.collect(c.svc, c.policy))
                 val hit = handles.firstOrNull { !it.model.password && it.model.text.contains(q, ignoreCase = true) }
                 val after = c.scene()

@@ -222,7 +222,8 @@ object WorkSession {
     /** 막힌 앱을 허용할지 여쭤보는 창이 떴다(null)·닫혔다(결과). 앱 이름은 적지 않는다. */
     fun hereAsk(result: io.github.yesman9692.errandy.safety.policy.PolicyEngine.HereResult?) {
         val s = svc ?: return
-        if (result == null) { shadeWaitBegin(s.appString(R.string.safety_overlay_here_wait)); return }
+        if (result == null) { main.post { afterAsk.opened() }; shadeWaitBegin(s.appString(R.string.safety_overlay_here_wait)); return }
+        main.post { afterAsk.closed(); returnAfterAsk() }
         shadeWaitEnd()
         when (result) {
             io.github.yesman9692.errandy.safety.policy.PolicyEngine.HereResult.REFUSED, io.github.yesman9692.errandy.safety.policy.PolicyEngine.HereResult.NO_ANSWER -> note(s.appString(R.string.safety_overlay_here_no))
@@ -377,7 +378,7 @@ object WorkSession {
     /** 창이 붙었거나 크기가 바뀌었거나([box]) 사라졌다(null). [soft]는 되도록 피하는 것(돈 창의 테두리 친 값). */
     fun avoid(key: Any, box: io.github.yesman9692.errandy.safety.tools.screen.Box?, soft: List<io.github.yesman9692.errandy.safety.tools.screen.Box> = emptyList()) {
         main.post {
-            if (box == null) { cards.remove(key); softCards.remove(key); return@post }
+            if (box == null) { cards.remove(key); softCards.remove(key); returnAfterAsk(); return@post }
             cards[key] = box; softCards[key] = soft
             stepAside()
         }
@@ -395,7 +396,14 @@ object WorkSession {
     }
 
     fun fingerprint(on: Boolean) {
-        main.post { askingFingerprint = on; if (on) stepAside() }
+        main.post { askingFingerprint = on; if (on) stepAside() else returnAfterAsk() }
+    }
+
+    private val afterAsk = ReturnAfterAsk()
+    /** 여쭤보는 창이 닫혔고 피할 창이 남지 않았으면 원래 자리로. 손가락이 닿아 있으면 조금 뒤에 다시. 메인 스레드. */
+    private fun returnAfterAsk() {
+        if (!afterAsk.now(cards.size, askingFingerprint)) return
+        if (overlay?.goHome() != false) afterAsk.done() else main.postDelayed({ returnAfterAsk() }, 1_100L)
     }
 
     /** 돈 창처럼 나중에 뜬 Errandy 오버레이 위로 작은 창을 올린다. */

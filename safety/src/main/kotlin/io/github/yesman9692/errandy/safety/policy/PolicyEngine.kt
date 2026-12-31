@@ -799,8 +799,7 @@ class PolicyEngine(
                 else if (escape) markEscape("hidden")
                 else deniedPreflight(DenyCauses.BLOCKED_APP)
             ScreenVerdict.Protected ->
-                // 0.2.7 H-4: 최근 앱 화면에서는 홈과 뒤로만 된다(뒤로는 최근 앱 화면을 닫는 동작)
-                if (escape || (n == ToolNames.GLOBAL && ToolNames.isBackAction(args) && (a.detail ?: "").lowercase().contains("recents"))) markEscape("protected")
+                if (escape) markEscape("protected")
                 else deniedPreflight(DenyCauses.PROTECTED_SCREEN)
             // 화면 상태를 못 읽는 경우 중 "앱 창인데 어느 앱인지 모름"만 허용한다. 접근성 꺼짐·창 목록 실패 같은 나머지는 계속 막는다.
             ScreenVerdict.Unavailable ->

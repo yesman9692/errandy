@@ -287,7 +287,7 @@ class Fix028Test {
         assertFalse(RecentsState.isRecentsClass(null))
         assertTrue(SystemProtection.isRecentsScreen(launcher, "com.android.quickstep.RecentsActivity"))
         assertFalse(SystemProtection.isRecentsScreen(launcher, "com.sec.android.app.launcher.activities.LauncherActivity"))
-        assertTrue(io.github.yesman9692.errandy.safety.policy.ProtectedScreens.isProtected(io.github.yesman9692.errandy.safety.policy.WindowInfo(launcher, "com.android.quickstep.RecentsActivity")))
+        assertFalse("최근 앱은 보호 화면이 아니다", io.github.yesman9692.errandy.safety.policy.ProtectedScreens.isProtected(io.github.yesman9692.errandy.safety.policy.WindowInfo(launcher, "com.android.quickstep.RecentsActivity")))
         assertFalse(io.github.yesman9692.errandy.safety.policy.ProtectedScreens.isProtected(io.github.yesman9692.errandy.safety.policy.WindowInfo(launcher, "com.sec.android.app.launcher.activities.LauncherActivity")))
     }
 

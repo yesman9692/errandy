@@ -72,14 +72,29 @@ class Fix027Test {
         assertEquals("Chrome", allow.allowedText(launcher, "Chrome / 계좌 잔액 1,234,567원", null, false))
     }
 
-    @Test fun launcherDropsWidgetTextAndBlockedAppNames() {
+    @Test fun launcherDropsWidgetTextAndUnknownNames() {
         assertNull("위젯 글", allow.allowedText(launcher, "계좌 잔액 1,234,567원", null, false))
         assertNull("거래 내역", allow.allowedText(launcher, "스타벅스 -4,500원", "com.sec.android.app.launcher:id/label", false))
         assertNull("글자 없는 노드", allow.allowedText(launcher, "", null, false))
-        // 차단 앱 이름은 허용 이름에 넣지 않는다(LauncherAllow에 안 준 이름 = 읽기에서 사라진다)
-        assertNull("차단 앱 아이콘 줄", allow.allowedText(launcher, "KB스타뱅킹", null, false))
-        assertNull("알림 꼬리만 붙은 차단 앱", allow.allowedText(launcher, "KB스타뱅킹, 새 알림 1개", null, false))
+        assertNull("앱 목록에 없는 이름", allow.allowedText(launcher, "KB스타뱅킹", null, false))
         assertNull("앱 이름을 닮은 위젯 글(첫 조각이 아님)", allow.allowedText(launcher, "내 Chrome 잔액", null, false))
+    }
+
+    /** F3: 막힌 앱도 이름은 나오고, 꼬리와 위젯 글은 나오지 않는다. */
+    @Test fun blockedAppNamesAreReadButNothingElseOfTheirs() {
+        val all = LauncherAllow(listOf("Chrome", "KB스타뱅킹"))
+        assertEquals("KB스타뱅킹", all.allowedText(launcher, "KB스타뱅킹", null, false))
+        assertEquals("KB스타뱅킹", all.allowedText(launcher, "KB스타뱅킹, 새 알림 1개", null, false))
+        assertEquals("KB스타뱅킹", all.allowedText(launcher, "KB스타뱅킹 / 잔액 1,234,567원", null, false))
+        assertNull(all.allowedText(launcher, "잔액 1,234,567원", null, false))
+        assertTrue("위젯 하위 트리는 통째로 뺀다", WidgetRules.skipSubtree(launcher, "android.widget.TextView", bank))
+    }
+
+    /** 막힌 앱 이름을 목록에서 빼지 않는다(실제 목록을 만드는 자리). */
+    @Test fun launcherAllowIsBuiltFromEveryLaunchableApp() {
+        val src = java.io.File("src/main/kotlin/io/github/yesman9692/errandy/safety/tools/screen/ScreenTools.kt").readText()
+        val body = src.substring(src.indexOf("private fun launcherAllow("), src.indexOf("internal fun openAppNames("))
+        assertTrue(body.contains("launchableApps(c).map { it.second }")); assertFalse(body.contains("filter"))
     }
 
     @Test fun launcherEmptyAllowListReadsNoAppLines() {

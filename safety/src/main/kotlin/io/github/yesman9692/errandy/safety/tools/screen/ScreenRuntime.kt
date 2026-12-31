@@ -214,7 +214,7 @@ class Scene(val svc: AgentAccessibilityService, val wins: List<Win>, private val
     /** 조작·읽기 대상 창: Claude 앱과 우리 앱을 뺀 앱 창. Claude 앱이 보이는 동안에는 런처·엣지 서비스 창도 대상이 아니다(0.2.3, 홈 화면 조각을 "지금 화면"으로 돌려주던 버그). */
     val targets: List<Win> = appWins.filter {
         (it.pkg != SystemProtection.OWN_PACKAGE || isOwnAllowed(it)) && !ClaudeApp.isClaude(it.pkg) &&
-            !(claudeVisible && it.pkg?.trim()?.lowercase() in EdgeOverlay.HOST_PACKAGES)
+            !(claudeVisible && EdgeOverlay.isHost(it.pkg))
     }
 
     /** Claude 앱 창이 화면에 보이나 */
@@ -255,9 +255,9 @@ class Scene(val svc: AgentAccessibilityService, val wins: List<Win>, private val
     }
 
     /** 시스템 보호 화면(5.4 1b)이 보이는가 */
-    /** 최근 앱 화면인가: phone_global("recents") 뒤 추적 상태(0.2.7 H-4) 또는 클래스 판정. 이 화면에서는 홈과 뒤로만 된다. */
+    /** 최근 앱 화면인가: 추적 표시(0.2.7 H-4)·클래스·모양 중 하나. 이름만 읽히고, 사진은 막고, 허용한 앱의 카드만 눌린다([RecentsCards]). */
     override val recentsScreen: Boolean by lazy {
-        recentsTracked || shapeRecents || appWins.any { SystemProtection.isRecentsScreen(it.pkg, AgentAccessibilityService.lastClassOf(it.pkg)) }
+        recentsTracked || shapeRecents || appWins.any { SystemProtection.showsRecents(it.pkg, AgentAccessibilityService.lastClassOf(it.pkg)) }
     }
 
     /** 최근 앱 추적 표시. 이 장면의 창 목록으로 앱이 앞에 있는 것이 확인되면 푼다([Recents.showing]). */
@@ -281,19 +281,16 @@ class Scene(val svc: AgentAccessibilityService, val wins: List<Win>, private val
     override val protectedHit: Boolean by lazy { systemUiCovering || protectedHitExceptSystemUi }
 
 
-    /** 시스템 UI 덮음 갈래를 뺀 보호 화면 판정: 최근 앱 추적·런처 모양·자기 앱 표식·보호 패키지·설정 머리글·개발자 옵션 지문. 알림창 기다림이 "알림창 때문에만 막혔나"를 가르는 데 쓴다. */
+    /** 시스템 UI 덮음 갈래를 뺀 보호 화면 판정: 자기 앱 표식·보호 패키지·설정 머리글·개발자 옵션 지문. 알림창 기다림이 "알림창 때문에만 막혔나"를 가르는 데 쓴다. */
     override val protectedHitExceptSystemUi: Boolean get() = protectedBranch != null
 
     /** 보호 화면 판정이 걸린 갈래 이름(폰 로컬 기록 전용 - PC로 가는 응답에는 없다, alpha.5 FR-015). 걸리지 않았으면 null. 첫 번째로 걸린 갈래 하나. */
     override val protectedBranch: String? by lazy {
-        if (recentsTracked) return@lazy "recents_track"
-        if (shapeRecents) return@lazy "launcher_shape"
         if (ownFlag) return@lazy "own_flag"
         val extra = setOf(svc.getString(io.github.yesman9692.errandy.safety.R.string.a_a11y_label).lowercase())
         appWins.firstNotNullOfOrNull { w ->
             when {
                 SystemProtection.isProtectedPackage(w.pkg) && !isOwnAllowed(w) -> "protected_package"
-                SystemProtection.isRecentsScreen(w.pkg, AgentAccessibilityService.lastClassOf(w.pkg)) -> "recents_class"
                 w.pkg == SystemProtection.SETTINGS_PACKAGE &&
                     SystemProtection.isProtectedSettings(svc.settingsHeaders(w), AgentAccessibilityService.lastClassOf(w.pkg), extra) -> "settings_header"
                 // M-16 ①: 설정 앱 창의 노드 글자에 개발자 옵션 전용 낱말이 있으면(제목·클래스 목록에 없는 하위 화면 포함) 보호 화면
@@ -392,6 +389,10 @@ class Auth(
     var composeRead: (() -> SendText)? = null
     /** 돈 창에서 [지문으로 …]을 누른 순간, 누를 요소가 아직 같은 요소인가. 모르면 null(같다고 본다). */
     var pressStillSame: (() -> Boolean)? = null
+    /** 최근 앱 화면에서 눌리는 요소의 이름들. 없으면 [names]와 [label]을 본다. */
+    var cardNames: List<String>? = null
+    /** 최근 앱 화면에서 카드를 넘기는 밀기다(누르기가 아니다). */
+    var turnsCards: Boolean = false
     /** Claude가 연 알림창만 닫는 `back`이다(아래 앱은 뒤로 가지 않는다). 알림창 때문에 막힌 화면에서도 된다. */
     var closesShade: Boolean = false
 
@@ -546,7 +547,7 @@ interface SceneFacts {
     val widgetHostPresent: Boolean get() = false
     /** 런처·엣지 창이 가려지지 않고 보이나(0.2.7 M-18 a). 위젯 호스트 감지와 무관하다. */
     val launcherVisible: Boolean get() = false
-    /** 최근 앱 화면인가(0.2.7 H-4). 이 화면은 보호 화면이지만 뒤로(최근 앱 닫기)는 허용한다. */
+    /** 최근 앱 화면인가(0.2.7 H-4). 사진과 허용한 앱의 카드가 아닌 누르기를 막는다. */
     val recentsScreen: Boolean get() = false
     /**
      * 되튕김(감시·사후 검사) 대상 패키지: 차단 앱의 "앱 창(TYPE_APPLICATION, 액티비티)"만 센다(0.2.10). 오버레이·시스템 유형의 작은 창(예: 홈에 늘 떠 있는 삼성월렛 쓸어올리기 힌트)은 되튕김 대상이 아니다.
@@ -615,8 +616,13 @@ internal const val RETRY_SOON = "retry_soon"
  * @return true면 "가려진 화면"이라 호출자가 hidden_screen만 돌려줘야 한다(읽기류만). 조작류는 예외로 거부.
  */
 suspend fun ToolCtx.authorize(a: Auth): Boolean {
+    // 최근 앱 화면: 이름이 허용한 앱과 같은 카드만 누른다
+    if (a.scene.recentsScreen && RecentsCards.refuses(a.action, a.turnsCards, a.cardNames ?: (a.names + listOfNotNull(a.label)), { openAppNames(this) }, { BlockedLabels.collect(svc, policy) })) {
+        try { policy.check(ActionRequest(a.tool, a.pkg, Risk.BLOCKED, "최근 앱 화면의 막힌 자리")) } catch (_: Exception) {} // i18n:log
+        throw deniedBy(DenyCauses.POLICY)
+    }
     // 0.2.7 C-2 ②: 런처·공유 시트·최근 앱에서 차단 앱 이름을 누르면 미리 거부(일반 거부, 차단 앱 존재를 드러내지 않는다)
-    if ((a.action == ScreenAction.TAP || a.action == ScreenAction.LONG_PRESS || a.action == ScreenAction.GESTURE_TAP || a.action == ScreenAction.GESTURE_SWIPE) &&
+    if (!a.turnsCards && (a.action == ScreenAction.TAP || a.action == ScreenAction.LONG_PRESS || a.action == ScreenAction.GESTURE_TAP || a.action == ScreenAction.GESTURE_SWIPE) &&
         LaunchSurfaces.rejectsClick(a.pkg, a.label, BlockedLabels.collect(svc, policy))
     ) {
         try { policy.check(ActionRequest(a.tool, a.pkg, Risk.BLOCKED, "차단 앱 열기 시도")) } catch (_: Exception) {} // i18n:log
@@ -727,8 +733,7 @@ suspend fun authorizeWithHook(
     val closingShade = a.closesShade && !unknown && !visibleBlocked && !a.scene.protectedHitExceptSystemUi
     // 0.2.5: 가려진·보호·모르는 화면에서도 홈과 앱 열기는 된다. 둘 다 그 화면을 읽지도 조작하지도 않고 빠져나가거나 다른 앱을 띄울 뿐이다.
     // 열려는 앱이 차단·보호 앱이면 아래 정책 관문(check)과 도구의 앱 찾기가 그대로 막는다.
-    // 0.2.7 H-4: 최근 앱 화면에서는 뒤로도 나가는 동작이다(최근 앱 화면을 닫는다)
-    val leaving = isHome || a.action == ScreenAction.OPEN_APP || closingShade || (a.action == ScreenAction.GLOBAL && a.globalName == "back" && a.scene.recentsScreen)
+    val leaving = isHome || a.action == ScreenAction.OPEN_APP || closingShade
     // 10번: 알림창(알림 노출 또는 시스템 UI 덮음) 때문에만 막혔고 아직 동작을 보내지 않았다면 거부하지 않고 기다린다. 기록(차단 화면)·K19·막힘 표시보다 먼저 던진다.
     if (!leaving && shade != null && (noticeBlocks || a.scene.systemUiCovering) &&
         io.github.yesman9692.errandy.safety.tools.ShadeRules.shadeOnly(unknown, visibleBlocked, noticeBlocks, a.scene.systemUiCovering, a.scene.protectedHitExceptSystemUi) &&
@@ -746,6 +751,8 @@ suspend fun authorizeWithHook(
         ClickAudit.recordProtectedBranch(a.scene.protectedBranch ?: if (a.scene.systemUiCovering) "system_ui_covering" else "unknown")
         throw deniedBy(SceneCause.protectedCause(a.scene))
     }
+    // 최근 앱 화면에는 다른 앱의 미리보기가 찍힌다. 글로는 읽힌다(이름만)
+    if ((a.action == ScreenAction.SCREENSHOT || a.action == ScreenAction.CAPTURE) && a.scene.recentsScreen) { onHidden?.invoke(DenyCauses.RECENTS_PHOTO); return true }
     // 스크린샷은 직전 10초 안에 차단 앱 알림이 올라왔으면 가려진 화면으로 본다(배너가 이미 사라졌어도 사진엔 남을 수 있다, M-11). 차단 목록·알림에 따라 달라지므로 이유는 policy 하나
     if ((a.action == ScreenAction.SCREENSHOT || a.action == ScreenAction.CAPTURE) && (notices.blockedRecently(SCREENSHOT_NOTICE_WINDOW_MS) || !notices.listenerConnected())) { onHidden?.invoke(DenyCauses.POLICY); return true }
 

@@ -29,14 +29,14 @@ object WidgetRules {
     /** 위젯이 들어올 수 있는 창: 런처·엣지 서비스·시스템 UI(잠금 화면 위젯 등). 일반 앱 창은 해당하지 않는다. */
     fun guardedWindow(pkg: String?): Boolean {
         val p = norm(pkg)
-        return p.isNotEmpty() && (p in EdgeOverlay.HOST_PACKAGES || p == SystemProtection.SYSTEM_UI_PACKAGE)
+        return p.isNotEmpty() && (EdgeOverlay.isHost(p) || p == SystemProtection.SYSTEM_UI_PACKAGE)
     }
 
     /**
      * 위젯을 훑어 화면 가림·스크린샷 판정에 쓰는 창: 런처·엣지 서비스만. 시스템 UI 창(상태줄·알림창)은 노드 패키지가 알림을 보낸 앱으로 보일 수 있어
      * 여기서 가리면 정상 화면이 늘 가려질 수 있고, 알림창은 NoticeExposure가 따로 본다. 잠금 화면 위젯은 잠금 판정(locked)이 먼저 막는다.
      */
-    fun scanWindow(pkg: String?): Boolean = norm(pkg).let { it.isNotEmpty() && it in EdgeOverlay.HOST_PACKAGES }
+    fun scanWindow(pkg: String?): Boolean = EdgeOverlay.isHost(pkg)
 
     /** 보호 창 안에서 창 패키지와 다른 패키지의 노드인가. */
     fun isForeign(windowPkg: String?, nodePkg: String?): Boolean =
@@ -88,11 +88,12 @@ object WidgetRules {
  * 런처·엣지 창 읽기 허용 목록 (0.2.7 M-18 b). 위젯 내용은 호스트 클래스·패키지로 알아보기 어려워(FrameLayout, 런처 패키지로 보일 수 있다) 거르는 방식이 새기 쉽다.
  * 그래서 런처·엣지 창에서는 아래만 읽는다. 그 밖의 글자·요소는 모두 버린다.
  *  1) 앱 아이콘 줄: 글자(또는 첫 조각)가 설치된 앱의 이름과 같다. 읽기에는 이름만 내보내(알림 개수 같은 꼬리는 버린다) 위젯 글이 섞이지 않는다.
- *     [labels]에는 차단 앱 이름을 넣지 않는다 -> 차단 앱 아이콘 줄은 아예 안 보이고 차단 앱 이름이 노출되지 않는다.
+ *     [labels]에는 막힌 앱의 이름도 넣는다: 이름은 보이고 내용과 조작만 막는다.
  *  2) 폴더 이름·검색창·페이지 표시: 뷰 아이디가 창 패키지 자신의 것이고 낱말(folder/search/finder/pageindicator)을 담은 노드, 검색창은 입력 칸도 해당. 페이지 표시는 글자 모양으로도 알아본다.
  *     위젯 화면은 위젯 제공 앱의 리소스 아이디를 달고 오므로 아이디가 창 패키지의 것인지 함께 본다. [실기 확인: One UI 홈의 실제 뷰 아이디]
+ * [namesOnly]면(최근 앱 화면) 1)만 내보낸다.
  */
-class LauncherAllow(labels: Collection<String>) {
+class LauncherAllow(labels: Collection<String>, private val namesOnly: Boolean = false) {
     private val labels: Set<String> = labels.map(::normLabel).filter { it.isNotEmpty() }.toSet()
 
     /** 읽기에 내보낼 글자. 허용하지 않는 노드면 null. [text]는 읽기가 만든 줄 글자(자기 글자, 없으면 안쪽 글자). */
@@ -105,8 +106,9 @@ class LauncherAllow(labels: Collection<String>) {
             if (normLabel(t) in labels) return t
             val first = t.split(" / ", ",", "\n").first().trim()
             if (first.isNotEmpty() && normLabel(first) in labels) return first
-            if (PAGE_TEXT.containsMatchIn(t)) return ScreenTextFormatter.clip(t, 30)
+            if (!namesOnly && PAGE_TEXT.containsMatchIn(t)) return ScreenTextFormatter.clip(t, 30)
         }
+        if (namesOnly) return null
         // 0.2.8: 폴더·검색·페이지 표시 분기는 안쪽 글자를 모으지 않고 노드 자기 글자(text·contentDescription)만 내보낸다
         if (ownId && STRUCT_WORDS.any { id!!.contains(it) }) return ownText.trim().takeIf { it.isNotEmpty() }?.let { ScreenTextFormatter.clip(it, 40) }
         if (editable && ownId && id!!.contains("search")) return ScreenTextFormatter.clip(ownText.trim(), 40)

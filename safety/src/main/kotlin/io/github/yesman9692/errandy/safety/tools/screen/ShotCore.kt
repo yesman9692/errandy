@@ -46,10 +46,10 @@ internal suspend fun shootMasked(c: ToolCtx, toolName: String, action: ScreenAct
         // 찍는 사이 차단 앱이 나타났을 수 있다: 다시 확인해서 그렇다면 사진을 버린다
         val after = c.scene()
         if (after.unknownApp || after.visiblePackages.any { c.policy.isBlockedPackage(it) } || after.protectedHit ||
-            after.unknownOverlay || c.widgetShotHidden(after) || maskedLinesShown(c, after) || noticeHides(after, c.notices) || c.notices.blockedRecently(SCREENSHOT_NOTICE_WINDOW_MS)
+            after.recentsScreen || after.unknownOverlay || c.widgetShotHidden(after) || maskedLinesShown(c, after) || noticeHides(after, c.notices) || c.notices.blockedRecently(SCREENSHOT_NOTICE_WINDOW_MS)
         ) {
             io.github.yesman9692.errandy.safety.StepDiag.mark("shot_hidden_after unknownApp=${after.unknownApp} overlay=${after.unknownOverlay}")
-            val cause = SceneCause.of(after, c.policy::isBlockedPackage, c.notices)
+            val cause = SceneCause.of(after, c.policy::isBlockedPackage, c.notices).let { if (it == DenyCauses.POLICY && after.recentsScreen) DenyCauses.RECENTS_PHOTO else it }
             // 모르는 창만 걸렸으면 찍기 전 확인과 같은 까닭(unknown_window)을 알린다. 가리는 것은 그대로다
             val onlyOverlay = cause == DenyCauses.POLICY && after.unknownOverlay && !c.widgetShotHidden(after) && !maskedLinesShown(c, after) &&
                 !c.notices.blockedRecently(SCREENSHOT_NOTICE_WINDOW_MS)

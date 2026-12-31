@@ -81,9 +81,12 @@ class Fix023Test {
         assertFalse(s.has("block_window"))
 
         e.engine.probe = P(listOf(WindowInfo(launcher, "com.android.quickstep.RecentsActivity")))
+        assertFalse("최근 앱 화면은 읽힌다", e.engine.statusJson().has("block_reason"))
+
+        e.engine.probe = P(listOf(WindowInfo("com.android.settings", "com.android.settings.NotificationHistoryActivity")))
         s = e.engine.statusJson()
         assertEquals(BlockReasons.PROTECTED_SCREEN, s.getString("block_reason"))
-        assertTrue(s.getString("block_window").contains("Recents"))
+        assertTrue(s.getString("block_window").contains("NotificationHistory"))
 
         e.engine.probe = null
         assertEquals(BlockReasons.NO_PROBE, e.engine.statusJson().getString("block_reason"))

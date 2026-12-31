@@ -100,14 +100,14 @@ class ScreenGateTest {
         assertFalse(NoticeExposure.panelLike(emptyList(), w, h))
     }
 
-    @Test fun recentsAndNotificationHistoryAreProtected() {
+    @Test fun recentsIsRecognizedAndNotificationHistoryIsProtected() {
         assertTrue(SystemProtection.isRecentsScreen("com.sec.android.app.launcher", "com.android.quickstep.RecentsActivity"))
         assertFalse("홈 화면은 막지 않는다", SystemProtection.isRecentsScreen("com.sec.android.app.launcher", "com.sec.android.app.launcher.activities.LauncherActivity"))
         assertFalse(SystemProtection.isRecentsScreen("com.sec.android.app.launcher", null))
         assertTrue(SystemProtection.isProtectedSettings(emptyList(), "com.android.settings.notification.history.NotificationHistoryActivity"))
         assertTrue(SystemProtection.isProtectedSettings(listOf("알림 기록"), null))
         // 정책 엔진 쪽 판정(Dispatcher가 쓰는 것)도 같다
-        assertTrue(ProtectedScreens.isProtected(WindowInfo("com.sec.android.app.launcher", "com.android.quickstep.RecentsActivity")))
+        assertFalse("최근 앱은 읽히므로 보호 화면이 아니다", ProtectedScreens.isProtected(WindowInfo("com.sec.android.app.launcher", "com.android.quickstep.RecentsActivity")))
         assertFalse(ProtectedScreens.isProtected(WindowInfo("com.sec.android.app.launcher", "com.sec.android.app.launcher.activities.LauncherActivity")))
         assertTrue(ProtectedScreens.isProtected(WindowInfo("com.android.settings", "com.android.settings.NotificationHistoryActivity")))
         assertFalse(ProtectedScreens.isProtected(WindowInfo("com.android.settings", "com.android.settings.SettingsSearchActivity")))

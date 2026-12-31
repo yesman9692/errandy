@@ -128,7 +128,7 @@ object BlockReasons {
     const val UNKNOWN_WINDOW = "unknown_window"               // 앱 창인데 어느 앱인지 모름
     const val SCREEN_ERROR = "screen_error"                   // 화면 상태를 읽다 예외
     const val BLOCKED_APP = "blocked_app"                     // 차단(허용 안 된) 앱이 보임(hidden_screen=true)
-    const val PROTECTED_SCREEN = "protected_screen"           // 보호 화면(자기 앱·권한·설정 일부·최근 앱)
+    const val PROTECTED_SCREEN = "protected_screen"           // 보호 화면(자기 앱·권한·설정 일부)
     const val SYSTEM_UI_COVERING = "system_ui_covering"       // 알림창·생체인증 같은 시스템 UI가 화면 절반 이상을 덮음
     const val NOTICE_PANEL = "notice_panel"                   // 알림창·큰 알림 배너가 떠 있어 차단 앱 알림이 보일 수 있음
 
@@ -162,11 +162,13 @@ object DenyCauses {
     const val TURNED_OFF = "turned_off"
     const val TOOL_DISABLED = "tool_disabled"
     const val SCREENSHOT_OFF = "screenshot_off"
+    /** 최근 앱 화면의 사진(다른 앱의 미리보기가 찍힌다). 글로는 읽힌다. */
+    const val RECENTS_PHOTO = "recents_photo"
     const val POLICY = "policy"
 
     val ALL: Set<String> = linkedSetOf(
         NOTICE_PANEL, SYSTEM_UI_COVERING, PROTECTED_SCREEN, BLOCKED_APP, APP_REFUSED, APP_NO_ANSWER, UNKNOWN_WINDOW, SCREEN_UNAVAILABLE, OVERLAY_IN_PATH,
-        OTHER_WINDOW_IN_PATH, HUMAN_ONLY, TURNED_OFF, TOOL_DISABLED, SCREENSHOT_OFF, POLICY,
+        OTHER_WINDOW_IN_PATH, HUMAN_ONLY, TURNED_OFF, TOOL_DISABLED, SCREENSHOT_OFF, RECENTS_PHOTO, POLICY,
     )
     const val DETAIL_PREFIX = "reason="
 

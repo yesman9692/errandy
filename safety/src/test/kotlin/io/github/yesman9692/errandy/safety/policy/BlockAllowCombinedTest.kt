@@ -17,7 +17,6 @@ import io.github.yesman9692.errandy.safety.tools.ShadeWaiter
 import io.github.yesman9692.errandy.safety.tools.Tier
 import io.github.yesman9692.errandy.safety.tools.ToolResult
 import io.github.yesman9692.errandy.safety.tools.screen.LaunchWatch
-import io.github.yesman9692.errandy.safety.tools.screen.RecentsState
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -142,26 +141,23 @@ class BlockAllowCombinedTest {
         assertEquals("창이 닫힌 뒤에도 실행되지 않는다", 0, r.press.done)
     }
 
-    // ───────── 최근 앱 표시 + 여쭤보기 ─────────
-    @Test fun `while the recents mark is up a blocked app is left alone, and asked about once the mark is gone`() = run { r ->
-        r.tool("phone_read_screen")
-        val mark = WindowInfo("com.sec.android.app.launcher", RecentsState.TRACKED_CLASS)
-        r.probe.wins = listOf(WindowInfo(memo, "Main"), mark)
-        assertEquals(HereAsk.Decision.Leave, r.engine.hereDecision())
-        assertTrue("홈으로 보내지 않는다", LaunchWatch.askInstead(r.engine))
-        assertEquals(DenyCauses.BLOCKED_APP, r.call("phone_read_screen").hidden()); assertEquals(0, r.win.shown)
-        r.probe.wins = listOf(WindowInfo(bank, "Main"), mark)
-        assertFalse("은행 앱은 표시가 있어도 홈으로", LaunchWatch.askInstead(r.engine))
-        r.show(memo); r.win.answer.complete(ApprovalOutcome.APPROVED)
-        assertTrue(r.call("phone_read_screen").getBoolean("ok")); assertEquals(1, r.win.shown)
+    // ───────── 최근 앱 화면 + 여쭤보기 ─────────
+    private val recents = WindowInfo("com.sec.android.app.launcher", "com.android.quickstep.RecentsActivity")
+
+    @Test fun `the recents screen reads without asking, and a blocked app window beside it still blocks`() = run { r ->
+        val read = r.tool("phone_read_screen")
+        r.probe.wins = listOf(recents); r.probe.fg = recents.pkg
+        assertTrue(r.call("phone_read_screen").getBoolean("ok")); assertEquals(0, r.win.shown)
+        r.probe.wins = listOf(WindowInfo(bank, "Main"), recents)
+        assertFalse("은행 앱은 홈으로", LaunchWatch.askInstead(r.engine))
+        assertEquals(DenyCauses.BLOCKED_APP, r.call("phone_read_screen").hidden()); assertEquals(0, r.win.shown); assertEquals(1, read.ran)
     }
 
-    @Test fun `allowing the app does not open the recents screen itself`() = run { r ->
+    @Test fun `the recents screen reads after allowing the app behind it`() = run { r ->
         r.tool("phone_read_screen"); r.show(memo); r.win.answer.complete(ApprovalOutcome.APPROVED)
         assertEquals(HereResult.ALLOWED, r.engine.askHere())
-        r.probe.wins = listOf(WindowInfo(memo, "Main"), WindowInfo("com.sec.android.app.launcher", RecentsState.TRACKED_CLASS))
-        val out = r.call("phone_read_screen")
-        assertEquals("reason=protected_screen", out.getString("detail"))
+        r.probe.wins = listOf(WindowInfo(memo, "Main"), recents)
+        assertTrue(r.call("phone_read_screen").getBoolean("ok")); assertEquals(1, r.win.shown)
     }
 
     // ───────── 읽기 줄 세우기 + 승인 창 ─────────

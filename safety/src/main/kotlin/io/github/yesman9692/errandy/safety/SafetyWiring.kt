@@ -77,6 +77,8 @@ object SafetyWiring {
         if (SafetyHooks.notificationSink == null) SafetyHooks.notificationSink = PolicyRuntime.notificationStore
         // 허용 목록 판정에서 빠지는 시스템 구성 요소: 설치된 키보드·기본 런처는 기기마다 다르다
         io.github.yesman9692.errandy.safety.policy.SystemComponents.runtimeExtra = { RuntimeSystemPackages.of(app) }
+        // 런처인지 가리는 데만 쓴다(허용 목록에는 더하지 않는다)
+        io.github.yesman9692.errandy.safety.tools.screen.SystemProtection.deviceLaunchers = { RuntimeSystemPackages.launchers(app) }
         io.github.yesman9692.errandy.safety.policy.OwnIdentity.setCoexistProtected(CoexistDefaults.packages())
 
         val locked = { isDeviceLocked(app) }

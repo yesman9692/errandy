@@ -37,6 +37,10 @@ object OverlayDodge {
         }
         return best
     }
+
+    /** 놓기 직전에 창 전체가 [area] 안에 있게 자른다. 창이 더 크면 왼쪽 위를 맞춘다. */
+    fun clamp(area: Box, w: Int, h: Int, at: Pair<Int, Int>): Pair<Int, Int> =
+        at.first.coerceAtMost(area.right - w).coerceAtLeast(area.left) to at.second.coerceAtMost(area.bottom - h).coerceAtLeast(area.top)
 }
 
 /** 비키기 전 원래 자리(메모리에만). 비킨 자리에서 또 비켜도 처음 것을 지킨다. */
@@ -48,4 +52,39 @@ class DodgeHome {
     fun takeBack(): Pair<Int, Int>? = home.also { home = null }
     /** 사용자가 끌었거나 치웠다/꺼냈다, 화면을 돌렸다: 지금 자리가 새 원래 자리다. */
     fun forget() { home = null }
+}
+
+/**
+ * 창이 놓인 자리 셈(화면 좌표). 창에 새 자리를 적어도 화면에서 읽히는 자리는 다음 그리기까지 옛 값이다. 그 사이에 다시 셈하면 같은 양을 또 옮기므로,
+ * 읽힌 자리가 옮기기 직전 값([before])인 동안은 적어 둔 자리로 셈한다. 창 좌표와 화면 좌표는 상태 막대만큼 다를 수 있다([off]).
+ */
+class WindowSpot {
+    private var off = 0 to 0
+    private var before: Pair<Int, Int>? = null
+
+    /** 지금 창의 왼쪽 위. [loc]는 화면에서 읽은 자리(붙인 뒤 아직 놓이지 않았으면 null), [params]는 창에 적어 둔 자리. */
+    fun screen(loc: Pair<Int, Int>?, params: Pair<Int, Int>): Pair<Int, Int> =
+        if (loc == null || loc == before) params.first + off.first to params.second + off.second else loc
+
+    /** 자리를 바꾸거나 떼었다 붙이기 직전에 부른다. */
+    fun moving(loc: Pair<Int, Int>?, params: Pair<Int, Int>) {
+        if (loc == null || loc == before) return // 앞서 옮긴 것이 아직 반영되지 않았다
+        off = loc.first - params.first to loc.second - params.second
+        before = loc
+    }
+
+    /** [to](화면 좌표)로 옮길 때 창에 적을 자리. */
+    fun move(loc: Pair<Int, Int>?, params: Pair<Int, Int>, to: Pair<Int, Int>): Pair<Int, Int> {
+        moving(loc, params)
+        return to.first - off.first to to.second - off.second
+    }
+}
+
+/** 여쭤보는 창이 닫힌 뒤 작은 창이 돌아갈 때: 피하던 창이 모두 사라진 다음이다(닫히는 동안 돌아가면 또 비킨다). 메인 스레드에서만. */
+class ReturnAfterAsk {
+    private var due = false
+    fun opened() { due = false }
+    fun closed() { due = true }
+    fun now(cardsLeft: Int, fingerprint: Boolean): Boolean = due && cardsLeft == 0 && !fingerprint
+    fun done() { due = false }
 }

@@ -13,12 +13,12 @@ class Alpha5ContractsTest {
         .filter { Modifier.isStatic(it.modifiers) && it.type == String::class.java && Modifier.isFinal(it.modifiers) && it.name != "DETAIL_PREFIX" }
         .map { it.isAccessible = true; it.get(null) as String }.toSet()
 
-    @Test fun denyCausesAreTheFifteenOfTheSpec() {
-        assertEquals(15, DenyCauses.ALL.size)
+    @Test fun denyCausesAreTheSixteenOfTheSpec() {
+        assertEquals(16, DenyCauses.ALL.size)
         assertEquals(constStrings(DenyCauses), DenyCauses.ALL, "ALL에 빠진 상수 없음")
         assertEquals(
             setOf("notice_panel", "system_ui_covering", "protected_screen", "blocked_app", "app_refused", "app_no_answer", "unknown_window", "screen_unavailable", "overlay_in_path",
-                "other_window_in_path", "turned_off", "human_only", "tool_disabled", "screenshot_off", "policy"),
+                "other_window_in_path", "turned_off", "human_only", "tool_disabled", "screenshot_off", "recents_photo", "policy"),
             DenyCauses.ALL,
         )
         assertTrue(DenyCauses.ALL.all { it.matches(Regex("[a-z_]{1,32}")) })

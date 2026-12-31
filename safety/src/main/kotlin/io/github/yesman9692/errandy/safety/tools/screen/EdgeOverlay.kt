@@ -27,6 +27,9 @@ object EdgeOverlay {
         "com.samsung.android.app.cocktailbarservice",
     )
 
+    /** 런처나 엣지 서비스인가: [HOST_PACKAGES]와 이 폰의 런처([SystemProtection.deviceLaunchers]). */
+    fun isHost(pkg: String?): Boolean = pkg != null && (pkg.trim().lowercase() in HOST_PACKAGES || SystemProtection.isLauncherPackage(pkg))
+
     /** 작고·가장자리에 붙고·노드가 거의 없는가(패키지는 보지 않는다). */
     fun isSliver(b: Box, displayW: Int, displayH: Int, nodeCount: Int): Boolean {
         if (displayW <= 0 || displayH <= 0) return false
@@ -47,7 +50,7 @@ object EdgeOverlay {
     fun ignorable(pkg: String?, b: Box, displayW: Int, displayH: Int, nodeCount: Int, isApplicationWindow: Boolean = true): Boolean {
         if (!isSliver(b, displayW, displayH, nodeCount)) return false
         if (pkg == null) return !isApplicationWindow
-        return pkg.trim().lowercase() in HOST_PACKAGES
+        return isHost(pkg)
     }
 
     /**
@@ -57,7 +60,7 @@ object EdgeOverlay {
      * 패키지를 모르거나 호스트가 아닌 창(은행 앱 등)은 어떤 모양이어도 해당하지 않는다.
      */
     fun isEdgeStrip(pkg: String?, b: Box, displayW: Int, displayH: Int): Boolean {
-        if (pkg == null || pkg.trim().lowercase() !in HOST_PACKAGES) return false
+        if (!isHost(pkg)) return false
         if (displayW <= 0 || displayH <= 0) return false
         val w = b.width.toLong().coerceAtLeast(0)
         val h = b.height.toLong().coerceAtLeast(0)
@@ -71,7 +74,7 @@ object EdgeOverlay {
 
     /** 읽기 결과에서 뺄 엣지 패널 노드 글자인가(호스트 패키지 창 안의 "Edge panels"·"엣지 패널" 요소). 창 하나에 섞여 들어온 경우의 2차 방어. */
     fun isEdgePanelLabel(pkg: String?, text: String?): Boolean {
-        if (pkg == null || text == null || pkg.trim().lowercase() !in HOST_PACKAGES) return false
+        if (text == null || !isHost(pkg)) return false
         val t = text.trim().lowercase()
         return t == "edge panels" || t == "edge panel" || t == "엣지 패널" || t == "엣지 패널 핸들" || t == "edge panel handle"
     }

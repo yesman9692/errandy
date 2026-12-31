@@ -61,9 +61,6 @@ object ProtectedScreens {
         "managedeviceadmins", "specialaccess", "notificationaccess", "notificationlistener",
         "notificationhistory", "notification_history", // 알림 기록 화면(M-11) [실기 확인: One UI 클래스명 추정]
     )
-    /** 최근 앱 화면을 그리는 런처와 그 화면의 클래스 낱말(M-11). 홈 화면까지 막지 않도록 클래스로만 가른다. [실기 확인] */
-    internal val LAUNCHER_PACKAGES = setOf("com.sec.android.app.launcher", "com.android.launcher3", "com.google.android.apps.nexuslauncher", "com.android.quickstep")
-    private val RECENTS_CLASS_WORDS = listOf("recentsactivity", "recentsview", "overviewactivity", "quickstep.recentsactivity", ".recents.")
 
     /** 삼성 보안 폴더 앱 자체와 그 계열(0.2.13 M-24 b): 보안 폴더 설정·관리 화면은 보호 화면. */
     internal val SECURE_FOLDER_PACKAGES = setOf("com.samsung.knox.securefolder", "com.sec.knox.containeragent", "com.samsung.android.knox.containercore")
@@ -74,10 +71,6 @@ object ProtectedScreens {
         val p = PackageNames.normalize(w.pkg) ?: return false
         if (p == OWN_PACKAGE && w.ownAllowed) return false // 0.2.21: 표식이 확인된 자기 앱 허용 화면만 좁게 푼다(5.18.1)
         if (p in PACKAGES || isSecureFolderPackage(p)) return true
-        if (p in LAUNCHER_PACKAGES) {
-            val c = (w.className ?: "").lowercase()
-            return RECENTS_CLASS_WORDS.any { c.contains(it) }
-        }
         if (p in SETTINGS_PACKAGES) {
             val c = (w.className ?: "").lowercase()
             return SETTINGS_CLASS_WORDS.any { c.contains(it) }

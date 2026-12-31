@@ -55,19 +55,26 @@ object SystemProtection {
         "NotificationHistory", // [실기 확인: One UI 클래스명 추정 - 설정 > 알림 > 고급 설정 > 알림 기록]
     )
 
-    /** 런처 앱(최근 앱 화면을 그리는 앱). 최근 앱 화면은 앱 미리보기에 차단 앱 화면 내용이 그대로 보인다(M-11). */
+    /** 늘 런처로 보는 앱(최근 앱 화면을 그리는 앱). 최근 앱 화면의 미리보기에는 막힌 앱의 화면 내용이 그대로 보인다(M-11). */
     internal val LAUNCHER_PACKAGES = setOf(
         "com.sec.android.app.launcher", "com.android.launcher3", "com.google.android.apps.nexuslauncher", "com.android.quickstep",
     )
     private val RECENTS_CLASS_HINTS = listOf("RecentsActivity", "RecentsView", "OverviewActivity", "quickstep.RecentsActivity", ".recents.") // [실기 확인: One UI 클래스명 추정]
 
-    /** 최근 앱 화면인가. 클래스를 모르면(null) 홈 화면과 구분할 수 없어 런처 패키지 전체를 막지는 않는다(홈으로 나갈 길이 막히면 안 된다). */
+    /** 이 폰의 런처(기본 홈·홈을 맡을 수 있는 시스템 앱). 앱 조립이 채운다. 런처인지 가리는 데만 쓰고 허용 목록 판정에는 쓰지 않는다. */
+    @Volatile var deviceLaunchers: () -> Set<String> = { emptySet() }
+
+    /** 최근 앱 화면의 클래스인가(이 폰의 런처까지). */
+    fun showsRecents(pkg: String?, lastClass: String?): Boolean =
+        isLauncherPackage(pkg) && lastClass != null && RECENTS_CLASS_HINTS.any { lastClass.contains(it, ignoreCase = true) }
+
+    /** [showsRecents]와 같지만 고정 목록의 런처만 본다. 저절로 이어 가기 판정이 쓴다. 클래스를 모르면(null) 홈 화면과 구분할 수 없어 런처 패키지 전체를 막지는 않는다(홈으로 나갈 길이 막히면 안 된다). */
     fun isRecentsScreen(pkg: String?, lastClass: String?): Boolean =
         pkg != null && pkg in LAUNCHER_PACKAGES && lastClass != null && RECENTS_CLASS_HINTS.any { lastClass.contains(it, ignoreCase = true) }
 
     fun isProtectedPackage(pkg: String?): Boolean = pkg != null && (pkg in PROTECTED_PACKAGES || io.github.yesman9692.errandy.safety.policy.ProtectedScreens.isSecureFolderPackage(pkg.trim().lowercase()))
 
-    fun isLauncherPackage(pkg: String?): Boolean = pkg != null && pkg.trim().lowercase() in LAUNCHER_PACKAGES
+    fun isLauncherPackage(pkg: String?): Boolean = pkg != null && pkg.trim().lowercase().let { it in LAUNCHER_PACKAGES || try { it in deviceLaunchers() } catch (_: Exception) { false } }
 
     /** 설정 앱(기본 설정·삼성 설정·그 검색 도우미)인가. 개발자 옵션 보강(M-16)의 범위를 이 앱들로만 좁혀 다른 앱 오판을 줄인다. */
     fun isSettingsPackage(pkg: String?): Boolean {
@@ -130,7 +137,7 @@ object SystemProtection {
  *  2) 후보: 다른 앱 창이 앞에 있다가([APP_TO_LAUNCHER_MS] 안) 런처 창이 앞으로 왔는데 그 클래스가 "홈 화면 클래스"로 확인되지 않을 때 - 제스처로 최근 앱에 들어간 경우를 보수적으로 잡는다.
  *     근거: 홈으로 간 것은 LauncherActivity 같은 홈 클래스 이벤트를 내므로 그것은 후보로 보지 않아 일반 홈 화면 사용은 막히지 않는다. 클래스를 모르거나 최근 앱 낱말이면 후보다.
  *     후보는 [CANDIDATE_MS]만 유지한다(홈 이벤트가 클래스를 안 줘서 잘못 걸려도 오래 막히지 않게).
- * 풀리는 때: 다른 앱 패키지의 창 전환(유예 [GRACE_MS] 뒤), 홈 동작([clear]), 시간 제한. 확정 상태는 런처 이벤트로 풀지 않는다(런처 이벤트는 최근 앱 화면 자체의 것일 수 있다).
+ * 풀리는 때: 다른 앱 패키지의 창 전환(유예 [GRACE_MS] 뒤), 홈 동작([clear]), 시간 제한(도구로 연 것은 런처 창이 보이는 동안 시간으로 풀지 않는다). 확정 상태는 런처 이벤트로 풀지 않는다(런처 이벤트는 최근 앱 화면 자체의 것일 수 있다).
  * 후보 상태는 홈 클래스 런처 이벤트로도 풀린다. 사람이 직접 최근 앱을 연 경우는 기존 클래스 판정이 따로 잡는다.
  * 신호를 놓쳐도 풀리게: 표시를 믿기 전에 지금 창을 본다([activeNow]). 유예 안에 앱으로 돌아왔거나 이미 앞에 있던 앱은 새 신호를 내지 않아, 신호만 보면 최대 5분 남는다.
  */
@@ -143,8 +150,6 @@ class RecentsState(private val clock: () -> Long = { System.currentTimeMillis() 
         const val APP_TO_LAUNCHER_MS = 3_000L
         /** 앱이 앞에 있는지 두 번 볼 때의 간격(최근 앱으로 드나드는 움직임 중에 잘못 풀지 않게). */
         const val LOOK_GAP_MS = 300L
-        /** 상태를 알리려고 창 목록에 끼워 넣는 클래스 표식(정책 쪽이 보호 화면으로 읽는다) */
-        const val TRACKED_CLASS = "RecentsActivity(tracked)"
 
         /** 최근 앱 화면 클래스로 확정되나(실측: com.android.quickstep.RecentsActivity). */
         fun isRecentsClass(cls: String?): Boolean = cls != null && !cls.startsWith("android.") &&
@@ -159,10 +164,12 @@ class RecentsState(private val clock: () -> Long = { System.currentTimeMillis() 
             return simple.equals("Launcher", true) || simple.endsWith("LauncherActivity", true) || simple.endsWith("HomeActivity", true) || simple.equals("Home", true)
         }
 
+        private fun launcherShown(wins: List<FrontLook>) = wins.any { !it.sliver && SystemProtection.isLauncherPackage(it.pkg) }
+
         /** 지금 창 목록이 "앱이 앞에 있다"인가: 어느 앱인지 아는 활성 앱 창이 있고(런처·시스템 UI·Errandy 아님) 가장자리 조각이 아닌 런처 창이 하나도 없다. */
         fun appInFront(wins: List<FrontLook>): Boolean {
             fun norm(p: String?) = p?.trim()?.lowercase()
-            if (wins.any { !it.sliver && norm(it.pkg) in SystemProtection.LAUNCHER_PACKAGES }) return false
+            if (launcherShown(wins)) return false
             return wins.any { w ->
                 val p = norm(w.pkg)
                 w.isApp && w.active && !w.sliver && !p.isNullOrEmpty() && p != SystemProtection.SYSTEM_UI_PACKAGE && p != SystemProtection.OWN_PACKAGE.lowercase()
@@ -173,17 +180,19 @@ class RecentsState(private val clock: () -> Long = { System.currentTimeMillis() 
     @Volatile private var candidate = false
     /** 클래스로 확정한 상태(도구가 연 것이 아님): 홈 클래스 이벤트로 풀린다. */
     @Volatile private var byClass = false
+    /** 도구로 연 상태: 런처 창이 보이는 동안은 시간이 지나도 풀지 않는다([activeNow]). */
+    @Volatile private var byTool = false
     @Volatile private var lastAppAt = 0L
     /** 최근 앱 요청·런처 신호가 올 때마다 는다. 두 번 보는 사이에 달라졌으면 풀지 않는다. */
     @Volatile private var launcherSeq = 0
 
-    @Synchronized fun onRecentsRequested() { armedAt = clock(); candidate = false; byClass = false; launcherSeq++ }
-    @Synchronized fun clear() { armedAt = 0L; candidate = false; byClass = false; lastAppAt = 0L }
+    @Synchronized fun onRecentsRequested() { armedAt = clock(); candidate = false; byClass = false; byTool = true; launcherSeq++ }
+    @Synchronized fun clear() { armedAt = 0L; candidate = false; byClass = false; byTool = false; lastAppAt = 0L }
 
     fun active(): Boolean {
         val a = armedAt
         if (a == 0L) return false
-        if (clock() - a > (if (candidate) CANDIDATE_MS else MAX_MS)) { armedAt = 0L; candidate = false; return false }
+        if (!byTool && clock() - a > (if (candidate) CANDIDATE_MS else MAX_MS)) { armedAt = 0L; candidate = false; return false }
         return true
     }
 
@@ -195,6 +204,7 @@ class RecentsState(private val clock: () -> Long = { System.currentTimeMillis() 
     fun activeNow(first: List<FrontLook>, mayWait: Boolean, sleep: (Long) -> Unit, again: () -> List<FrontLook>?): Boolean {
         if (!active()) return false
         val seq = launcherSeq
+        if (byTool && clock() - armedAt > MAX_MS && first.isNotEmpty() && !launcherShown(first)) { release(seq); return active() }
         if (!mayWait || !appInFront(first)) return true
         sleep(LOOK_GAP_MS)
         val second = again() ?: return active()
@@ -214,7 +224,7 @@ class RecentsState(private val clock: () -> Long = { System.currentTimeMillis() 
         val p = pkg.trim().lowercase()
         if (p == SystemProtection.SYSTEM_UI_PACKAGE || p == SystemProtection.OWN_PACKAGE) return
         val now = clock()
-        if (p in SystemProtection.LAUNCHER_PACKAGES) {
+        if (SystemProtection.isLauncherPackage(p)) {
             launcherSeq++
             if (armedAt != 0L) {
                 if ((candidate || byClass) && isHomeClass(cls)) clear() // 후보·클래스 확정은 홈 클래스가 확인되면 푼다
@@ -227,8 +237,34 @@ class RecentsState(private val clock: () -> Long = { System.currentTimeMillis() 
             return
         }
         lastAppAt = now
-        if (armedAt != 0L && now - armedAt >= GRACE_MS) { armedAt = 0L; candidate = false }
+        if (armedAt != 0L && now - armedAt >= GRACE_MS) { armedAt = 0L; candidate = false; byTool = false }
     }
+}
+
+/** 최근 앱 화면에서 되는 누르기(순수 함수): 이름이 허용한 앱과 같은 카드만. 카드를 넘기는 가로 밀기는 누르기가 아니다. */
+object RecentsCards {
+    private val TOUCHES = setOf(ScreenAction.TAP, ScreenAction.LONG_PRESS, ScreenAction.GESTURE_TAP, ScreenAction.GESTURE_SWIPE)
+    private val TYPES = setOf(ScreenAction.TYPE, ScreenAction.TYPE_SUBMIT)
+
+    /** 이 동작을 거절하나. [names]는 눌리는 요소와 그 안의 이름들. */
+    fun refuses(action: ScreenAction, turnsCards: Boolean, names: List<String>, open: () -> Set<String>, blocked: () -> Set<String>): Boolean = when (action) {
+        in TYPES -> true
+        in TOUCHES -> !turnsCards && !allowedCard(names, open(), blocked())
+        else -> false
+    }
+
+    /**
+     * 허용한 앱 하나의 카드인가. [open]은 허용한 앱의 이름([LauncherAllow.normLabel]), [blocked]는 막힌 앱의 이름.
+     * 막힌 앱 이름이 섞였거나(이름이 같은 앱 포함) 앱 이름이 없거나 여러 앱을 묶은 것이면 아니다.
+     */
+    fun allowedCard(names: List<String>, open: Set<String>, blocked: Set<String>): Boolean {
+        val parts = names.flatMap { it.split(" / ", "\n") }.map(LauncherAllow::normLabel).filter { it.isNotEmpty() }
+        if (parts.any { NameMatch.containsAny(it, blocked) }) return false
+        return parts.mapNotNull { p -> listOf(p, p.substringBefore(',').trim()).firstOrNull { it in open } }.distinct().size == 1
+    }
+
+    /** 가로로 길게 미는 것만 카드 넘기기다. 세로로 밀면 카드가 닫힐 수 있어 누르기와 같이 본다. */
+    fun turns(longSwipe: Boolean, x1: Int, y1: Int, x2: Int, y2: Int): Boolean = longSwipe && Math.abs(x2 - x1) > Math.abs(y2 - y1)
 }
 
 /** 최근 앱 표시를 풀지 볼 때 쓰는 창 하나의 모양(안드로이드 클래스 없음). [isApp] = 앱 유형 창, [sliver] = 가장자리 조각. */

@@ -46,13 +46,6 @@ object ToolNames {
     val VIEW = setOf("read_screen", "screenshot", "wait", GLOBAL, OPEN_APP, SCROLL, NOTIFICATIONS, "active_notifications",
         "contacts_search", "calendar_list", "intent_list", SETTINGS_GET, SETTINGS_REQUEST, FINISH, HANDOFF)
 
-    /** 뒤로 가는 phone_global 인자인가 (최근 앱 화면에서 홈과 함께 되는 조작, 0.2.7 H-4). 홈과 같은 규칙: 값이 하나라도 뒤로가 아니면 아니다. */
-    fun isBackAction(args: org.json.JSONObject): Boolean {
-        val vals = listOf("action", "button", "key", "type", "which", "name")
-            .map { args.optString(it, "").trim().lowercase() }.filter { it.isNotEmpty() }
-        return vals.isNotEmpty() && vals.all { it == "back" || it == "뒤로" }
-    }
-
     /** 홈으로 나가는 phone_global 인자인가 (가려진 화면에서 되는 유일한 조작). */
     fun isHomeAction(args: org.json.JSONObject): Boolean {
         // 여러 키에 서로 다른 값이 있으면(예: action=back, name=home) 홈으로 보지 않는다 — 값이 하나라도 홈이 아니면 거부.

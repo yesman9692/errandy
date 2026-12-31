@@ -22,6 +22,9 @@ object LaunchSurfaces {
         "com.google.android.googlequicksearchbox", "com.samsung.android.bixby.agent", "com.samsung.android.app.spage", "com.samsung.android.app.galaxyfinder",
     )
 
+    /** [PACKAGES]이거나 이 폰의 런처인가. */
+    private fun isSurface(p: String): Boolean = p in PACKAGES || SystemProtection.isLauncherPackage(p)
+
     /** 글자를 쳐 넣는 쪽 이름(누르기와 같은 집합). */
     val TYPE_SURFACES: Set<String> = PACKAGES
 
@@ -44,13 +47,13 @@ object LaunchSurfaces {
     /** [labels]는 정규화(소문자)한 차단 앱 이름들. 일치 규칙은 [NameMatch](단어 경계) 하나. */
     fun rejectsClick(pkg: String?, label: String?, labels: Set<String>): Boolean {
         val p = norm(pkg)
-        if (p !in PACKAGES && !isSettingsLike(p)) return false
+        if (!isSurface(p) && !isSettingsLike(p)) return false
         return NameMatch.containsAny(label, labels)
     }
 
     fun rejectsTyped(pkg: String?, text: String?, labels: Set<String>): Boolean {
         val p = norm(pkg)
-        if (p !in TYPE_SURFACES) return false
+        if (!isSurface(p)) return false
         // 0.2.9 L-19: 입력은 부분 일치(이름이 들어 있으면 거부). 단어 경계 일치는 누르기·제목 판정에만 쓴다 - 검색창에 붙여 쓴 글("토스열어줘")도 막는다.
         val t = norm(text)
         return t.isNotEmpty() && labels.any { it.isNotEmpty() && t.contains(it) }

@@ -42,12 +42,8 @@ object AccessibilityScreenProbe : ScreenProbe {
                 throw ScreenUnavailable(BlockReasons.UNKNOWN_WINDOW, "type=${w.type} area=$pct% nodes=${w.nodeCount}")
             }
             WindowInfo(w.pkg, AgentAccessibilityService.lastClassOf(w.pkg), ownAllowed = w.id in ownAllowed)
-        } + widgetPkgs + flagged + trackedRecents(svc, wins)
+        } + widgetPkgs + flagged
     }
-
-    /** phone_global("recents") 뒤 홈·다른 앱으로 바뀔 때까지는 창 목록에 최근 앱 보호 창을 끼워 정책 쪽이 보호 화면으로 읽게 한다(0.2.7 H-4). 앱이 앞에 있는 것이 확인되면 표시를 풀고 끼우지 않는다. */
-    private fun trackedRecents(svc: AgentAccessibilityService, wins: List<Win>): List<WindowInfo> =
-        if (io.github.yesman9692.errandy.safety.tools.screen.Recents.showing(svc, wins)) listOf(WindowInfo("com.sec.android.app.launcher", io.github.yesman9692.errandy.safety.tools.screen.RecentsState.TRACKED_CLASS)) else emptyList()
 
     /** 서비스가 없으면 잠긴 것으로 본다(조작은 어차피 접근성이 있어야 한다). */
     override fun isLockedOrOff(): Boolean = AgentAccessibilityService.instance?.isLockedOrOff() ?: true
