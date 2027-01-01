@@ -23,9 +23,15 @@ object AppMatch {
 
     sealed class Result {
         class Found(val pick: Pick) : Result()
-        /** @property blockedPkg 맞는 앱이 있었지만 열 수 없는 앱(차단·보호)이라 못 찾은 것으로 처리한 경우 그 패키지(기록용, PC로 보내지 않는다). */
-        /** @property exact 열 수 없는 앱이 **정확한** 이름·패키지·별칭으로 맞았다. 이름 일부만 맞은 것은 false("없음"으로 답한다). */
-        class NotFound(val blockedPkg: String? = null, val exact: Boolean = false) : Result()
+        /**
+         * @property blockedPkgs 맞는 앱이 있었지만 모두 열 수 없는 앱(차단·보호)이라 못 찾은 것으로 처리한 경우 그 패키지 전부(PC로 보내지 않는다).
+         * @property exact 열 수 없는 앱이 **정확한** 이름·패키지·별칭으로 맞았다. 이름 일부만 맞은 것은 false("없음"으로 답한다).
+         * @property named [exact] 가운데 별칭이 아니라 그 앱의 이름이나 패키지가 맞은 것.
+         */
+        class NotFound(val blockedPkgs: List<String> = emptyList(), val exact: Boolean = false, val named: Boolean = false) : Result() {
+            /** 기록용으로 하나만 볼 때. */
+            val blockedPkg: String? = blockedPkgs.firstOrNull()
+        }
         class Ambiguous(val picks: List<Pick>) : Result()
     }
 
@@ -66,19 +72,19 @@ object AppMatch {
         val q = norm(query)
         if (q.isEmpty()) return Result.NotFound()
 
-        fun decide(hits: List<Cand>, exact: Boolean = true): Result {
+        fun decide(hits: List<Cand>, exact: Boolean = true, named: Boolean = false): Result {
             val byPkg = LinkedHashMap<String, Cand>()
             for (h in hits) byPkg.putIfAbsent(h.pkg, h)
             val open = byPkg.values.filter { openable(it.pkg) }
             return when {
-                open.isEmpty() -> Result.NotFound(byPkg.keys.firstOrNull(), exact)
+                open.isEmpty() -> Result.NotFound(byPkg.keys.toList(), exact, named)
                 open.size == 1 -> Result.Found(Pick(open[0].pkg, displayLabel(open[0])))
                 else -> Result.Ambiguous(open.map { Pick(it.pkg, displayLabel(it)) })
             }
         }
 
-        cands.filter { norm(it.pkg) == q }.takeIf { it.isNotEmpty() }?.let { return decide(it) }
-        cands.filter { c -> c.labels.any { norm(it) == q } }.takeIf { it.isNotEmpty() }?.let { return decide(it) }
+        cands.filter { norm(it.pkg) == q }.takeIf { it.isNotEmpty() }?.let { return decide(it, named = true) }
+        cands.filter { c -> c.labels.any { norm(it) == q } }.takeIf { it.isNotEmpty() }?.let { return decide(it, named = true) }
         // 한글 별칭(정확 일치): 설치된 앱이 있는 첫 우선순위 묶음에서만 고른다. 있는데 열 수 없으면 더 느슨한 단계로 내려가지 않는다(decide).
         ALIASES[q]?.let { tiers ->
             for (tier in tiers) {

@@ -21,11 +21,12 @@ object AppLauncher {
         val infos = pm.queryIntentActivities(main, 0)
         val current = infos.map { AppMatch.Cand(it.activityInfo.packageName, listOf(it.loadLabel(pm).toString())) }
         val first = AppMatch.resolve(query, current, openable)
-        if (first !is AppMatch.Result.NotFound || (first.blockedPkg != null && first.exact)) return first
+        if (first !is AppMatch.Result.NotFound || (first.blockedPkg != null && first.named)) return first
         val wide = infos.map { ri ->
             AppMatch.Cand(ri.activityInfo.packageName, listOf(ri.loadLabel(pm).toString()) + localizedLabels(svc, ri, pm))
         }
         val second = AppMatch.resolve(query, wide, openable)
+        if (first.exact) return if (second is AppMatch.Result.NotFound && second.named) second else first // 별칭만 맞았다: 다른 언어의 이름이기도 한지만 더 본다
         // 이름 일부만 맞은 막힌 앱이 있었으면 여는 판정은 그대로 첫 결과다. 다른 언어 이름이 정확히 맞는 것만 더 알아본다
         return if (first.blockedPkg != null && !(second is AppMatch.Result.NotFound && second.exact)) first else second
     }
