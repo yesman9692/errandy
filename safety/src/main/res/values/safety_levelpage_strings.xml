@@ -25,7 +25,7 @@
     <string name="safety_lv2_k36">Final money button</string>
     <string name="safety_lv2_k36_a">You</string>
     <string name="safety_lv2_k36_b">Errandy after fingerprint</string>
-    <string name="safety_lv2_k36_d">Bank apps only if allowed under \'Apps Claude can use\'</string>
+    <string name="safety_lv2_k36_d">Bank apps only if you allowed them</string>
     <string name="safety_lv2_k9">Claude can see screen pictures</string>
     <string name="safety_lv2_k6">See notifications</string>
     <string name="safety_lv2_k6_a">Picked apps</string>

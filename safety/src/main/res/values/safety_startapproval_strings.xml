@@ -78,7 +78,7 @@
     <string name="safety_sa_start_money_in_plan">Pressed without another fingerprint if it fits this plan. Otherwise you are asked</string>
     <string name="safety_sa_start_again">Asking again because a plan was just started or not approved</string>
     <string name="safety_sa_start_money_self">Please tap the final money button yourself</string>
-    <string name="safety_kp_note_k36">Banking apps work only if you allowed them in Apps Claude can use</string>
+    <string name="safety_kp_note_k36">Banking apps work only if you allowed them</string>
     <string name="safety_sa_lv_one_1">Looks and tells you. Never presses.</string>
     <string name="safety_sa_lv_one_2">You press only the final money button.</string>
     <string name="safety_sa_lv_one_3">Errandy presses pay buttons too, after your fingerprint.</string>

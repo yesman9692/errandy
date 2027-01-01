@@ -375,7 +375,7 @@ class PlanTool(
     private fun rejected(key: String, why: String) = ToolResult(true, JSONObject().put("plan_rejected", true).put("key", key).put("reason", why).also {
         // 미리 승인할 것이 없으면 계획 없이 시작하라고 알려 준다(기획서 7.1: 안내 4번과 부딪치지 않게)
         if (key == "scope" && why == "empty") it.put("message", "Nothing to approve here: start without a plan.")
-        if (why == "app_not_allowed") it.put("message", "Not allowed yet. If the user's errand needs it, ask once first: phone_settings request allow_apps. Not for bank, payment or sign-in apps.")
+        if (why == "app_not_allowed") it.put("message", "Not allowed yet. If the user's errand needs it, ask once first: phone_settings request allow_apps.")
     })
 
     private fun ambiguous(a: AppRes.Ambiguous): ToolResult {

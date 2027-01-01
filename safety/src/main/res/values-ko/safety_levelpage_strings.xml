@@ -25,7 +25,7 @@
     <string name="safety_lv2_k36">돈이 나가는 마지막 단추</string>
     <string name="safety_lv2_k36_a">직접 누르기</string>
     <string name="safety_lv2_k36_b">지문 뒤 Errandy</string>
-    <string name="safety_lv2_k36_d">은행 앱은 \'Claude가 다룰 앱\'에서 허용한 것만 돼요</string>
+    <string name="safety_lv2_k36_d">은행 앱은 직접 허용한 것만 돼요</string>
     <string name="safety_lv2_k9">Claude가 화면 사진 보기</string>
     <string name="safety_lv2_k6">알림 보기</string>
     <string name="safety_lv2_k6_a">고른 앱만</string>

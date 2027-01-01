@@ -19,7 +19,7 @@
     <string name="safety_knob_k7_v_on">켬</string>
     <string name="safety_knob_k7_v_off">끔</string>
     <string name="safety_knob_k8_title">금융·결제·인증 앱 차단</string>
-    <string name="safety_knob_k8_v_on">켬(기본 목록의 앱은 늘 차단)</string>
+    <string name="safety_knob_k8_v_on">켬(기본 목록의 앱은 하나씩 허용한 것만 다룸)</string>
     <string name="safety_knob_k8_v_off">끔(허용 목록에 넣으면 다룸)</string>
     <string name="safety_knob_k9_title">화면 읽기·스크린샷</string>
     <string name="safety_knob_k9_v_off">스크린샷 끔(글자 구조만)</string>

@@ -19,7 +19,7 @@
     <string name="safety_knob_k7_v_on">On</string>
     <string name="safety_knob_k7_v_off">Off</string>
     <string name="safety_knob_k8_title">Block finance, payment and authentication apps</string>
-    <string name="safety_knob_k8_v_on">On (apps on the default list are always blocked)</string>
+    <string name="safety_knob_k8_v_on">On (apps on the default list work only if you allow them one by one)</string>
     <string name="safety_knob_k8_v_off">Off (apps you add to the allowed list can be used)</string>
     <string name="safety_knob_k9_title">Screen reading and screenshots</string>
     <string name="safety_knob_k9_v_off">Screenshots off (text structure only)</string>

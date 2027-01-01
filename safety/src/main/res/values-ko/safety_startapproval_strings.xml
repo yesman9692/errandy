@@ -75,7 +75,7 @@
     <string name="safety_sa_start_money_in_plan">이 계획 안이면 지문을 더 받지 않고 눌러요. 벗어나면 다시 여쭤요</string>
     <string name="safety_sa_start_again">조금 전에 시작했거나 승인하지 않으신 심부름이 있어 다시 여쭤요</string>
     <string name="safety_sa_start_money_self">돈이 나가는 마지막 단추는 직접 눌러 주세요</string>
-    <string name="safety_kp_note_k36">은행 앱은 \'Claude가 다룰 앱\'에서 허용한 것만 돼요</string>
+    <string name="safety_kp_note_k36">은행 앱은 직접 허용한 것만 돼요</string>
     <string name="safety_sa_lv_one_1">화면을 보고 알려만 줘요. 누르지 않아요.</string>
     <string name="safety_sa_lv_one_2">돈이 나가는 마지막 단추만 내가 눌러요.</string>
     <string name="safety_sa_lv_one_3">돈이 나가는 단추도 지문을 받고 Errandy가 눌러요.</string>
