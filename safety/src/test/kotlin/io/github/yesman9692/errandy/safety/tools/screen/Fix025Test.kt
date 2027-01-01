@@ -6,6 +6,7 @@ import io.github.yesman9692.errandy.contracts.ErrorCodes
 import io.github.yesman9692.errandy.safety.overlay.SwitchRules
 import io.github.yesman9692.errandy.safety.policy.DevStatus
 import io.github.yesman9692.errandy.safety.policy.Env
+import io.github.yesman9692.errandy.safety.policy.handledByHand
 import io.github.yesman9692.errandy.safety.policy.FakeTool
 import io.github.yesman9692.errandy.safety.policy.ScreenProbe
 import io.github.yesman9692.errandy.safety.policy.ScreenUnavailable
@@ -49,7 +50,7 @@ class Fix025Test {
     }
 
     private fun checkEscape(probe: P, expectEscape: Boolean) {
-        val e = Env(); e.engine.probe = probe
+        val e = Env(); e.engine.probe = probe; if (probe.err == null) e.handledByHand()
         val r = Rig(e)
         if (expectEscape) {
             assertTrue("home", r.g("home").getBoolean("ok"))
@@ -97,7 +98,7 @@ class Fix025Test {
     }
 
     @Test fun escapeMarkDoesNotLeakToNextCommand() {
-        val e = Env(); val p = P(listOf(WindowInfo(bank))); e.engine.probe = p
+        val e = Env(); val p = P(listOf(WindowInfo(bank))); e.engine.probe = p; e.handledByHand()
         val r = Rig(e)
         assertTrue(r.g("home").getBoolean("ok"))
         // 다음 명령(탭)은 표시가 지워진 채로 판정된다

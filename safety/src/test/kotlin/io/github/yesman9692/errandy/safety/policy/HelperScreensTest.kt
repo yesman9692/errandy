@@ -30,6 +30,8 @@ class HelperScreensTest {
             Candidate("com.google.android.gms", "Google Play 서비스", system = true, launcher = false),
             Candidate("com.android.packageinstaller", "설치", system = true, launcher = false),
         )))
+        assertEquals("로그인을 맡는 앱은 여쭤보지 않고 허용되지 않는다", 5, HelperScreens.SIGN_IN.size)
+        assertEquals(emptySet<String>(), HelperScreens.accept(HelperScreens.SIGN_IN.map { Candidate(it, "화면", system = true, launcher = false) }))
     }
 
     @Test fun `the name has to match exactly`() {

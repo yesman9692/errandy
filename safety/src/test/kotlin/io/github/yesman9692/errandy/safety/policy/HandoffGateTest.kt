@@ -364,7 +364,7 @@ class HandoffGateTest {
     @Test fun startWorksOnLockedBlockedAndProtectedScreens() {
         val screens = listOf<Pair<(Rig) -> Unit, String>>(
             { r: Rig -> r.e.probe.locked = true } to ErrorCodes.LOCKED,
-            { r: Rig -> r.e.probe.wins = listOf(WindowInfo("com.kbstar.kbbank", "Main")) } to ErrorCodes.DENIED_BY_POLICY,
+            { r: Rig -> r.e.probe.wins = listOf(WindowInfo("com.kbstar.kbbank", "Main")); r.e.handledByHand() } to ErrorCodes.DENIED_BY_POLICY,
             { r: Rig -> r.e.probe.wins = listOf(WindowInfo("com.android.settings", "DevelopmentSettingsDashboardFragment")) } to ErrorCodes.DENIED_BY_POLICY,
         )
         for ((setup, normalCode) in screens) {

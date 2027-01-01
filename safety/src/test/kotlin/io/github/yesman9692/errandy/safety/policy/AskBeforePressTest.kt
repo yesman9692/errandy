@@ -45,7 +45,7 @@ class AskBeforePressTest {
         override fun openCards() = allowed.values.map { LauncherAllow.normLabel(it) }.toSet()
         override fun launchable() = drawer.map { p -> p to (names.entries.firstOrNull { p in it.value }?.key ?: "") } + allowed.toList()
         override fun isBlocked(pkg: String) = names.values.any { pkg in it }
-        override fun never(pkg: String) = HereAsk.neverHere(pkg, null) || ProtectedScreens.isProtectedPackage(pkg)
+        override fun never(pkg: String) = ProtectedScreens.isProtectedPackage(pkg)
         override fun settingsHome(pkg: String?) = home && pkg == settings
         fun allow(p: String, label: String) { for (k in names.keys.toList()) { val left = names.getValue(k) - p; if (left.isEmpty()) names.remove(k) else names[k] = left }; allowed[p] = label }
     }
@@ -102,9 +102,10 @@ class AskBeforePressTest {
         assertEquals("하나면 앱 서랍에 없어도", memo, with(memo, drawer = emptySet()))
         assertEquals("열 수 있는 것이 하나", memo, with(memo, "com.q.part", drawer = setOf(memo)))
         assertNull(with(memo, "com.q.memo2", drawer = setOf(memo, "com.q.memo2"))); assertNull(with(memo, "com.q.part", drawer = emptySet()))
-        for (p in listOf(bank, "com.google.android.gms", "com.google.android.permissioncontroller")) assertNull(p, with(memo, p, drawer = setOf(memo)))
+        for (p in listOf(bank, "com.google.android.gms")) assertEquals("은행 앱이 섞여도 하나로 정해지면", memo, with(memo, p, drawer = setOf(memo)))
+        assertEquals("여쭤볼 앱이 은행", bank, with(bank, "com.q.part", drawer = setOf(bank))); assertNull("보호 앱", with(memo, "com.google.android.permissioncontroller", drawer = setOf(memo)))
         assertNull("허용한 앱과 이름이 같다", opened(press("메모"), Phone(allowed = mutableMapOf("com.ok.memo" to "메모"))))
-        assertNull("은행", opened(press("KB스타뱅킹")))
+        assertEquals("은행", bank, opened(press("KB스타뱅킹")))
     }
 
     @Test fun `open_app asks for an exact name or package and never for part of one or an alias`() {
@@ -114,7 +115,7 @@ class AskBeforePressTest {
         assertEquals(memo, ask(find("메모", c(memo, "메모")))); assertEquals(memo, ask(find(memo, c(memo, "메모"))))
         assertNull("일부만", ask(find("메", c(memo, "메모"))))
         find("메모", c(memo, "메모"), c(shop, "메모")).let { assertEquals(listOf(memo, shop), it.blockedPkgs); assertNull("둘", ask(it)) }
-        assertNull(ask(find("뱅킹", c(bank, "뱅킹"))))
+        assertEquals(bank, ask(find("뱅킹", c(bank, "뱅킹"))))
         find("유튜브", c("com.google.android.youtube", "YouTube")).let { assertTrue(it.exact); assertNull("별칭", ask(it)) }
         assertTrue("허용한 앱이 있으면 그것을 연다", AppMatch.resolve("메모", listOf(c(memo, "메모"), c(talk, "메모"))) { it == talk } is AppMatch.Result.Found)
     }
@@ -167,15 +168,19 @@ class AskBeforePressTest {
         val t = Rig(); t.answer(ApprovalOutcome.TIMEOUT); repeat(3) { assertEquals(DenyCauses.APP_NO_ANSWER, t.ask().cause) }; assertEquals("시간 초과는 한 번만 더", 2, t.e.presenter.shown)
     }
 
-    @Test fun `bank, sign-in and protected apps never get the window`() {
+    @Test fun `bank and sign-in apps get the window, protected apps never do`() {
+        for (p in listOf(bank, "com.samsung.android.spay", "com.q.mywallet") + HelperScreens.SIGN_IN) {
+            val r = Rig(); r.e.bl.disallow(listOf(p)); r.answer(ApprovalOutcome.APPROVED); assertEquals(p, HereResult.ALLOWED, r.ask(p).result); assertFalse(p, r.e.bl.isBlocked(p)); assertEquals(1, r.e.presenter.shown)
+        }
         val r = Rig(); r.answer(ApprovalOutcome.APPROVED)
-        for (p in listOf(bank, "com.samsung.android.spay", "com.google.android.permissioncontroller") + HereAsk.SIGN_IN) { val a = r.ask(p); assertEquals(p, HereResult.AS_BEFORE, a.result); assertEquals(DenyCauses.BLOCKED_APP, a.cause) }
-        assertEquals(DenyCauses.POLICY, DenyCauses.parse(r.press(press("KB스타뱅킹"))!!.message)); assertEquals(0, r.e.presenter.shown)
+        r.ask("com.google.android.permissioncontroller").let { assertEquals(HereResult.AS_BEFORE, it.result); assertEquals(DenyCauses.BLOCKED_APP, it.cause) }; assertEquals(0, r.e.presenter.shown)
+        r.answer(ApprovalOutcome.DENIED); assertEquals(DenyCauses.APP_REFUSED, DenyCauses.parse(r.press(press("KB스타뱅킹"))!!.message))
+        r.e.presenter.lastSettings!!.let { assertNull(it.ask); assertEquals(1, it.secondConfirms.size); assertTrue(it.rows.isEmpty()) }; assertEquals(1, r.e.presenter.shown)
     }
 
     @Test fun `no window while stopped, paused, locked, on a protected or unknown screen`() {
         val set = listOf<(Env) -> Unit>({ it.engine.stopNow() }, { it.engine.pauseNow("user") }, { it.probe.locked = true },
-            { it.probe.wins = listOf(WindowInfo("com.google.android.permissioncontroller")) }, { it.probe.wins = listOf(WindowInfo(null)) }, { it.probe.wins = listOf(WindowInfo(bank)) })
+            { it.probe.wins = listOf(WindowInfo("com.google.android.permissioncontroller")) }, { it.probe.wins = listOf(WindowInfo(null)) })
         set.forEachIndexed { i, f -> val r = Rig(); r.answer(ApprovalOutcome.APPROVED); f(r.e); assertEquals("$i", HereResult.AS_BEFORE, r.ask().result); assertEquals(0, r.e.presenter.shown) }
     }
 

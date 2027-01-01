@@ -436,6 +436,8 @@ class SettingsSheet(
     val footer: Text? = null,
     /** 있으면 "○○ 앱이 막혀 있어요. Claude에게 허용할까요?" 창으로 그린다(6.3). 없으면 지금의 설정 변경 창. 지문·판정은 같다. */
     val ask: AskApps? = null,
+    /** 막힌 앱이 나온 그 자리에서 폰이 여쭤보는 창이다. 알림 글에 쓴다. */
+    val here: Boolean = false,
 ) {
     /** Claude가 지문을 줄여 달라고 한 창에만 붙는 한 줄(시안 33, L-13). 사람이 직접 바꿀 때는 없다. */
     val askedHint: Text? get() = if (requester != null && footer != null) TextRef(R.string.safety_fp_warn_not_asked) else null

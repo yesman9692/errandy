@@ -1306,7 +1306,7 @@ class OpenAppTool : ScreenTool("phone_open_app", operating = true) {
         fun find() = AppLauncher.resolve(c.svc, q) { pkg -> !c.policy.isBlockedPackage(pkg) && (!SystemProtection.isProtectedPackage(pkg) || pkg == SystemProtection.OWN_PACKAGE) }
         var m = find()
         // 이름이나 패키지가 정확히 맞는 막힌 앱 하나면 거절하기 전에 여쭤본다. 허용되면 다시 찾아 연다
-        val answer = (m as? AppMatch.Result.NotFound)?.takeIf { it.named }?.let { LaunchSurfaces.oneToAsk(it.blockedPkgs, emptySet(), c::neverAsked) }?.let { c.askFirst(it, name, null) }
+        val answer = (m as? AppMatch.Result.NotFound)?.takeIf { it.named }?.let { LaunchSurfaces.oneToAsk(it.blockedPkgs, emptySet(), ::neverAsked) }?.let { c.askFirst(it, name, null) }
         if (c.appAllowed) { c.backInFront(null); m = find() }
         val app: AppLauncher.AppRef = when (m) {
             is AppMatch.Result.Found -> AppLauncher.AppRef(m.pick.pkg, m.pick.label)

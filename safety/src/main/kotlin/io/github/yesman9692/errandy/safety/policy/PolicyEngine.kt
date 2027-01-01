@@ -610,6 +610,8 @@ class PolicyEngine(
     val hereAsk = HereAsk(tasks) { blockList.isBlocked(it) }
     /** 폰이 읽은 앱 이름(없으면 패키지 이름). 조립이 채운다. */
     @Volatile var appLabel: (String) -> String = { it }
+    /** 개발자 옵션·USB 디버깅 켜짐(모르면 null). 조립이 채운다. 금융 앱 경고 창의 한 줄에만 쓴다. */
+    @Volatile var devOptionsOn: () -> Boolean? = { null }
 
     /** 지금 보이는 창 가운데 앱 창 유형의 패키지들(모르면 null). 조립이 채운다. 창에 적는 글을 고르는 데만 쓴다. */
     @Volatile var appWindows: () -> Collection<String>? = { null }
@@ -629,7 +631,10 @@ class PolicyEngine(
         HereAsk.Situation(wins, halted = !blockList.isReady || isStopped() || isPaused() || isLocked(), handoff = handoff.isRunning, approvalOpen = isApprovalPending)
 
     private fun decideOn(wins: List<WindowInfo>?): HereAsk.Decision =
-        if (wins == null) HereAsk.Decision.AsBefore else hereAsk.decide(situation(wins), appLabel)
+        if (wins == null) HereAsk.Decision.AsBefore else hereAsk.decide(situation(wins))
+
+    /** 넘겨주기가 끝나면 지금 앞에 있는 막힌 앱을 그대로 둘 것인가(여쭤보거나 막기만 한다). 아니면 지금까지처럼 홈으로. */
+    fun staysAfterHandoff(): Boolean = windowsOrNull()?.let { hereAsk.decide(situation(it).copy(handoff = false)) != HereAsk.Decision.AsBefore } ?: false
 
     /** 지금 막고 있는 앱에 대해 Claude에게 줄 까닭(닫힌 값). */
     fun hereCause(): String = windowsOrNull()?.let { hereAsk.cause(it) } ?: DenyCauses.BLOCKED_APP
@@ -684,7 +689,7 @@ class PolicyEngine(
         }
         return fly(mine, asNow) {
             val wins = windowsOrNull()
-            when (if (wins == null || toolDisabled(ToolNames.canonical(tool))) HereAsk.Decision.AsBefore else hereAsk.decideApp(pkg, situation(wins), appLabel)) {
+            when (if (wins == null || toolDisabled(ToolNames.canonical(tool))) HereAsk.Decision.AsBefore else hereAsk.decideApp(pkg, situation(wins))) {
                 is HereAsk.Decision.Ask -> showHere(listOf(pkg), asNow, before = true)
                 HereAsk.Decision.Clear -> HereAnswer(HereResult.CLEARED)
                 HereAsk.Decision.Leave -> HereAnswer(HereResult.LEFT, hereAsk.causeOf(listOf(pkg)), listOf(pkg))
@@ -724,7 +729,8 @@ class PolicyEngine(
 
     /** 허용할지 여쭤보는 창을 띄우고 답을 적는다. [unanswered]는 답이 아닌 끝(정지·창을 못 띄움)에 줄 결과. */
     private suspend fun showHere(pkgs: List<String>, unanswered: HereAnswer, before: Boolean): HereAnswer {
-        val apps = pkgs.map { AppRef(it, appLabel(it), financial = false, suspicious = false) }
+        val apps = pkgs.map { p -> appLabel(p).let { AppRef(p, it, blockList.isFinancial(p), SuspiciousAppScanner.evaluate(p, it).suspicious) } }
+        val devOn = try { devOptionsOn() == true } catch (_: Exception) { false }
         val task = hereAsk.currentTask()
         synchronized(lock) {
             if (approvalPending) return unanswered
@@ -734,7 +740,7 @@ class PolicyEngine(
         var out = unanswered
         fireHereAsk(null)
         try {
-            val outcome = try { presenter.presentSettings(SettingsSheet.here(apps, knobs.readOnly, commandClientName, !before && floating(apps)), approvalTimeoutOverrideMs ?: knobs.approvalTimeoutMs) }
+            val outcome = try { presenter.presentSettings(SettingsSheet.here(apps, knobs.readOnly, commandClientName, !before && floating(apps), devOn), approvalTimeoutOverrideMs ?: knobs.approvalTimeoutMs) }
                 catch (e: kotlin.coroutines.cancellation.CancellationException) { throw e } catch (e: Exception) { ApprovalOutcome.POLICY_BLOCKED }
             val scope = try { presenter.takeAllowScope() } catch (_: Exception) { null } // 꺼내면 비워진다
             try { presenter.takeDenyReason() } catch (_: Exception) {}

@@ -22,14 +22,6 @@ class HereAsk(private val tasks: TaskLedger, private val isBlocked: (String?) ->
         const val SETTLE_MS = 300L
         /** 작업 밖에서 받은 답을 기억하는 시간. */
         const val OUTSIDE_MS = 10 * 60_000L
-
-        /** 로그인·인증·계정 결제를 맡는 시스템 앱. 이 창을 띄울지에만 쓴다 - 사람이 직접 허용한 것을 막지 않는다. */
-        val SIGN_IN: Set<String> = setOf("com.google.android.gms", "com.android.credentialmanager", "com.samsung.android.samsungpassautofill",
-            "com.osp.app.signin", "com.sec.android.app.billing")
-        fun isSignIn(pkg: String?): Boolean = PackageNames.normalize(pkg)?.let { it in SIGN_IN } ?: false
-
-        /** 이 창으로 허용하지 않는 앱인가: 금융·결제·인증 앱, 이름이 금융처럼 보이는 앱, 로그인을 맡는 시스템 앱. */
-        fun neverHere(pkg: String, label: String?): Boolean = isSignIn(pkg) || SuspiciousAppScanner.evaluate(pkg, label).suspicious
     }
 
     /** 창을 띄울지 볼 때의 바깥 사정. */
@@ -78,12 +70,11 @@ class HereAsk(private val tasks: TaskLedger, private val isBlocked: (String?) ->
     fun blockedApps(windows: List<WindowInfo>): List<String> =
         windows.filter { !it.widget && it.pkg != null && isBlocked(it.pkg) }.mapNotNull { it.pkg }.distinctBy { norm(it) }
 
-    fun decide(s: Situation, labelOf: (String) -> String?): Decision {
+    /** 은행·로그인 앱도 보통 앱과 똑같이 정한다. 다른 것은 창의 내용뿐이다([here]). */
+    fun decide(s: Situation): Decision {
         val apps = blockedApps(s.windows)
         if (s.windows.any { it.widget && isBlocked(it.pkg) && DefaultBlockList.matches(norm(it.pkg.orEmpty())) }) return Decision.AsBefore
         if (apps.isEmpty()) return Decision.Clear
-        // 순서가 뜻이 있다: 은행·인증 앱은 다른 창이 떠 있어도 늘 지금까지처럼 홈으로 보낸다
-        if (apps.any { neverHere(it, try { labelOf(it) } catch (_: Exception) { null }) }) return Decision.AsBefore
         if (s.halted || s.handoff) return Decision.AsBefore
         synchronized(lock) {
             sync()
@@ -100,11 +91,9 @@ class HereAsk(private val tasks: TaskLedger, private val isBlocked: (String?) ->
      * 막힌 앱 [pkg]를 누르거나 열기 전에 여쭤볼지. 앱이 아직 화면에 없으므로 창이 아니라 앱을 받는다. 기억과 횟수는 [decide]와 같은 것을 쓴다.
      * [Decision.Leave]는 이미 받은 답이나 횟수 때문이고(까닭은 [causeOf]), [Decision.AsBefore]는 지금까지의 거절 그대로다.
      */
-    fun decideApp(pkg: String, s: Situation, labelOf: (String) -> String?): Decision {
-        fun never(p: String) = neverHere(p, try { labelOf(p) } catch (_: Exception) { null })
-        if (never(pkg) || ProtectedScreens.isProtectedPackage(pkg)) return Decision.AsBefore
+    fun decideApp(pkg: String, s: Situation): Decision {
+        if (ProtectedScreens.isProtectedPackage(pkg)) return Decision.AsBefore
         if (!isBlocked(pkg)) return Decision.Clear
-        if (blockedApps(s.windows).any(::never)) return Decision.AsBefore
         if (s.halted || s.handoff || s.approvalOpen) return Decision.AsBefore
         if (s.windows.any { ProtectedScreens.isProtected(it) || it.pkg == null }) return Decision.AsBefore
         return synchronized(lock) { sync(); if (notAllowed >= MAX_NOT_ALLOWED || settled(norm(pkg))) Decision.Leave else Decision.Ask(listOf(pkg)) }
@@ -139,10 +128,18 @@ class HereAsk(private val tasks: TaskLedger, private val isBlocked: (String?) ->
     }
 }
 
-/** 막힌 자리의 여쭤보는 창. 금융·의심 앱은 여기에 오지 않으므로([HereAsk.neverHere]) 기간의 처음 값은 "계속"이다. */
-internal fun SettingsSheet.Companion.here(apps: List<AppRef>, viewOnly: Boolean, requester: String? = null, floating: Boolean = false): SettingsSheet = SettingsSheet(
-    requester = requester?.let { Raw(io.github.yesman9692.errandy.safety.tools.PlanTool.sanitize(it, 60)) } ?: TextRef(R.string.safety_settings_unnamed_device),
-    lines = listOf(TextRef(R.string.safety_settings_allow_app, apps.joinToString(", ") { it.label })),
-    bigWarnings = emptyList(), secondConfirms = emptyList(), reasonNote = null,
-    allowDefault = AllowScope.ALWAYS, ask = AskApps(apps, viewOnly, here = true, floating = floating),
-)
+/**
+ * 막힌 자리의 여쭤보는 창. 금융·의심 앱이 하나라도 있으면 Claude가 `phone_settings`로 요청했을 때와 같은 경고 창이고(기간의 처음 값은 "이번 작업만"),
+ * 아니면 보통 허용 창이다("계속"). 여기서 허용해도 계획은 이어지므로 "계획이 끝난다"는 안내가 붙는 [SettingsSheet.rows]는 늘 비운다.
+ */
+internal fun SettingsSheet.Companion.here(apps: List<AppRef>, viewOnly: Boolean, requester: String? = null, floating: Boolean = false, devOptionsOn: Boolean = false): SettingsSheet {
+    val plan = ChangePlan(listOf(SettingChange.AllowApps(apps)), devOptionsOn)
+    val warn = plan.hasFinancialOrSuspiciousAllow
+    return SettingsSheet(
+        requester = requester?.let { Raw(io.github.yesman9692.errandy.safety.tools.PlanTool.sanitize(it, 60)) } ?: TextRef(R.string.safety_settings_unnamed_device),
+        lines = if (warn) plan.lines() else listOf(TextRef(R.string.safety_settings_allow_app, apps.joinToString(", ") { it.label })),
+        bigWarnings = plan.bigWarnings, secondConfirms = plan.secondConfirms, reasonNote = null,
+        allowDefault = if (warn) AllowScope.TASK else AllowScope.ALWAYS,
+        ask = if (warn) null else AskApps(apps, viewOnly, here = true, floating = floating), here = true,
+    )
+}

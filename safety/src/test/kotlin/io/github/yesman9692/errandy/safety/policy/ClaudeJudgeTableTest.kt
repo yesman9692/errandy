@@ -48,7 +48,7 @@ class ClaudeJudgeTableTest {
     @Test fun row1_blockedAppIsRefusedWhateverClaudeAnswers() {
         for (does in Does.entries) {
             val e = env()
-            e.probe.wins = listOf(WindowInfo(talk), WindowInfo(bank))
+            e.probe.wins = listOf(WindowInfo(talk), WindowInfo(bank)); e.handledByHand()
             val r = e.press(does, pkg = talk, to = "엄마", amount = 1000)
             assertEquals(does.name, ErrorCodes.DENIED_BY_POLICY, err(r)); assertEquals(0, e.presenter.shown)
         }

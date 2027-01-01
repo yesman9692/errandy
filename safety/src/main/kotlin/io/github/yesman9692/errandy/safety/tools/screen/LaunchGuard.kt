@@ -123,7 +123,7 @@ object LaunchSurfaces {
         return oneToAsk(same, launchable.map { it.first }.toSet(), phone::never)?.let { Opened(it, name) }
     }
 
-    /** 이름이 같은 막힌 앱들([same]) 가운데 여쭤볼 하나. 여럿이면 앱 서랍에서 열 수 있는 것이 하나일 때만. 은행·결제·인증 앱이나 보호 앱이 섞여 있으면 없다. */
+    /** 이름이 같은 막힌 앱들([same]) 가운데 여쭤볼 하나. 여럿이면 앱 서랍에서 열 수 있는 것이 하나일 때만. 보호 앱이 섞여 있으면 없다. 은행 앱은 보통 앱과 같다. */
     fun oneToAsk(same: Collection<String>, launchable: Set<String>, never: (String) -> Boolean): String? =
         if (same.any(never)) null else same.singleOrNull() ?: same.filter { it in launchable }.singleOrNull()
 
@@ -200,7 +200,7 @@ internal interface PhoneApps {
     /** 앱 서랍에서 열 수 있는 앱들의 (패키지, 이름). */
     fun launchable(): List<Pair<String, String>>
     fun isBlocked(pkg: String): Boolean
-    /** 이 창으로 허용하지 않는 앱인가(은행·결제·인증 앱, 보호 앱). */
+    /** 이 창으로 허용하지 않는 앱인가(보호 앱). */
     fun never(pkg: String): Boolean
     /** [pkg]의 지금 창이 설정 앱의 첫 화면인가. */
     fun settingsHome(pkg: String?): Boolean
@@ -502,36 +502,35 @@ object LaunchWatch {
         }
     }
 
-    /** 여쭤보는 창의 답은 여기서 기다린다. 감시 스레드([pool])를 붙들면 그동안 은행 앱을 튕기지 못한다. */
+    /** 여쭤보는 창의 답은 여기서 기다린다. 감시 스레드([pool])를 붙들면 그동안 새로 나온 막힌 앱을 보지 못한다. */
     private val asker = java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "here-ask").apply { isDaemon = true } }
     private val asking = java.util.concurrent.atomic.AtomicBoolean(false)
 
     /**
      * 막힌 앱을 홈으로 보내지 않아도 되는가. 여쭤볼 수 있으면 다른 스레드에 맡기고 바로 돌아온다. 여쭤보지 않기로 한 앱이면 화면을 그대로 둔다(관문은 계속 막는다).
-     * 은행·결제·인증 앱처럼 이 창으로 허용하지 않는 것은 false = 지금까지처럼 홈으로. [seen]은 감시가 본 앱 창들 - 관문의 창 목록이 늦어도 은행 앱을 놓치지 않는다.
+     * 작업이 끝난 뒤에는 창을 띄우지 않고 그대로 둔다: 감시는 조금 더 이어지는데, "이번 작업만"으로 허용한 앱이 그때 다시 막혀 곧바로 또 여쭤보게 된다. 다음 명령이 오면 그때 여쭤본다.
+     * 은행·로그인 앱도 같다. 그사이 사라졌으면(Play 서비스는 잠깐 스쳐 가곤 한다) 홈으로 보낼 것이 없다. false = 여쭤볼 수 없어 지금까지처럼 홈으로(정지·넘겨주기·앱이 너무 많음).
      */
-    internal fun askInstead(engine: io.github.yesman9692.errandy.safety.policy.PolicyEngine, seen: Collection<String> = emptyList()): Boolean =
-        if (seen.any { engine.isBlockedPackage(it) && io.github.yesman9692.errandy.safety.policy.HereAsk.neverHere(it, engine.appLabel(it)) }) false
-        else when (engine.hereDecision()) {
+    internal fun askInstead(engine: io.github.yesman9692.errandy.safety.policy.PolicyEngine): Boolean =
+        when (engine.hereDecision()) {
             is io.github.yesman9692.errandy.safety.policy.HereAsk.Decision.Ask -> {
-                if (asking.compareAndSet(false, true)) asker.execute {
+                if (engine.tasks.currentId() != null && asking.compareAndSet(false, true)) asker.execute {
                     try { kotlinx.coroutines.runBlocking { engine.askHere() } } catch (_: Exception) {} finally { asking.set(false) }
                 }
                 true
             }
-            io.github.yesman9692.errandy.safety.policy.HereAsk.Decision.Leave -> true
-            io.github.yesman9692.errandy.safety.policy.HereAsk.Decision.Clear, io.github.yesman9692.errandy.safety.policy.HereAsk.Decision.AsBefore -> false
+            io.github.yesman9692.errandy.safety.policy.HereAsk.Decision.Leave, io.github.yesman9692.errandy.safety.policy.HereAsk.Decision.Clear -> true
+            io.github.yesman9692.errandy.safety.policy.HereAsk.Decision.AsBefore -> false
         }
 
     /** 누르기 직후 막힌 앱이 앞에 와서 여쭤본 결과. [cause]는 거부할 까닭(닫힌 값), 없으면 원래 결과를 그대로 낸다. [apps]는 그 막힌 앱의 패키지들. */
     internal class AfterPress(val allowed: Boolean, val cause: String?, val apps: List<String> = emptyList())
 
     /**
-     * 누르기 직후 막힌 앱이 앞에 왔을 때: 그 자리에서 여쭤보고 답을 기다린다. null = 지금까지처럼 홈으로 보내고 거부한다(은행·결제·인증 앱 등).
+     * 누르기 직후 막힌 앱이 앞에 왔을 때: 그 자리에서 여쭤보고 답을 기다린다. null = 여쭤볼 수 없어 지금까지처럼 홈으로 보내고 거부한다.
      * [seen]은 방금 본 앱 창들이다.
      */
     internal suspend fun askAfterPress(engine: io.github.yesman9692.errandy.safety.policy.PolicyEngine, seen: Collection<String>): AfterPress? {
-        if (seen.any { engine.isBlockedPackage(it) && io.github.yesman9692.errandy.safety.policy.HereAsk.neverHere(it, engine.appLabel(it)) }) return null
         val D = io.github.yesman9692.errandy.contracts.DenyCauses
         val a = engine.askHereFull()
         val apps = a.apps.ifEmpty { seen.filter { engine.isBlockedPackage(it) } }
@@ -564,7 +563,7 @@ object LaunchWatch {
         when (action) {
             Action.MARK_UNLOCK_CHECK -> { markUnlockCheck(now); return }
             Action.BOUNCE -> {
-                if (!askInstead(engine, q.bouncePackages)) {
+                if (!askInstead(engine)) {
                     markBounced(now, q.bouncePackages.filter { engine.isBlockedPackage(it) })
                     svc.global(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME)
                     toast(svc)

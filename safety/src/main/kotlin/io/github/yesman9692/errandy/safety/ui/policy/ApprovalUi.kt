@@ -185,7 +185,7 @@ class ActivityApprovalPresenter(private val app: Context) : ApprovalPresenter {
             val t = ResSafetyTexts(app)
             // 앱을 열어 줄지 여쭐 때는 알림 글도 그렇게 적는다. 앱 이름은 넣지 않는다(잠금 화면에 보일 수 있다)
             val asksApp = sheet.ask != null
-            val here = sheet.ask?.here == true
+            val here = sheet.here
             PolicyNotifier.post(app, NOTIF_ID, t.get(if (here) R.string.safety_here_notif_title else if (asksApp) R.string.safety_notif_ask_title else R.string.safety_notif_settings_title),
                 t.get(if (here) R.string.safety_here_notif_text else if (asksApp) R.string.safety_notif_ask_text else R.string.safety_notif_settings_text), pi, fullScreen = true)
         }

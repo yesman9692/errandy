@@ -4,6 +4,7 @@ import io.github.yesman9692.errandy.contracts.BlockReasons
 import io.github.yesman9692.errandy.contracts.DenyCauses
 import io.github.yesman9692.errandy.contracts.ErrorCodes
 import io.github.yesman9692.errandy.safety.policy.Env
+import io.github.yesman9692.errandy.safety.policy.handledByHand
 import io.github.yesman9692.errandy.safety.policy.FakeTool
 import io.github.yesman9692.errandy.safety.policy.Knob
 import io.github.yesman9692.errandy.safety.policy.ScreenProbe
@@ -45,7 +46,7 @@ class Alpha5ReasonsTest {
     @Test fun `차단 앱이 보이면 조작은 reason=blocked_app, 읽기는 hidden_screen + reason`() {
         val e = Env()
         e.add(FakeTool("phone_tap", Tier.FULL, Risk.LOW_WRITE, "com.kakao.talk", "x")); e.add(FakeTool("phone_read_screen", Tier.FULL, Risk.READ, null, "읽기"))
-        e.probe.wins = listOf(WindowInfo("com.kakao.talk"), WindowInfo(bank))
+        e.probe.wins = listOf(WindowInfo("com.kakao.talk"), WindowInfo(bank)); e.handledByHand()
         val t = e.send("phone_tap")
         assertEquals(ErrorCodes.DENIED_BY_POLICY, err(t)); assertEquals("reason=blocked_app", detail(t))
         val r = e.send("phone_read_screen").getJSONObject("result")
@@ -149,7 +150,7 @@ class Alpha5ReasonsTest {
         val e = Env()
         e.add(FakeTool("phone_tap", Tier.FULL, Risk.LOW_WRITE, "com.kakao.talk", "x"))
         assertTrue("처음엔 없다", e.engine.statusJson().isNull("last_block"))
-        e.probe.wins = listOf(WindowInfo("com.kakao.talk"), WindowInfo(bank))
+        e.probe.wins = listOf(WindowInfo("com.kakao.talk"), WindowInfo(bank)); e.handledByHand()
         assertEquals(ErrorCodes.DENIED_BY_POLICY, err(e.send("phone_tap")))
         e.probe.wins = listOf(WindowInfo("com.kakao.talk")) // 화면이 걷혔다
         e.now += 3_000

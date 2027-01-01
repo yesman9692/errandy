@@ -12,7 +12,6 @@ import io.github.yesman9692.errandy.safety.access.AgentAccessibilityService
 import io.github.yesman9692.errandy.safety.access.Win
 import io.github.yesman9692.errandy.safety.overlay.WorkSession
 import io.github.yesman9692.errandy.safety.tools.OutKind
-import io.github.yesman9692.errandy.safety.policy.HereAsk
 import io.github.yesman9692.errandy.safety.policy.PolicyEngine
 import io.github.yesman9692.errandy.safety.policy.PolicyRuntime
 import io.github.yesman9692.errandy.safety.tools.ActionRequest
@@ -720,9 +719,8 @@ internal suspend fun ToolCtx.backInFront(front: String?): Scene? {
     }
 }
 
-/** 이 창으로 허용하지 않는 앱인가(은행·결제·인증 앱, 보호 앱). */
-internal fun ToolCtx.neverAsked(pkg: String): Boolean =
-    SystemProtection.isProtectedPackage(pkg) || HereAsk.neverHere(pkg, PolicyRuntime.engineOrNull?.appLabel?.invoke(pkg))
+/** 이 창으로 허용하지 않는 앱인가(보호 앱). */
+internal fun neverAsked(pkg: String): Boolean = SystemProtection.isProtectedPackage(pkg)
 
 private fun ToolCtx.phoneApps(scene: SceneFacts): PhoneApps = object : PhoneApps {
     override fun blocked() = BlockedLabels.byLabel(svc, policy)

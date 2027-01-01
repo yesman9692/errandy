@@ -35,6 +35,8 @@ object SafetyWiring {
         engine.blockList.onChanged = { why -> io.github.yesman9692.errandy.safety.tools.screen.BlockedLabels.invalidate(); engine.onAllowListChanged(why) }
         engine.appLabel = { io.github.yesman9692.errandy.safety.policy.InstalledApps.labelOf(app, it) }
         engine.appWindows = { io.github.yesman9692.errandy.safety.access.AgentAccessibilityService.instance?.quickWindowPackages()?.filter { it.second }?.mapNotNull { it.first } }
+        val devOptionsOn = { io.github.yesman9692.errandy.safety.policy.DevStatus.isOn { key -> android.provider.Settings.Global.getInt(app.contentResolver, key, Int.MIN_VALUE).takeIf { it != Int.MIN_VALUE } } }
+        engine.devOptionsOn = devOptionsOn
         engine.probe = AccessibilityScreenProbe
         AccessibilityScreenProbe.deviceLocked = { isDeviceLocked(app) }
 
@@ -70,7 +72,7 @@ object SafetyWiring {
         io.github.yesman9692.errandy.safety.tools.ToolRegistry.register(io.github.yesman9692.errandy.safety.tools.SettingsGetTool(engine, PolicyRuntime.levels))
         io.github.yesman9692.errandy.safety.tools.ToolRegistry.register(io.github.yesman9692.errandy.safety.tools.SettingsRequestTool(
             engine, PolicyRuntime.levels, PolicyRuntime.settingsApplier, PolicyRuntime.settingsLimiter,
-            { io.github.yesman9692.errandy.safety.policy.DevStatus.isOn { key -> android.provider.Settings.Global.getInt(app.contentResolver, key, Int.MIN_VALUE).takeIf { it != Int.MIN_VALUE } } },
+            devOptionsOn,
             io.github.yesman9692.errandy.safety.tools.AndroidAppRefResolver(app, engine)))
         io.github.yesman9692.errandy.safety.tools.ToolRegistry.register(
             io.github.yesman9692.errandy.safety.tools.direct.StoredNotificationsTool({ PolicyRuntime.notificationStore }, { NotifyWiring.settingsFor(engine.knobs) }, { PolicyRuntime.notifications.isPicked(it) && !io.github.yesman9692.errandy.safety.policy.HelperScreens.isHelper(it) }))

@@ -101,6 +101,9 @@ class FakeTool(override val name: String, override val tier: Tier, val risk: Ris
     }
 }
 
+/** 시험용: 지금 보이는 막힌 앱을 사용자가 직접 하신 것으로 적는다. 여쭤보는 창 없이 막힌 채로 남는다(까닭은 blocked_app 그대로). */
+fun Env.handledByHand() = engine.hereAsk.noteDoneByHand(engine.probe!!.windows())
+
 class Env(blockReady: Boolean = true) {
     val store = InMemoryStore()
     var now = 1_000_000L
@@ -425,7 +428,7 @@ class PolicyTest {
         val open = e.add(FakeTool("phone_open_app", Tier.FULL, Risk.LOW_WRITE, "com.android.settings", "x"))
         val glob = e.add(FakeTool("phone_global", Tier.FULL, Risk.LOW_WRITE, null, "전역"))
         // 분할 화면: 두 번째 창이 차단 앱
-        e.probe.wins = listOf(WindowInfo("com.kakao.talk"), WindowInfo("com.kbstar.kbbank"))
+        e.probe.wins = listOf(WindowInfo("com.kakao.talk"), WindowInfo("com.kbstar.kbbank")); e.handledByHand()
         for (n in listOf("phone_read_screen", "phone_screenshot")) {
             val r = e.send(n); assertTrue(r.getBoolean("ok")); assertTrue(r.getJSONObject("result").getBoolean("hidden_screen"))
             assertFalse(r.getJSONObject("result").has("app"))

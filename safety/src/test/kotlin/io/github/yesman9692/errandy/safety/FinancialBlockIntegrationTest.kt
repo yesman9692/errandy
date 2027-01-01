@@ -8,6 +8,7 @@ import io.github.yesman9692.errandy.safety.notify.NotifySettings
 import io.github.yesman9692.errandy.safety.notify.NotifyWiring
 import io.github.yesman9692.errandy.safety.notify.Outcome
 import io.github.yesman9692.errandy.safety.policy.Env
+import io.github.yesman9692.errandy.safety.policy.handledByHand
 import io.github.yesman9692.errandy.safety.policy.FakeTool
 import io.github.yesman9692.errandy.safety.policy.Knob
 import io.github.yesman9692.errandy.safety.policy.NotificationPolicy
@@ -52,6 +53,7 @@ class FinancialBlockIntegrationTest {
     // ---------------------------------------------------------------- 화면 계층
     @Test fun blockedAppVisibleInSplitScreenHidesEverythingAndStopsEveryAction() {
         val (e, tools) = screenEnv(WindowInfo(talk, "Chat"), WindowInfo(bank, "Main")) // 분할 화면: 하나만 차단 앱이어도 화면 전체가 가려진다
+        e.handledByHand()
         for (n in screenReads) {
             val r = e.send(n)
             assertTrue(n, r.getBoolean("ok"))

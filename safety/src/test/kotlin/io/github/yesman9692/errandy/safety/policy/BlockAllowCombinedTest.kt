@@ -166,8 +166,9 @@ class BlockAllowCombinedTest {
         r.probe.wins = listOf(recents); r.probe.fg = recents.pkg
         assertTrue(r.call("phone_read_screen").getBoolean("ok")); assertEquals(0, r.win.shown)
         r.probe.wins = listOf(WindowInfo(bank, "Main"), recents)
-        assertFalse("은행 앱은 홈으로", LaunchWatch.askInstead(r.engine))
-        assertEquals(DenyCauses.BLOCKED_APP, r.call("phone_read_screen").hidden()); assertEquals(0, r.win.shown); assertEquals(1, read.ran)
+        r.win.answer.complete(ApprovalOutcome.DENIED)
+        assertEquals("은행 앱도 그 자리에서 여쭤본다", DenyCauses.APP_REFUSED, r.call("phone_read_screen").hidden()); assertEquals(1, r.win.shown); assertEquals(1, read.ran)
+        assertTrue("거절해도 홈으로 보내지 않는다", LaunchWatch.askInstead(r.engine)); assertEquals(1, r.win.shown)
     }
 
     @Test fun `the recents screen reads after allowing the app behind it`() = run { r ->
@@ -304,12 +305,12 @@ class BlockAllowCombinedTest {
         }
     }
 
-    @Test fun `F6 F7 a blocked app opened from a card is asked about and named, and a bank app goes home`() = run { r ->
+    @Test fun `F6 F7 a blocked app opened from a card is asked about and named, and so is a bank app`() = run { r ->
         r.probe.wins = listOf(WindowInfo(memo, "Main"), recents); r.win.answer.complete(ApprovalOutcome.DENIED)
         val a = LaunchWatch.askAfterPress(r.engine, listOf(memo, launcher))!!
         assertEquals(DenyCauses.APP_REFUSED, a.cause); assertEquals(listOf(memo), a.apps); assertFalse(a.allowed)
         r.probe.wins = listOf(WindowInfo(bank, "Main"), recents)
-        assertEquals(null, LaunchWatch.askAfterPress(r.engine, listOf(bank, launcher))); assertEquals(1, r.win.shown)
+        LaunchWatch.askAfterPress(r.engine, listOf(bank, launcher))!!.let { assertEquals(DenyCauses.APP_REFUSED, it.cause); assertEquals(listOf(bank), it.apps) }; assertEquals(2, r.win.shown)
     }
 
     @Test fun `F1 F7 names and press reach Claude's side as fields apart from the detail`() = run { r ->

@@ -21,6 +21,11 @@ object HelperScreens {
         "com.samsung.android.app.smartcapture", // 캡처·녹화
     )
 
+    /** 로그인·인증·계정 결제를 맡는 시스템 앱. 이 폰에서 보조 화면을 찾을 때 넣지 않는다 - 여쭤보지 않고 허용되지 않게. */
+    val SIGN_IN: Set<String> = setOf("com.google.android.gms", "com.android.credentialmanager", "com.samsung.android.samsungpassautofill",
+        "com.osp.app.signin", "com.sec.android.app.billing")
+    private fun isSignIn(pkg: String): Boolean = PackageNames.normalize(pkg) in SIGN_IN
+
     /** 이 폰에서 더 찾은 것(정규화된 이름). */
     @Volatile var found: Set<String> = emptySet()
         internal set
@@ -33,7 +38,7 @@ object HelperScreens {
 
     /** 후보 가운데 보조 화면으로 받아들일 것. 하나라도 어긋나면 뺀다. */
     fun accept(candidates: Collection<Candidate>): Set<String> = candidates.filter { c ->
-        c.system && !c.launcher && !SuspiciousAppScanner.evaluate(c.pkg, c.label).suspicious && !HereAsk.isSignIn(c.pkg) &&
+        c.system && !c.launcher && !SuspiciousAppScanner.evaluate(c.pkg, c.label).suspicious && !isSignIn(c.pkg) &&
             !ProtectedScreens.isProtectedPackage(c.pkg)
     }.mapNotNull { PackageNames.normalize(it.pkg) }.filter { !SystemComponents.isSystem(it) }.toSet()
 
