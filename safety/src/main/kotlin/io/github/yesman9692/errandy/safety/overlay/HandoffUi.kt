@@ -152,9 +152,11 @@ object HandoffUi {
                 val engine = PolicyRuntime.engineOrNull ?: return@execute
                 val hs = engine.handoff
                 if (!hs.isActive) return@execute
-                val step = HandoffDoneRules.step(hs.hasRecentWaiter(), blockedAppFront(engine))
+                // 직접 하기로 하신 막힌 앱이면 조용히 홈으로 나간다. 그 밖에는(패턴을 푼 뒤 나온 Play 서비스 등) 화면에 그대로 두고 다음 명령에서 여쭤본다
+                val byHand = hs.current()?.reason == HandoffReasons.BLOCKED_APP
+                val step = HandoffDoneRules.step(hs.hasRecentWaiter(), blockedAppFront(engine) && (byHand || !engine.staysAfterHandoff()))
                 // "막힌 앱"을 직접 하기로 하신 것이면, 지금 앞에 있는 그 앱을 허용할지 이번 작업 동안 여쭤보지 않는다(홈으로 나가기 전에 적는다)
-                if (hs.current()?.reason == HandoffReasons.BLOCKED_APP) engine.noteHandledByHand()
+                if (byHand) engine.noteHandledByHand()
                 pendingStep = step
                 // L-9: 끝내기(기록·알림·홈 전환이 도는 사이) 전에 조용한 틈을 먼저 건다
                 LaunchWatch.onHumanDone(claudeWaiting = HandoffDoneRules.claudeWaitingAfter(HandoffClose.DONE, step))

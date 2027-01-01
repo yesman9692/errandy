@@ -114,7 +114,7 @@ internal object HandoffGuide {
 
 /** [다 했어요] 때 폰이 할 일(H-FR-018·030, 순수 규칙). */
 internal enum class DoneStep {
-    /** 기다리는 Claude가 있다 + 차단 앱이 앞: 토스트·표시 없이 조용히 홈으로 한 번 나간다. */
+    /** 기다리는 Claude가 있다 + 직접 하시기로 한(또는 여쭤볼 수 없는) 차단 앱이 앞: 토스트·표시 없이 조용히 홈으로 한 번 나간다. */
     HOME_QUIET,
     /** 기다리는 Claude가 없다: 끝 문구를 "Claude에게 '계속'이라고 말해 주세요"로 바꾸고 Claude 앱을 앞으로 가져온다(설정 K21이 켜져 있을 때). */
     BRING_CLAUDE,
@@ -123,9 +123,9 @@ internal enum class DoneStep {
 }
 
 internal object HandoffDoneRules {
-    fun step(hasRecentWaiter: Boolean, blockedAppFront: Boolean): DoneStep = when {
+    fun step(hasRecentWaiter: Boolean, leaveApp: Boolean): DoneStep = when {
         !hasRecentWaiter -> DoneStep.BRING_CLAUDE
-        blockedAppFront -> DoneStep.HOME_QUIET
+        leaveApp -> DoneStep.HOME_QUIET
         else -> DoneStep.NONE
     }
 

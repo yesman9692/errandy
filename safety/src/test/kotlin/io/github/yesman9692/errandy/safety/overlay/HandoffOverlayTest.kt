@@ -211,7 +211,7 @@ class HandoffOverlayTest {
 
     // ---------- [다 했어요] 끝 처리(H-FR-018·030, H-AC-015·029) ----------
     @Test fun doneStepRules() {
-        assertEquals("기다리는 Claude 있음 + 허용 앱", DoneStep.NONE, HandoffDoneRules.step(hasRecentWaiter = true, blockedAppFront = false))
+        assertEquals("기다리는 Claude 있음 + 허용 앱", DoneStep.NONE, HandoffDoneRules.step(hasRecentWaiter = true, leaveApp = false))
         assertEquals("기다리는 Claude 있음 + 차단 앱 앞", DoneStep.HOME_QUIET, HandoffDoneRules.step(true, true))
         assertEquals("기다리는 Claude 없음", DoneStep.BRING_CLAUDE, HandoffDoneRules.step(false, false))
         assertEquals("기다리는 Claude 없으면 홈 나가기 없이 Claude 앱", DoneStep.BRING_CLAUDE, HandoffDoneRules.step(false, true))
