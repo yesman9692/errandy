@@ -625,10 +625,11 @@ class PolicyEngine(
     /** 창을 띄우지 않고 지금 어떻게 할지만 본다. 화면을 못 읽으면 지금까지처럼. */
     fun hereDecision(): HereAsk.Decision = decideOn(windowsOrNull())
 
-    private fun decideOn(wins: List<WindowInfo>?): HereAsk.Decision {
-        if (wins == null) return HereAsk.Decision.AsBefore
-        return hereAsk.decide(HereAsk.Situation(wins, halted = !blockList.isReady || isStopped() || isPaused() || isLocked(), handoff = handoff.isRunning, approvalOpen = isApprovalPending), appLabel)
-    }
+    private fun situation(wins: List<WindowInfo>) =
+        HereAsk.Situation(wins, halted = !blockList.isReady || isStopped() || isPaused() || isLocked(), handoff = handoff.isRunning, approvalOpen = isApprovalPending)
+
+    private fun decideOn(wins: List<WindowInfo>?): HereAsk.Decision =
+        if (wins == null) HereAsk.Decision.AsBefore else hereAsk.decide(situation(wins), appLabel)
 
     /** 지금 막고 있는 앱에 대해 Claude에게 줄 까닭(닫힌 값). */
     fun hereCause(): String = windowsOrNull()?.let { hereAsk.cause(it) } ?: DenyCauses.BLOCKED_APP
@@ -649,7 +650,10 @@ class PolicyEngine(
     /** 마지막으로 닫힌 여쭤보는 창의 결과. 그 창을 기다리던 읽기가 같은 답을 바로 받게 Dispatcher가 앞뒤를 비교한다. */
     @Volatile var hereLast: HereAnswer? = null; private set
 
-    private var hereFlight: kotlinx.coroutines.CompletableDeferred<HereAnswer>? = null
+    /** 떠 있거나 곧 뜰 여쭤보기. [before]: 막힌 앱이 화면에 나오기 전에([askBefore]) 여쭤본 것이다. [apps]: 창에 적은 앱(정하기 전에는 비어 있다). */
+    private class HereFlight(val before: Boolean, @Volatile var apps: List<String> = emptyList()) { val done = kotlinx.coroutines.CompletableDeferred<HereAnswer>() }
+    private var hereFlight: HereFlight? = null
+    private fun joinOrStart(mine: HereFlight): HereFlight? = synchronized(lock) { hereFlight ?: run { hereFlight = mine; null } }
 
     /**
      * 화면을 막고 있는 앱을 허용할지 여쭤보고 답을 기다린다. 이미 여쭤보는 중이면 같은 답을 함께 기다린다(신호가 겹쳐도 창은 하나).
@@ -659,20 +663,48 @@ class PolicyEngine(
 
     /** [askHere]와 같고, 거부할 까닭과 막힌 앱도 함께 준다. */
     suspend fun askHereFull(): HereAnswer {
-        val mine = kotlinx.coroutines.CompletableDeferred<HereAnswer>()
-        val other = synchronized(lock) { hereFlight ?: run { hereFlight = mine; null } }
-        if (other != null) return other.await()
-        var out = HereAnswer(HereResult.LEFT, DenyCauses.BLOCKED_APP)
-        try {
-            out = askHereOnce()
-            return out
-        } finally {
-            synchronized(lock) { hereFlight = null }
-            mine.complete(out)
+        val mine = HereFlight(before = false)
+        while (true) {
+            val other = joinOrStart(mine) ?: break
+            val answer = other.done.await()
+            if (!other.before) return answer // 누르기 전 여쭤보기의 답은 지금 화면의 답이 아니다: 끝난 뒤 화면을 다시 본다
+        }
+        return fly(mine, HereAnswer(HereResult.LEFT, DenyCauses.BLOCKED_APP)) { askHereOnce(mine) }
+    }
+
+    /**
+     * 막힌 앱 [pkg]를 [tool]로 누르거나 열기 전에 여쭤보고 답을 기다린다. 창·기억·횟수는 [askHere]와 같다.
+     * 이미 여쭤보는 중이면 바로 그 앱일 때만 같은 답을 기다린다. 까닭이 blocked_app이면 여쭤보지 않은 것이라 부르는 쪽이 지금까지의 거절을 쓴다.
+     */
+    suspend fun askBefore(pkg: String, tool: String): HereAnswer {
+        val asNow = HereAnswer(HereResult.AS_BEFORE, DenyCauses.BLOCKED_APP, listOf(pkg))
+        val mine = HereFlight(before = true, apps = listOf(pkg))
+        joinOrStart(mine)?.let { other ->
+            return if (other.apps.map { PackageNames.normalize(it) } == listOf(PackageNames.normalize(pkg))) other.done.await() else asNow
+        }
+        return fly(mine, asNow) {
+            val wins = windowsOrNull()
+            when (if (wins == null || toolDisabled(ToolNames.canonical(tool))) HereAsk.Decision.AsBefore else hereAsk.decideApp(pkg, situation(wins), appLabel)) {
+                is HereAsk.Decision.Ask -> showHere(listOf(pkg), asNow, before = true)
+                HereAsk.Decision.Clear -> HereAnswer(HereResult.CLEARED)
+                HereAsk.Decision.Leave -> HereAnswer(HereResult.LEFT, hereAsk.causeOf(listOf(pkg)), listOf(pkg))
+                HereAsk.Decision.AsBefore -> asNow
+            }
         }
     }
 
-    private suspend fun askHereOnce(): HereAnswer {
+    private suspend fun fly(mine: HereFlight, unanswered: HereAnswer, ask: suspend () -> HereAnswer): HereAnswer {
+        var out = unanswered
+        try {
+            out = ask()
+            return out
+        } finally {
+            synchronized(lock) { hereFlight = null }
+            mine.done.complete(out)
+        }
+    }
+
+    private suspend fun askHereOnce(mine: HereFlight): HereAnswer {
         // 까닭과 이름은 여쭤보지 않기로 정한 바로 그 창들에서 함께 모은다
         fun left(w: List<WindowInfo>?) = HereAnswer(HereResult.LEFT, w?.let { hereAsk.cause(it) } ?: DenyCauses.BLOCKED_APP, w?.let { blockingApps(it) }.orEmpty())
         fun skip(d: HereAsk.Decision, w: List<WindowInfo>?): HereAnswer? = when (d) {
@@ -686,17 +718,23 @@ class PolicyEngine(
         val wins = windowsOrNull()
         val d = decideOn(wins)
         skip(d, wins)?.let { return it }
-        val apps = (d as HereAsk.Decision.Ask).pkgs.map { AppRef(it, appLabel(it), financial = false, suspicious = false) }
+        mine.apps = (d as HereAsk.Decision.Ask).pkgs
+        return showHere(mine.apps, left(wins), before = false)
+    }
+
+    /** 허용할지 여쭤보는 창을 띄우고 답을 적는다. [unanswered]는 답이 아닌 끝(정지·창을 못 띄움)에 줄 결과. */
+    private suspend fun showHere(pkgs: List<String>, unanswered: HereAnswer, before: Boolean): HereAnswer {
+        val apps = pkgs.map { AppRef(it, appLabel(it), financial = false, suspicious = false) }
         val task = hereAsk.currentTask()
         synchronized(lock) {
-            if (approvalPending) return left(wins)
+            if (approvalPending) return unanswered
             approvalPending = true; appAsk = true
         }
         val asked = apps.map { it.pkg }
-        var out = left(wins)
+        var out = unanswered
         fireHereAsk(null)
         try {
-            val outcome = try { presenter.presentSettings(SettingsSheet.here(apps, knobs.readOnly, commandClientName, floating(apps)), approvalTimeoutOverrideMs ?: knobs.approvalTimeoutMs) }
+            val outcome = try { presenter.presentSettings(SettingsSheet.here(apps, knobs.readOnly, commandClientName, !before && floating(apps)), approvalTimeoutOverrideMs ?: knobs.approvalTimeoutMs) }
                 catch (e: kotlin.coroutines.cancellation.CancellationException) { throw e } catch (e: Exception) { ApprovalOutcome.POLICY_BLOCKED }
             val scope = try { presenter.takeAllowScope() } catch (_: Exception) { null } // 꺼내면 비워진다
             try { presenter.takeDenyReason() } catch (_: Exception) {}
@@ -714,7 +752,8 @@ class PolicyEngine(
             }
             return out
         } finally {
-            hereLast = out // 창이 닫혔다고 알리기 전에 남긴다: 기다리던 읽기가 옛 답을 보지 않게
+            // 창이 닫혔다고 알리기 전에 남긴다: 기다리던 읽기가 옛 답을 보지 않게. 누르기 전 여쭤보기는 막힌 앱이 화면에 없으므로 남기지 않는다 - 기다리던 읽기는 평소대로 읽는다
+            if (!before) hereLast = out
             synchronized(lock) { approvalPending = false; appAsk = false }
             fireHereAsk(out.result)
         }

@@ -96,6 +96,20 @@ class HereAsk(private val tasks: TaskLedger, private val isBlocked: (String?) ->
         return Decision.Ask(apps)
     }
 
+    /**
+     * 막힌 앱 [pkg]를 누르거나 열기 전에 여쭤볼지. 앱이 아직 화면에 없으므로 창이 아니라 앱을 받는다. 기억과 횟수는 [decide]와 같은 것을 쓴다.
+     * [Decision.Leave]는 이미 받은 답이나 횟수 때문이고(까닭은 [causeOf]), [Decision.AsBefore]는 지금까지의 거절 그대로다.
+     */
+    fun decideApp(pkg: String, s: Situation, labelOf: (String) -> String?): Decision {
+        fun never(p: String) = neverHere(p, try { labelOf(p) } catch (_: Exception) { null })
+        if (never(pkg) || ProtectedScreens.isProtectedPackage(pkg)) return Decision.AsBefore
+        if (!isBlocked(pkg)) return Decision.Clear
+        if (blockedApps(s.windows).any(::never)) return Decision.AsBefore
+        if (s.halted || s.handoff || s.approvalOpen) return Decision.AsBefore
+        if (s.windows.any { ProtectedScreens.isProtected(it) || it.pkg == null }) return Decision.AsBefore
+        return synchronized(lock) { sync(); if (notAllowed >= MAX_NOT_ALLOWED || settled(norm(pkg))) Decision.Leave else Decision.Ask(listOf(pkg)) }
+    }
+
     private fun settled(p: String) = p in refused || p in own || (timeouts[p] ?: 0) >= MAX_TIMEOUTS
 
     private fun outside(ended: Long) = "outside:$ended"
