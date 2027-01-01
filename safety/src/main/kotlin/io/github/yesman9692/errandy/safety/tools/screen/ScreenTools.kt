@@ -1045,12 +1045,14 @@ private fun ToolCtx.requireSpot(spot: Spot, pkg: String?, v: Viewed, x: Int, y: 
     }
 }
 
+/** 획이 처음 닿은 누를 수 있는 요소의 자리. */
+private fun startBox(v: Viewed): Box? = v.start?.clickTarget?.let { n -> Rect().also { n.getBoundsInScreen(it) }.let { Box(it.left, it.top, it.right, it.bottom) } }
+
 /** 누르기가 되는 좌표 획의 이름 대조. 밀기는 폰이 누르기로 처리할 때만 대조한다(지도·슬라이더·큰 카드 안의 밀기는 label을 맞게 적으면 된다). */
 private fun ToolCtx.checkSpot(spot: Spot?, isSwipe: Boolean, pkg: String?, v: Viewed, x: Int, y: Int, x2: Int, y2: Int, code: String): String? {
     if (spot == null) return null
     if (isSwipe) {
-        val box = v.start?.clickTarget?.let { n -> Rect().also { n.getBoundsInScreen(it) }.let { Box(it.left, it.top, it.right, it.bottom) } }
-        if (!GestureShape.swipePresses(v.swipe, box, x2, y2, ViewConfiguration.get(svc).scaledTouchSlop)) return null
+        if (!GestureShape.swipePresses(v.swipe, startBox(v), x2, y2, ViewConfiguration.get(svc).scaledTouchSlop)) return null
     }
     return requireSpot(spot, pkg, v, x, y, code, if (isSwipe) "This swipe stays on one element, so it can press it. " else "")
 }
@@ -1140,6 +1142,7 @@ private suspend fun ToolCtx.guardedStroke(
         it.buttonBox = boxOf(before.node)
         it.rowNames = rowNames
         it.turnsCards = turnsCards
+        it.scrolls = GestureShape.scrolls(before.swipe, startBox(before), x1, y1, x2, y2, ViewConfiguration.get(svc).scaledTouchSlop)
         if (scene.recentsScreen) it.cardNames = before.node?.let { n -> NodeReader.nameGroups(n).flatten() + NodeReader.labelOf(n) }.orEmpty() // 바깥 칸의 이름은 빼고 눌리는 요소만
         it.textScene = { WindowText.read(scene().targets, win.pkg, win.id) }
         // 돈 창에서 [지문으로 …]을 누른 순간 그 자리의 요소가 그대로인가

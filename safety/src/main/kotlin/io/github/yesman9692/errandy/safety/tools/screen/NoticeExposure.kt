@@ -44,6 +44,13 @@ object GestureShape {
         !swipe || (target != null && Box(target.left - slop, target.top - slop, target.right + slop, target.bottom + slop).contains(x2, y2))
 
     /**
+     * 화면을 위아래로 미는 획인가: 누르기가 되지 않는 밀기([swipe], [swipePresses]가 아님)이고 세로로 더 길다.
+     * 시작한 자리의 줄을 누르지 않으므로 그 줄의 이름을 막힌 앱과 견주지 않는다.
+     */
+    fun scrolls(swipe: Boolean, target: Box?, x1: Int, y1: Int, x2: Int, y2: Int, slop: Int): Boolean =
+        !swipePresses(swipe, target, x2, y2, slop) && Math.abs(y2 - y1) > Math.abs(x2 - x1)
+
+    /**
      * 표본 점들 아래의 "누를 수 있는 요소"가 전부 같은 하나인가(0.2.7 L-34). 하나라도 없거나(null) 다르면 false.
      * 긴 밀기도 이 경우에는 그 요소를 누르는 것과 다름없어 누르기로 분류한다.
      */

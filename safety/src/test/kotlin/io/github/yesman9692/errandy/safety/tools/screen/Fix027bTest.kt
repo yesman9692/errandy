@@ -279,6 +279,40 @@ class Fix027bTest {
         assertFalse("줄 전체가 스위치면 이름을 스스로 갖는다", LaunchSurfaces.needsRow("카카오톡", true, 1000, 1080)); assertFalse(LaunchSurfaces.needsRow("강제 중지", false, 300, 1080))
     }
 
+    /** 설정 첫 화면에서 막힌 앱 이름 줄(0~1080 × 1500~1700)에서 시작하는 획이 그 이름 때문에 거절되나. */
+    private fun strokeRefused(x1: Int, y1: Int, x2: Int, y2: Int, recents: Boolean = false): Boolean {
+        val line = Box(0, 1500, 1080, 1700)
+        val long = !GestureShape.isTapLike(x1, y1, x2, y2, 3f)
+        // 표본 점이 모두 한 줄 안이면 누르기로 분류된다(viewAt과 같은 규칙)
+        val swipe = long && !GestureShape.insideOneClickable(GestureShape.samples(x1, y1, x2, y2, true).map { (x, y) -> if (line.contains(x, y)) line else null })
+        val action = if (swipe) ScreenAction.GESTURE_SWIPE else ScreenAction.GESTURE_TAP
+        return LaunchSurfaces.checksName(action, recents && RecentsCards.turns(long, x1, y1, x2, y2), GestureShape.scrolls(swipe, line, x1, y1, x2, y2, 24), recents) &&
+            LaunchSurfaces.rejectsPress("com.android.settings", "KB스타뱅킹", emptyList(), names.keys)
+    }
+
+    @Test fun scrollingUpOrDownFromABlockedAppsRowIsNotAPress() {
+        // 방향 스크롤의 대신 밀기: 목록 영역 안을 긋는다
+        for (dir in listOf(Direction.DOWN, Direction.UP)) {
+            val p = swipeFor(dir, 0, 0, 1080, 2200)
+            assertFalse("$dir", LaunchSurfaces.checksName(ScreenAction.GESTURE_SWIPE, false, GestureShape.scrolls(true, Box(0, p[1] - 100, 1080, p[1] + 100), p[0], p[1], p[2], p[3], 24), false))
+        }
+        assertFalse("좌표로 위로", strokeRefused(540, 1600, 540, 700)); assertFalse("좌표로 아래로", strokeRefused(540, 1600, 540, 2100)); assertFalse("조금 비스듬해도", strokeRefused(540, 1600, 700, 900))
+        assertTrue("누르기", strokeRefused(540, 1600, 540, 1600)); assertTrue("짧은 밀기", strokeRefused(540, 1600, 540, 1500))
+        assertTrue("한 줄 안에서 끝나는 밀기", strokeRefused(540, 1510, 540, 1690)); assertTrue("줄 가장자리에서 끝나 누르기가 될 수 있는 밀기", strokeRefused(540, 1690, 540, 1490))
+        assertTrue("가로 밀기", strokeRefused(900, 1600, 100, 1600)); assertTrue("가로로 더 긴 밀기", strokeRefused(900, 1600, 100, 1000)); assertTrue("딱 대각선", strokeRefused(900, 1600, 300, 1000))
+        for (a in listOf(ScreenAction.TAP, ScreenAction.LONG_PRESS, ScreenAction.GESTURE_TAP)) assertTrue("$a", LaunchSurfaces.checksName(a, false, true, false))
+    }
+
+    @Test fun recentsCardsAreJudgedAsBefore() {
+        assertTrue("세로로 밀면 카드가 닫힌다", strokeRefused(540, 1600, 540, 700, recents = true)); assertFalse("카드 넘기기", strokeRefused(900, 1600, 100, 1600, recents = true))
+        assertTrue(RecentsCards.refuses(ScreenAction.GESTURE_SWIPE, false, listOf("KB스타뱅킹"), { phoneApps }, { names.keys }))
+    }
+
+    @Test fun aScrollOverABlockedAppsScreenIsStillRefused() {
+        val e = Env(); val x = try { auth(e, Auth(ScreenAction.GESTURE_SWIPE, "phone_gesture", Scene2(listOf(bank)), bank, "s", does = io.github.yesman9692.errandy.safety.tools.Does.NONE).also { it.scrolls = true }); null } catch (t: ToolException) { t }
+        assertEquals("reason=blocked_app", x!!.message)
+    }
+
     private class V(val text: String = "", val top: Int = 0, val bottom: Int = 100, val clickable: Boolean = false, val checkable: Boolean = false, val scrolls: Boolean = false, vararg val kids: V) {
         var up: V? = null
         init { kids.forEach { it.up = this } }

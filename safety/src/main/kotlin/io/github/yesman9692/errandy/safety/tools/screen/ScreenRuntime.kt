@@ -433,6 +433,8 @@ class Auth(
     var cardNames: List<String>? = null
     /** 최근 앱 화면에서 카드를 넘기는 밀기다(누르기가 아니다). */
     var turnsCards: Boolean = false
+    /** 화면을 위아래로 미는 획이다([GestureShape.scrolls]). */
+    var scrolls: Boolean = false
     /** Claude가 연 알림창만 닫는 `back`이다(아래 앱은 뒤로 가지 않는다). 알림창 때문에 막힌 화면에서도 된다. */
     var closesShade: Boolean = false
 
@@ -674,7 +676,7 @@ suspend fun ToolCtx.authorize(a: Auth): Boolean {
         throw deniedBy(DenyCauses.POLICY, LaunchSurfaces.namedApps(pressing, BlockedLabels.byLabel(svc, policy)))
     }
     // 0.2.7 C-2 ②: 런처·공유 시트·최근 앱에서 차단 앱 이름을 누르면 미리 거부(까닭은 policy, 맞아떨어진 막힌 앱의 이름을 함께)
-    if (!a.turnsCards && (a.action == ScreenAction.TAP || a.action == ScreenAction.LONG_PRESS || a.action == ScreenAction.GESTURE_TAP || a.action == ScreenAction.GESTURE_SWIPE) &&
+    if (LaunchSurfaces.checksName(a.action, a.turnsCards, a.scrolls, a.scene.recentsScreen) &&
         LaunchSurfaces.rejectsPress(a.pkg, a.label, a.rowNames, BlockedLabels.collect(svc, policy))
     ) {
         try { policy.check(ActionRequest(a.tool, a.pkg, Risk.BLOCKED, "차단 앱 열기 시도")) } catch (_: Exception) {} // i18n:log

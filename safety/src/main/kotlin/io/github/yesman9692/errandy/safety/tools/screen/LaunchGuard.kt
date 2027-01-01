@@ -89,6 +89,13 @@ object LaunchSurfaces {
     fun rejectsPress(pkg: String?, label: String?, row: List<String>, labels: Set<String>): Boolean =
         rejectsClick(pkg, label, labels) || (isSettingsLike(pkg) && row.any { NameMatch.containsAny(it, labels) })
 
+    /** [rejectsPress]로 이름을 견줄 동작인가. 카드 넘기기와 위아래로 미는 획([GestureShape.scrolls])은 그 자리를 누르지 않는다. 최근 앱 화면의 세로 밀기는 카드를 닫으므로 견준다. */
+    fun checksName(action: ScreenAction, turnsCards: Boolean, scrolls: Boolean, recents: Boolean): Boolean = when (action) {
+        ScreenAction.TAP, ScreenAction.LONG_PRESS, ScreenAction.GESTURE_TAP -> !turnsCards
+        ScreenAction.GESTURE_SWIPE -> !turnsCards && (!scrolls || recents)
+        else -> false
+    }
+
     /** 같은 줄의 글까지 볼 누르기인가: 이름이 없거나, 줄 끝의 작은 스위치라 이름이 켜짐·꺼짐뿐일 수 있을 때. 줄 전체는 이름을 스스로 갖고 있다. */
     fun needsRow(label: String, checkable: Boolean, width: Int, windowWidth: Int): Boolean = label.isBlank() || (checkable && width * 2 < windowWidth)
 
