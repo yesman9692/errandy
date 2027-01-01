@@ -151,6 +151,12 @@ object NodeReader {
         return NameGroups.of(ownPieces(n), kids.distinct())
     }
 
+    /** 짧게 누를 요소 [n]의 첫 이름과, 스위치·체크 칸이 들어 있는지. */
+    fun openingPress(n: AccessibilityNodeInfo): OpeningPress {
+        fun checkable(c: AccessibilityNodeInfo, depth: Int): Boolean = c.isCheckable || (depth < 6 && (0 until c.childCount).any { i -> c.getChild(i)?.let { checkable(it, depth + 1) } == true })
+        return OpeningPress(nameGroups(n).flatten().firstOrNull(), checkable(n, 0))
+    }
+
     private fun collectPieces(n: AccessibilityNodeInfo, depth: Int, out: MutableList<String>) {
         if (depth > 4 || out.size >= 12) return
         for (i in 0 until n.childCount) {

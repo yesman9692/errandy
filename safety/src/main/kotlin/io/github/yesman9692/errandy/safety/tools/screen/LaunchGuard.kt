@@ -1,6 +1,8 @@
 package io.github.yesman9692.errandy.safety.tools.screen
 
+import io.github.yesman9692.errandy.contracts.DenyCauses
 import io.github.yesman9692.errandy.safety.access.AgentAccessibilityService
+import io.github.yesman9692.errandy.safety.policy.PolicyEngine
 import io.github.yesman9692.errandy.safety.tools.PolicyGate
 import java.util.Locale
 import kotlin.coroutines.Continuation
@@ -96,6 +98,35 @@ object LaunchSurfaces {
         else -> false
     }
 
+    /** 설정 앱의 첫 화면인가: 지금 창의 클래스([shown])가 설정을 여는 액티비티([opens])나 그 본체([target])와 같다. 모르면 아니다. */
+    fun isSettingsHome(shown: String?, opens: String?, target: String?): Boolean = shown != null && (shown == opens || shown == target)
+
+    /**
+     * 막힌 앱을 여는 누르기면 그 앱, 아니거나 알 수 없으면 null(거절만 한다). 여는 누르기는 다음이 모두 맞을 때만이다:
+     * 짧은 누르기이고([Auth.opening]), 앱을 여는 자리이고(런처·공유 창 등, 최근 앱 카드, 설정 첫 화면), 누른 것의 첫 이름이 막힌 앱 이름과 똑같고,
+     * 스위치가 아니며 다른 막힌 앱의 이름이 함께 걸리지 않는다.
+     */
+    internal fun openedApp(a: Auth, phone: PhoneApps): Opened? {
+        val press = a.opening ?: return null
+        if ((a.action != ScreenAction.TAP && a.action != ScreenAction.GESTURE_TAP) || press.checkable) return null
+        val s = a.scene
+        if (s.unknownApp || s.protectedHit || s.visiblePackages.any(phone::isBlocked) || s.blockedAppsInTitle(a.pkg).isNotEmpty()) return null
+        if (!s.recentsScreen && !isSurface(norm(a.pkg)) && !phone.settingsHome(a.pkg)) return null
+        val labels = phone.blocked()
+        val first = LauncherAllow.normLabel(press.name.orEmpty())
+        val name = listOfNotNull(first, first.substringBefore(',').trim().takeIf { s.recentsScreen })
+            .firstOrNull { n -> n.isNotEmpty() && labels.keys.any { LauncherAllow.normLabel(it) == n } } ?: return null
+        val same = labels.filterKeys { LauncherAllow.normLabel(it) == name }.values.flatten().toSet()
+        if (namedApps(listOfNotNull(press.name, a.label) + a.names + a.cardNames.orEmpty() + a.rowNames, labels).any { it !in same }) return null
+        val launchable = phone.launchable()
+        if (launchable.any { (p, l) -> !phone.isBlocked(p) && LauncherAllow.normLabel(l) == name }) return null // 허용한 앱과 이름이 같다
+        return oneToAsk(same, launchable.map { it.first }.toSet(), phone::never)?.let { Opened(it, name) }
+    }
+
+    /** 이름이 같은 막힌 앱들([same]) 가운데 여쭤볼 하나. 여럿이면 앱 서랍에서 열 수 있는 것이 하나일 때만. 은행·결제·인증 앱이나 보호 앱이 섞여 있으면 없다. */
+    fun oneToAsk(same: Collection<String>, launchable: Set<String>, never: (String) -> Boolean): String? =
+        if (same.any(never)) null else same.singleOrNull() ?: same.filter { it in launchable }.singleOrNull()
+
     /** 같은 줄의 글까지 볼 누르기인가: 이름이 없거나, 줄 끝의 작은 스위치라 이름이 켜짐·꺼짐뿐일 수 있을 때. 줄 전체는 이름을 스스로 갖고 있다. */
     fun needsRow(label: String, checkable: Boolean, width: Int, windowWidth: Int): Boolean = label.isBlank() || (checkable && width * 2 < windowWidth)
 
@@ -152,6 +183,81 @@ object LaunchSurfaces {
         val t = norm(text)
         return labels.filterKeys { it.isNotEmpty() && t.contains(it) }.values.flatten().distinct()
     }
+}
+
+/** 짧은 누르기 하나. [name]: 눌리는 요소의 첫 이름. [checkable]: 스위치·체크 칸이거나 그것을 품고 있다. */
+class OpeningPress(val name: String?, val checkable: Boolean)
+
+/** 누르기가 열 막힌 앱과, 화면에서 맞은 이름([LauncherAllow.normLabel]). */
+internal class Opened(val pkg: String, val name: String)
+
+/** 이름으로 막힌 앱을 가르는 데 필요한 이 폰의 사정. */
+internal interface PhoneApps {
+    /** 이름(소문자) -> 그 이름을 쓰는 막힌 앱들([BlockedLabels.byLabel]). */
+    fun blocked(): Map<String, Set<String>>
+    /** 최근 앱 화면에서 누를 수 있는 카드의 이름([openAppNames]). */
+    fun openCards(): Set<String>
+    /** 앱 서랍에서 열 수 있는 앱들의 (패키지, 이름). */
+    fun launchable(): List<Pair<String, String>>
+    fun isBlocked(pkg: String): Boolean
+    /** 이 창으로 허용하지 않는 앱인가(은행·결제·인증 앱, 보호 앱). */
+    fun never(pkg: String): Boolean
+    /** [pkg]의 지금 창이 설정 앱의 첫 화면인가. */
+    fun settingsHome(pkg: String?): Boolean
+}
+
+/** 막힌 앱의 이름을 누르는 것을 막는 관문. 여는 누르기면 거절하기 전에 한 번 여쭤본다. */
+internal object NamedPress {
+    class Refusal(val note: String, val apps: List<String>)
+
+    /** 허용됐는데 화면이 달라져 누르지 않았다([ErrorCode.STALE]). */
+    const val ALLOWED_STALE = "The user just allowed this app, but the screen changed, so nothing was pressed. Read the screen and press again, or use phone_navigate open_app."
+
+    /** 이름 때문에 거절할 누르기인가. [asked]: 방금 허용된 이름 - 그 이름만 같은, 앱 서랍에서 열 수 없는 앱은 세지 않는다. */
+    fun refusal(a: Auth, phone: PhoneApps, asked: String? = null): Refusal? {
+        val labels: Map<String, Set<String>> by lazy {
+            val all = phone.blocked()
+            if (asked == null) all else {
+                val launchable = phone.launchable().map { it.first }.toSet()
+                all.mapValues { (l, apps) -> if (LauncherAllow.normLabel(l) == asked) apps.filterTo(LinkedHashSet()) { it in launchable } else apps }.filterValues { it.isNotEmpty() }
+            }
+        }
+        // 최근 앱 화면: 이름이 허용한 앱과 같은 카드만 누른다
+        val pressing = a.cardNames ?: (a.names + listOfNotNull(a.label))
+        if (a.scene.recentsScreen && RecentsCards.refuses(a.action, a.turnsCards, pressing, phone::openCards) { labels.keys })
+            return Refusal("최근 앱 화면의 막힌 자리", LaunchSurfaces.namedApps(pressing, labels)) // i18n:log
+        // 0.2.7 C-2 ②: 런처·공유 시트·최근 앱·설정에서 차단 앱 이름을 누르면 미리 거부
+        if (LaunchSurfaces.checksName(a.action, a.turnsCards, a.scrolls, a.scene.recentsScreen) && LaunchSurfaces.rejectsPress(a.pkg, a.label, a.rowNames, labels.keys))
+            return Refusal("차단 앱 열기 시도", LaunchSurfaces.namedApps(listOfNotNull(a.label) + a.rowNames, labels)) // i18n:log
+        return null
+    }
+
+    /**
+     * 이름 관문을 지나 [gate](평소 관문)로 간다. 허용되면 [back]이 준 새 장면으로 처음부터 다시 지난다 - 한 번의 누르기에서 여쭤보기는 한 번뿐이다.
+     * @param ask 여쭤보고 답을 기다린다([PolicyEngine.askBefore])
+     * @param back 창이 닫히고 원래 화면이 돌아온 뒤의 새 장면. 돌아오지 않으면 null
+     * @param refused 정말 거절할 때만 남기는 기록
+     */
+    suspend fun authorize(
+        a: Auth, phone: PhoneApps, ask: suspend (String) -> PolicyEngine.HereAnswer, back: suspend () -> SceneFacts?,
+        refused: suspend (String) -> Unit, gate: suspend (Auth) -> Boolean,
+    ): Boolean {
+        val no = refusal(a, phone) ?: return gate(a)
+        val app = LaunchSurfaces.openedApp(a, phone)
+        val answer = app?.let { ask(it.pkg) }
+        if (app == null || answer?.cause != null) { refused(no.note); throw refusedBy(answer) ?: deniedBy(DenyCauses.POLICY, no.apps) }
+        val fresh = a.at(back() ?: throw ToolException(ErrorCode.STALE, ALLOWED_STALE))
+        refusal(fresh, phone, app.name)?.let { refused(it.note); throw deniedBy(DenyCauses.POLICY, it.apps) }
+        return gate(fresh)
+    }
+
+    /** 여쭤본 답(또는 이미 받은 답) 때문에 하지 않는다. 여쭤보지 않은 것이면 null = 지금까지의 거절. */
+    fun refusedBy(answer: PolicyEngine.HereAnswer?): ToolException? =
+        answer?.cause?.takeIf { it == DenyCauses.APP_REFUSED || it == DenyCauses.APP_NO_ANSWER }?.let { deniedBy(it, answer.apps) }
+
+    /** 허용된 뒤 누르지 못하고 끝난 까닭: 화면이나 요소가 달라진 것이면 [ALLOWED_STALE]. 승인 창이 닫힌 까닭은 그대로 둔다. */
+    fun afterAllowed(e: ToolException): ToolException =
+        if ((e.code == ErrorCode.STALE || e.code == ErrorCode.TARGET_CHANGED) && e.message != APPROVAL_CLOSED_DETAIL && e.message != MONEY_CHANGED_DETAIL) ToolException(ErrorCode.STALE, ALLOWED_STALE) else e
 }
 
 /**

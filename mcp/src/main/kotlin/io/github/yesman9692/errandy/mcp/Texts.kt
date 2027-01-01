@@ -111,7 +111,7 @@ internal object Texts {
         E.APP_NOT_FOUND to "No app was found under exactly that name or package. It may still be installed under another name, so check the exact name as shown on the phone or ask the user " +
             "(if you gave a package name, retry once with the name); do not open a phone_handoff card for it. " +
             "(phone_settings also gives this when several apps match; phone_intent when no allowed app can take it: then phone_handoff reason=blocked_app.)",
-        E.APP_BLOCKED to "Installed, but the user has not allowed Errandy to use it. Do not work around it." + ASK_APP,
+        E.APP_BLOCKED to "Installed, but the user has not allowed Errandy to use it, and the phone did not ask them this time. Do not work around it." + ASK_APP,
         E.TARGET_CHANGED to "The element under that spot changed while waiting. Nothing was tapped. Read the screen and try again.",
         E.PRESS_BY_XY to "Nothing was pressed. Do what detail says; do not repeat the same index.",
         E.LOOK_FIRST to "Nothing was pressed. Do what detail says before pressing again.",
@@ -153,8 +153,8 @@ internal object Texts {
         D.SYSTEM_UI_COVERING to "A system window (notification shade, fingerprint prompt, dialog) covers the screen. If you opened the notification shade, call phone_navigate back to close it. Call again once in a few seconds; if it stays and it is the app's fingerprint or PIN check, use phone_handoff reason=auth, otherwise reason=protected_screen.",
         D.PROTECTED_SCREEN to "This is a protected screen: Errandy can neither read nor tap it. Going home or opening another app works; if the user must do it, use phone_handoff reason=protected_screen.",
         D.BLOCKED_APP to "An app Errandy may not use is on the screen (see blocked_apps), and the phone did not ask the user about it. Often it is a bank, payment or sign-in app. Do not try another way or request it with phone_settings. If the user must do this step, use phone_handoff reason=blocked_app; otherwise go home.",
-        D.APP_REFUSED to "The phone asked the user about the app on the screen (see blocked_apps) and they said no. It will not ask again for now, so do not request it with phone_settings either. Go home or open another app, or use phone_handoff reason=blocked_app so the user can do this step.",
-        D.APP_NO_ANSWER to "The phone asked the user about the app on the screen (see blocked_apps) and nobody answered. Tell the user in chat, or use phone_handoff reason=blocked_app.",
+        D.APP_REFUSED to "The phone asked the user about the app in blocked_apps and they said no. It will not ask again for now, so do not request it with phone_settings either. Go home or open another app, or use phone_handoff reason=blocked_app so the user can do this step.",
+        D.APP_NO_ANSWER to "The phone asked the user about the app in blocked_apps and nobody answered. Tell the user in chat, or use phone_handoff reason=blocked_app.",
         D.UNKNOWN_WINDOW to "A window whose app is unknown is in front, often during a transition. Read the screen again in a moment; if it stays, hand off.",
         D.SCREEN_UNAVAILABLE to "The phone could not read its windows. Accessibility may be off (e.g. after an app update): check phone_status. If accessibility is false, ask the user in chat to open Errandy and turn it on, then retry. If true, try once more; if it repeats, ask them to check Errandy's accessibility service.",
         D.OVERLAY_IN_PATH to "Errandy's floating window is in the way and could not move aside. Use a point or path away from it. If there is none, ask the user to drag it away.",
@@ -187,8 +187,8 @@ internal object Texts {
     /** 넘겨주기 `done`(답 없음·self·auto)에 붙는 안내(alpha.6 A6-FR-016). */
     const val HANDOFF_DONE_NEXT =
         "next: The user's step is done. Read the screen, then continue the task from where you stopped without stopping to report in chat; call phone_finish when it is all done."
-    /** 누른 뒤 나온 막힌 앱을 사용자가 그 자리에서 허용했다(`app_allowed:true`). */
-    const val APP_ALLOWED = "The user just allowed the app that appeared. Read the screen and continue."
+    /** 누르기 전이나 누른 뒤에 여쭤본 막힌 앱을 사용자가 허용했다(`app_allowed:true`). */
+    const val APP_ALLOWED = "The user just allowed this app. Read the screen and continue."
     /** 저절로 이어 가기(`by:"auto"`)로 끝났을 때 `next:` 줄 뒤에 붙는다: 아직 PIN·비밀번호·지문을 묻는 화면이면 다시 넘기라는 뜻(재심사 H-4). */
     const val HANDOFF_AUTO_AGAIN = "If the screen still asks for a PIN, password or fingerprint, hand off again with phone_handoff reason=auth."
     /** 묻기 카드 답(yes·no·choice)이 있는 `done`에 붙는 안내. */

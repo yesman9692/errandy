@@ -12,6 +12,8 @@ import io.github.yesman9692.errandy.safety.access.AgentAccessibilityService
 import io.github.yesman9692.errandy.safety.access.Win
 import io.github.yesman9692.errandy.safety.overlay.WorkSession
 import io.github.yesman9692.errandy.safety.tools.OutKind
+import io.github.yesman9692.errandy.safety.policy.HereAsk
+import io.github.yesman9692.errandy.safety.policy.PolicyEngine
 import io.github.yesman9692.errandy.safety.policy.PolicyRuntime
 import io.github.yesman9692.errandy.safety.tools.ActionRequest
 import io.github.yesman9692.errandy.safety.tools.SendText
@@ -95,6 +97,8 @@ class ToolCtx(val svc: AgentAccessibilityService, val epoch: Int, val policy: Po
     @Volatile var lastDoes: Does? = null
     /** `does=send`로 통과시킬 때 읽은 보낼 칸(누른 뒤 글이 그대로 남았는지 보는 데 쓴다). 글은 기록에 싣지 않는다. */
     @Volatile var sendBefore: SendText? = null
+    /** 이 도구가 누르거나 열기 전에 여쭤봐서 사용자가 그 앱을 허용했다. */
+    @Volatile var appAllowed: Boolean = false
     val notices: NoticeInfo = LiveNotice(policy)
 }
 
@@ -150,7 +154,8 @@ object ScreenRuntime {
                     shadeSignal = true // 알림창 때문에만 막혔다: 아무 동작도 보내지 않았다. 기록·막힘 표정 없이 Dispatcher에 넘긴다(10번)
                     policy.noteShadeScene(e.key) // 기다리기 전 장면 열쇠(리뷰 H-1) - Dispatcher가 다시 실행·알림창 닫기 전에 비교한다
                     ToolResult(false, error = io.github.yesman9692.errandy.safety.tools.ShadeWait.SIGNAL_CODE)
-                } catch (e: ToolException) {
+                } catch (thrown: ToolException) {
+                    val e = if (ctx.appAllowed && !ctx.pressed) NamedPress.afterAllowed(thrown) else thrown
                     endCode = e.code
                     refusal(svc, name, ctx, e)
                 } catch (e: Exception) {
@@ -169,7 +174,7 @@ object ScreenRuntime {
                     return ToolResult(false, JSONObject().put("message", DenyCauses.detail(it)).putOpt(BlockedInfo.APPS, AppNames.forClaude(svc, after.apps))
                         .putOpt(BlockedInfo.PRESS, io.github.yesman9692.errandy.safety.tools.PressNote.after(name, ctx.dispatched, ctx.pressed, result)), ErrorCode.DENIED)
                 }
-                if (after?.allowed == true && result.ok) result = ToolResult(true, (result.data ?: JSONObject()).put("app_allowed", true))
+                if ((after?.allowed == true || ctx.appAllowed) && result.ok) result = ToolResult(true, (result.data ?: JSONObject()).put("app_allowed", true))
             }
             if (result.ok) LaunchWatch.takeBounced()?.let { apps -> result.data?.put(LaunchWatch.FLAG, true)?.putOpt(BlockedInfo.BOUNCED_APPS, AppNames.forClaude(svc, apps)) }
             // 가려진 화면 결과에는 이유를 싣는다(11번). 도구가 정한 값이 없으면 목록 의존 거부와 같은 policy로 뭉뚱그린다
@@ -435,8 +440,16 @@ class Auth(
     var turnsCards: Boolean = false
     /** 화면을 위아래로 미는 획이다([GestureShape.scrolls]). */
     var scrolls: Boolean = false
+    /** 짧은 누르기(요소·좌표)일 때만: 막힌 앱을 여는 누르기인지 볼 것. */
+    var opening: OpeningPress? = null
     /** Claude가 연 알림창만 닫는 `back`이다(아래 앱은 뒤로 가지 않는다). 알림창 때문에 막힌 화면에서도 된다. */
     var closesShade: Boolean = false
+
+    /** 같은 동작을 새로 읽은 장면 [now]에서 묻는다. */
+    fun at(now: SceneFacts): Auth = Auth(action, tool, now, pkg, summary, label, globalName, does, amount, value, to).also {
+        it.buttonBox = buttonBox; it.names = names; it.textScene = textScene; it.composeRead = composeRead; it.pressStillSame = pressStillSame
+        it.rowNames = rowNames; it.cardNames = cardNames; it.turnsCards = turnsCards; it.scrolls = scrolls; it.opening = opening; it.closesShade = closesShade
+    }
 
     /** 좌표로 나가는 동작(좌표 탭·밀기·방향 스크롤·글자 입력·뒤로)은 알림창 기다림 뒤 같은 화면인지 창 지문까지 본다(리뷰 H-1). 번호 누르기는 낡은 번호표 검사(verifyHandle)가 따로 있다. */
     val needsSceneFingerprint: Boolean get() = when (action) {
@@ -669,22 +682,60 @@ internal const val RETRY_SOON = "retry_soon"
  * @return true면 "가려진 화면"이라 호출자가 hidden_screen만 돌려줘야 한다(읽기류만). 조작류는 예외로 거부.
  */
 suspend fun ToolCtx.authorize(a: Auth): Boolean {
-    // 최근 앱 화면: 이름이 허용한 앱과 같은 카드만 누른다
-    val pressing = a.cardNames ?: (a.names + listOfNotNull(a.label))
-    if (a.scene.recentsScreen && RecentsCards.refuses(a.action, a.turnsCards, pressing, { openAppNames(this) }, { BlockedLabels.collect(svc, policy) })) {
-        try { policy.check(ActionRequest(a.tool, a.pkg, Risk.BLOCKED, "최근 앱 화면의 막힌 자리")) } catch (_: Exception) {} // i18n:log
-        throw deniedBy(DenyCauses.POLICY, LaunchSurfaces.namedApps(pressing, BlockedLabels.byLabel(svc, policy)))
+    // 막힌 앱 이름을 누르는 것은 미리 거부한다(까닭은 policy, 맞아떨어진 막힌 앱의 이름을 함께). 여는 누르기면 거절하기 전에 여쭤본다
+    return NamedPress.authorize(
+        a, phoneApps(a.scene),
+        ask = { pkg -> if (noticeHides(a.scene, notices)) PolicyEngine.HereAnswer(PolicyEngine.HereResult.AS_BEFORE, DenyCauses.BLOCKED_APP, listOf(pkg)) else askFirst(pkg, a.tool, a.pkg) },
+        back = { backInFront(a.pkg) },
+        refused = { note -> try { policy.check(ActionRequest(a.tool, a.pkg, Risk.BLOCKED, note)) } catch (_: Exception) {} },
+    ) { now ->
+        val shade = ShadeGate { io.github.yesman9692.errandy.safety.tools.ShadeWait.canWait(policy.shadeWaitArmed(), dispatched, android.os.SystemClock.elapsedRealtime()) }
+        fillReaders(now)
+        authorizeWithHook(policy, now, notices, ::guard, texts, { j -> lastDoes = j.does; sendBefore = j.sendBefore }, { scene() }, shade, { hiddenCause = it; hiddenApps = blockedFor(it, now.scene, policy) })
     }
-    // 0.2.7 C-2 ②: 런처·공유 시트·최근 앱에서 차단 앱 이름을 누르면 미리 거부(까닭은 policy, 맞아떨어진 막힌 앱의 이름을 함께)
-    if (LaunchSurfaces.checksName(a.action, a.turnsCards, a.scrolls, a.scene.recentsScreen) &&
-        LaunchSurfaces.rejectsPress(a.pkg, a.label, a.rowNames, BlockedLabels.collect(svc, policy))
-    ) {
-        try { policy.check(ActionRequest(a.tool, a.pkg, Risk.BLOCKED, "차단 앱 열기 시도")) } catch (_: Exception) {} // i18n:log
-        throw deniedBy(DenyCauses.POLICY, LaunchSurfaces.namedApps(listOfNotNull(a.label) + a.rowNames, BlockedLabels.byLabel(svc, policy)))
+}
+
+/** 누르거나 열기 전에 막힌 앱 [pkg]를 여쭤본다. 창이 떴으면 [front] 앱의 화면이 돌아올 때까지 잠깐 기다린다 - 뒤따르는 읽기가 닫히는 창을 보지 않게 거절이어도 기다린다. */
+internal suspend fun ToolCtx.askFirst(pkg: String, tool: String, front: String?): PolicyEngine.HereAnswer {
+    val answer = PolicyRuntime.engineOrNull?.askBefore(pkg, tool) ?: return PolicyEngine.HereAnswer(PolicyEngine.HereResult.AS_BEFORE, DenyCauses.BLOCKED_APP, listOf(pkg))
+    guard() // 창이 떠 있는 사이의 정지·일시정지
+    when (answer.result) {
+        PolicyEngine.HereResult.ALLOWED, PolicyEngine.HereResult.CLEARED -> appAllowed = true
+        PolicyEngine.HereResult.REFUSED, PolicyEngine.HereResult.NO_ANSWER -> backInFront(front)
+        else -> {}
     }
-    val shade = ShadeGate { io.github.yesman9692.errandy.safety.tools.ShadeWait.canWait(policy.shadeWaitArmed(), dispatched, android.os.SystemClock.elapsedRealtime()) }
-    fillReaders(a)
-    return authorizeWithHook(policy, a, notices, ::guard, texts, { j -> lastDoes = j.does; sendBefore = j.sendBefore }, { scene() }, shade, { hiddenCause = it; hiddenApps = blockedFor(it, a.scene, policy) })
+    return answer
+}
+
+/** 여쭤보는 창이 닫히고 [front] 앱이 앞으로 돌아온 새 장면. [FRONT_WAIT_MS] 안에 안 돌아오면 null. [front]를 모르면 창이 닫힌 것만 본다. */
+internal suspend fun ToolCtx.backInFront(front: String?): Scene? {
+    val start = System.nanoTime()
+    while (true) {
+        val s = scene()
+        val clear = !s.unknownApp && !s.protectedHit
+        if (clear && s.isFront(front)) return s
+        if ((System.nanoTime() - start) / 1_000_000 >= FRONT_WAIT_MS) return s.takeIf { clear && front != null && FrontReturn.proceedWithoutFocus(s.visiblePackages, front) }
+        kotlinx.coroutines.delay(100)
+        guard()
+    }
+}
+
+/** 이 창으로 허용하지 않는 앱인가(은행·결제·인증 앱, 보호 앱). */
+internal fun ToolCtx.neverAsked(pkg: String): Boolean =
+    SystemProtection.isProtectedPackage(pkg) || HereAsk.neverHere(pkg, PolicyRuntime.engineOrNull?.appLabel?.invoke(pkg))
+
+private fun ToolCtx.phoneApps(scene: SceneFacts): PhoneApps = object : PhoneApps {
+    override fun blocked() = BlockedLabels.byLabel(svc, policy)
+    override fun openCards() = openAppNames(this@phoneApps)
+    override fun launchable() = launchableApps(svc)
+    override fun isBlocked(pkg: String) = policy.isBlockedPackage(pkg)
+    override fun never(pkg: String) = neverAsked(pkg)
+    override fun settingsHome(pkg: String?): Boolean {
+        if (pkg == null || !SystemProtection.isSettingsPackage(pkg)) return false
+        if ((scene as? Scene)?.appWins?.count { it.pkg == pkg } != 1) return false // 창이 둘이면 마지막 클래스가 어느 창의 것인지 모른다
+        val home = try { svc.packageManager.resolveActivity(android.content.Intent(android.provider.Settings.ACTION_SETTINGS).setPackage(pkg), 0)?.activityInfo } catch (_: Exception) { null }
+        return LaunchSurfaces.isSettingsHome(AgentAccessibilityService.lastClassOf(pkg), home?.name, home?.targetActivity)
+    }
 }
 
 /** 대상 앱 창을 지금 장면에서 다시 찾는다(낡은 노드를 들고 있지 않게 부를 때마다). */

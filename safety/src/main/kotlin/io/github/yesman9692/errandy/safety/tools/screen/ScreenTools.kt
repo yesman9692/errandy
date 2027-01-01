@@ -407,6 +407,7 @@ class TapTool(toolName: String, private val long: Boolean) : ScreenTool(toolName
             it.names = pieces.ifEmpty { label.split(" / ").map { s -> s.trim() }.filter { s -> s.isNotEmpty() } }
             it.buttonBox = boxOf(activated)
             it.rowNames = NodeReader.rowNames(activated, label, scene.wins.firstOrNull { w -> w.id == h.windowId })
+            if (!long) it.opening = NodeReader.openingPress(activated)
             val first = h
             it.pressStillSame = { stillSame(first) } // 돈 창에서 [지문으로 …]을 누른 순간 누를 요소가 그대로인가
             it.textScene = { WindowText.read(c.scene().targets, first.pkg, first.windowId) }
@@ -1142,6 +1143,7 @@ private suspend fun ToolCtx.guardedStroke(
         it.buttonBox = boxOf(before.node)
         it.rowNames = rowNames
         it.turnsCards = turnsCards
+        if (spot != null && !spot.field && !isSwipe && dur < ViewConfiguration.getLongPressTimeout()) it.opening = before.node?.let(NodeReader::openingPress)
         it.scrolls = GestureShape.scrolls(before.swipe, startBox(before), x1, y1, x2, y2, ViewConfiguration.get(svc).scaledTouchSlop)
         if (scene.recentsScreen) it.cardNames = before.node?.let { n -> NodeReader.nameGroups(n).flatten() + NodeReader.labelOf(n) }.orEmpty() // 바깥 칸의 이름은 빼고 눌리는 요소만
         it.textScene = { WindowText.read(scene().targets, win.pkg, win.id) }
@@ -1301,7 +1303,11 @@ class OpenAppTool : ScreenTool("phone_open_app", operating = true) {
         val place = args.optString("place", "auto")
         if (place !in listOf("auto", "side", "front")) throw ToolException(ErrorCode.BAD_ARGS, "place must be auto/side/front")
         // 25·26절(2026-12-26 결정): "없음"과 "있지만 허용 안 함"은 따로 답한다. 물어본 앱 하나에 대해서만, 정확히 맞을 때만
-        val m = AppLauncher.resolve(c.svc, q) { pkg -> !c.policy.isBlockedPackage(pkg) && (!SystemProtection.isProtectedPackage(pkg) || pkg == SystemProtection.OWN_PACKAGE) }
+        fun find() = AppLauncher.resolve(c.svc, q) { pkg -> !c.policy.isBlockedPackage(pkg) && (!SystemProtection.isProtectedPackage(pkg) || pkg == SystemProtection.OWN_PACKAGE) }
+        var m = find()
+        // 이름이나 패키지가 정확히 맞는 막힌 앱 하나면 거절하기 전에 여쭤본다. 허용되면 다시 찾아 연다
+        val answer = (m as? AppMatch.Result.NotFound)?.takeIf { it.named }?.let { LaunchSurfaces.oneToAsk(it.blockedPkgs, emptySet(), c::neverAsked) }?.let { c.askFirst(it, name, null) }
+        if (c.appAllowed) { c.backInFront(null); m = find() }
         val app: AppLauncher.AppRef = when (m) {
             is AppMatch.Result.Found -> AppLauncher.AppRef(m.pick.pkg, m.pick.label)
             is AppMatch.Result.Ambiguous -> return ambiguousApps(m)
@@ -1309,6 +1315,7 @@ class OpenAppTool : ScreenTool("phone_open_app", operating = true) {
                 if (m.blockedPkg != null) try { c.policy.check(ActionRequest(name, m.blockedPkg, Risk.BLOCKED, "blocked app open attempt")) } catch (_: Exception) {}
                 // 실기 보완 6: 사람이 나중에 볼 폰 로컬 기록에는 실제 사유와 앱 이름을 남긴다
                 ClickAudit.recordRefusedOpen(q, if (m.blockedPkg == null) OpenRefusal.NOT_INSTALLED else c.refusalReasonFor(m.blockedPkg), m.blockedPkg?.let { AppNames.label(c.svc, it) })
+                NamedPress.refusedBy(answer)?.let { throw it }
                 if (m.blockedPkg != null && m.exact) throw ToolException(ErrorCode.APP_BLOCKED, OPEN_APP_BLOCKED_MESSAGE)
                 throw ToolException(ErrorCode.APP_NOT_FOUND, OPEN_APP_NOT_FOUND_MESSAGE)
             }
