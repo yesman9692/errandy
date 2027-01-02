@@ -395,13 +395,18 @@ internal object ApprovalViews {
             var cur = def
             val flow = FlowLayout(kit.ctx, kit.dp(6f))
             val chips = ArrayList<Pair<AllowScope, TextView>>()
-            fun refresh() { chips.forEach { (s, v) -> kit.setPick(v, s == cur) } }
+            val note = kit.tv("", 12.5f, 400, kit.p.sub)
+            fun refresh() {
+                chips.forEach { (s, v) -> kit.setPick(v, s == cur) }
+                note.text = if (cur == AllowScope.ALWAYS) bold(t.get(R.string.safety_ask_app_until_always)) else t.get(R.string.safety_settings_allow_for_note)
+            }
             for ((s, res) in listOf(AllowScope.TASK to R.string.safety_settings_allow_for_task, AllowScope.TODAY to R.string.safety_settings_allow_for_today, AllowScope.ALWAYS to R.string.safety_settings_allow_for_always)) {
                 val v = kit.pickChip(t.get(res), s == cur, 32) { cur = s; onScope(s); refresh() }
                 chips += s to v; flow.addView(v)
             }
             b.addView(flow)
-            b.addView(kit.tv(t.get(R.string.safety_settings_allow_for_note), 12.5f, 400, kit.p.sub), kit.lp(top = 6))
+            refresh()
+            b.addView(note, kit.lp(top = 6))
         }
         val confirms = ArrayList<CheckBox>()
         if (sheet.secondConfirms.isNotEmpty()) {
