@@ -27,7 +27,7 @@ android {
         applicationId = "io.github.yesman9692.errandy"
         minSdk = 30
         targetSdk = 35
-        versionCode = 36
+        versionCode = 37
         versionName = "1.1.0"
         // 기본은 폰용 arm64-v8a만 담는다(글자 읽기 라이브러리 때문에 네 종류를 다 담으면 +17MB). 에뮬레이터는 -Perrandy.abi=x86_64
         ndk { abiFilters += (providers.gradleProperty("errandy.abi").orNull ?: "arm64-v8a").split(",") }
