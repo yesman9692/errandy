@@ -360,6 +360,19 @@ class HereAskTest {
         r.tool("phone_read_screen"); r.answer(ApprovalOutcome.APPROVED); assertTrue(r.call("phone_read_screen").getBoolean("ok")); assertEquals(1, r.win.shown)
     }
 
+    @Test fun `during a handoff the watch leaves every blocked app in front without a window, and only then`() = run { r ->
+        r.bl.disallow(listOf(gms)); val four = arrayOf("com.q.a", "com.q.b", "com.q.c", "com.q.d")
+        r.show(*four); assertFalse("넘겨주기가 아니면 지금처럼 홈으로", LaunchWatch.askInstead(r.engine))
+        for (reason in listOf(io.github.yesman9692.errandy.contracts.HandoffReasons.AUTH, io.github.yesman9692.errandy.contracts.HandoffReasons.BLOCKED_APP)) {
+            r.engine.handoff.start("", null, reason, null)
+            for (apps in listOf(arrayOf(gms), arrayOf(bank), arrayOf(memo), four)) { r.show(*apps); assertTrue(apps.joinToString(), LaunchWatch.askInstead(r.engine)) }
+            delay(500); assertEquals("창도 띄우지 않는다", 0, r.win.shown)
+            r.engine.handoff.done("user"); assertFalse(LaunchWatch.askInstead(r.engine))
+        }
+        r.engine.pauseNow("user"); r.show(gms); assertFalse("일시정지는 지금 그대로", LaunchWatch.askInstead(r.engine)); r.engine.resumeFromPause()
+        r.win.reset(); assertTrue(LaunchWatch.askInstead(r.engine)); r.win.opened.await(); assertEquals(1, r.win.shown); r.win.answer.complete(ApprovalOutcome.DENIED)
+    }
+
     @Test fun `the window needs a running task, a clear phone and at most three apps`() = run { r ->
         r.show("com.q.a", "com.q.b", "com.q.c"); assertTrue(r.engine.hereDecision() is HereAsk.Decision.Ask)
         r.show("com.q.a", "com.q.b", "com.q.c", "com.q.d"); assertEquals(HereAsk.Decision.AsBefore, r.engine.hereDecision())

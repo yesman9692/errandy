@@ -361,7 +361,7 @@ object LaunchWatch {
     /**
      * 넘겨주기(사람 차례, docs/spec-handoff.md H-FR-008, 개정 1)가 진행 중인가. 켜져 있는 동안 **90초 작업 창([sessionActive])만** 꺼진다:
      * 사람이 직접 연 은행 앱을 되튕기면 넘겨주기가 뜻이 없다. 마지막 조작 뒤 10초 창([armedUntil])과 그 안의 스플래시 재확인·잠금 해제 검사 표시는 지우지 않고 스스로 끝나게 둔다 -
-     * Claude 자신의 조작(딥링크·탭·인텐트)이 방금 띄운 차단 앱은 넘겨주기 중이라도 튕긴다(리뷰 H-1). `phone_handoff start`는 조작이 아니라 창을 새로 열지도 닫지도 않는다.
+     * 그 창이 켜져 있어도 넘겨주기 중에는 홈으로 보내지 않는다([askInstead]). `phone_handoff start`는 조작이 아니라 창을 새로 열지도 닫지도 않는다.
      * :safety 조립이 `engine.handoff.isRunning`(부작용 없는 읽기)으로 연결한다.
      */
     @Volatile var handoffActive: () -> Boolean = { false }
@@ -509,10 +509,11 @@ object LaunchWatch {
     /**
      * 막힌 앱을 홈으로 보내지 않아도 되는가. 여쭤볼 수 있으면 다른 스레드에 맡기고 바로 돌아온다. 여쭤보지 않기로 한 앱이면 화면을 그대로 둔다(관문은 계속 막는다).
      * 작업이 끝난 뒤에는 창을 띄우지 않고 그대로 둔다: 감시는 조금 더 이어지는데, "이번 작업만"으로 허용한 앱이 그때 다시 막혀 곧바로 또 여쭤보게 된다. 다음 명령이 오면 그때 여쭤본다.
-     * 은행·로그인 앱도 같다. 그사이 사라졌으면(Play 서비스는 잠깐 스쳐 가곤 한다) 홈으로 보낼 것이 없다. false = 여쭤볼 수 없어 지금까지처럼 홈으로(정지·넘겨주기·앱이 너무 많음).
+     * 은행·로그인 앱도 같다. 그사이 사라졌으면(Play 서비스는 잠깐 스쳐 가곤 한다) 홈으로 보낼 것이 없다. false = 여쭤볼 수 없어 지금까지처럼 홈으로(정지·앱이 너무 많음).
+     * 넘겨주기 중에는 무엇이 나오든 창 없이 그대로 둔다: 사람이 패턴을 푼 뒤 나온 화면일 수 있다. 막는 관문은 그대로이고, 끝난 뒤의 다음 명령에서 여쭤본다.
      */
     internal fun askInstead(engine: io.github.yesman9692.errandy.safety.policy.PolicyEngine): Boolean =
-        when (engine.hereDecision()) {
+        if (engine.handoff.isRunning) true else when (engine.hereDecision()) {
             is io.github.yesman9692.errandy.safety.policy.HereAsk.Decision.Ask -> {
                 if (engine.tasks.currentId() != null && asking.compareAndSet(false, true)) asker.execute {
                     try { kotlinx.coroutines.runBlocking { engine.askHere() } } catch (_: Exception) {} finally { asking.set(false) }
